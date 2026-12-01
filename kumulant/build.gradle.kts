@@ -74,8 +74,8 @@ kotlin {
             implementation("com.eignex:util:$utilPin") {
                 version { strictly(utilPin) }
             }
-            api("com.eignex:koblas:0.1.1-20261116.224320-351") {
-                version { strictly("0.1.1-20261116.224320-351") }
+            api("com.eignex:koblas:0.1.1-20261201.201850-354") {
+                version { strictly("0.1.1-20261201.201850-354") }
             }
             api("com.eignex:skema:$skemaPin") {
                 version { strictly(skemaPin) }
@@ -127,11 +127,11 @@ dependencies {
                 "mingwx64" to skemaPin,
             ),
             "koblas" to mapOf(
-                "jvm" to "0.1.1-20261116.224320-354",
-                "linuxx64" to "0.1.1-20261116.224320-349",
-                "linuxarm64" to "0.1.1-20261116.224320-351",
-                "macosarm64" to "0.1.1-20261116.224320-373",
-                "mingwx64" to "0.1.1-20261116.224320-177",
+                "jvm" to "0.1.1-20261201.201850-357",
+                "linuxx64" to "0.1.1-20261201.201850-352",
+                "linuxarm64" to "0.1.1-20261201.201850-354",
+                "macosarm64" to "0.1.1-20261201.201850-376",
+                "mingwx64" to "0.1.1-20261201.201850-180",
             ),
         )) {
             for ((module, pinned) in platforms) {
