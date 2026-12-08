@@ -25,8 +25,9 @@ its decayed sum and half-life.
 Rates are inherently timestamp-driven. Each stat uses the
 `timestampNanos` argument on `update` as the ordering signal. When
 feeding from a queue or replaying a log, pass a monotonic stamp; the
-no-stamp overload calls `currentTimeNanos()` which is wall-clock and may
-be non-monotonic across system clock changes.
+no-stamp overload uses nanoseconds since the Unix epoch, anchored to the
+wall clock at process start and advanced monotonically, so system clock
+changes never move it backwards.
 
 [CounterRateStat] specifically requires its input value to be the
 counter reading (not a delta). If the counter decreases between two
