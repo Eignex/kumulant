@@ -25,9 +25,10 @@ import com.eignex.kumulant.stream.currentTimeNanos
  * with non-finite inputs before they reach the accumulator.
  *
  * Timestamps are nanoseconds from a consistent clock. Default timestamps come from util's
- * `epochNanos`, which counts nanoseconds since the Unix epoch, read from the wall clock once per process and advanced by a monotonic
- * clock, so they never step backwards within a process and stay comparable across processes.
- * Explicit stamps must share that origin when mixed with defaults.
+ * `epochNanos`, which counts nanoseconds since the Unix epoch, read from the wall clock once
+ * per process and advanced by a monotonic clock, so they never step backwards within a process
+ * and stay comparable across processes. Explicit stamps must share that origin when mixed
+ * with defaults.
  * Time-independent statistics ignore timestamps.
  *
  * Every built-in stat merges compatible snapshots. Exact formulas are used where
