@@ -21,7 +21,7 @@ repositories {
     }
 }
 
-val utilPin = "0.0.1-ci.43969094073.1-20261116.222329-1"
+val utilPin = "0.0.1-ci.48081908597.1-20261208.142938-1"
 val skemaPin = "0.4.1-20261116.152019-3"
 
 // Routine checks cover JVM + Linux x64; release validation opts into all desktop and cloud targets.
