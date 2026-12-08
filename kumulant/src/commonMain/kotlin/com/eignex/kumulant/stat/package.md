@@ -18,7 +18,8 @@ in the signature of `update`:
 | [com.eignex.kumulant.core.RegressionStat] | `update(x: Vector, y: Double, weight: Double = 1.0)` | Vector covariate, scalar response |
 
 Every `update` overload has a sibling that takes an explicit
-`timestampNanos`; the no-timestamp form calls `currentTimeNanos`. Stats
+`timestampNanos`; the no-timestamp form stamps nanoseconds since the
+Unix epoch, monotonic within a process. Stats
 that ignore time silently drop the stamp; stats that care about it
 (rates, windowed wrappers, decaying accumulators) treat it as the
 ordering signal; pass a monotonic stamp when replaying a log.

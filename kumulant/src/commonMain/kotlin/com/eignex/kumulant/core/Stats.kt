@@ -24,8 +24,10 @@ import com.eignex.kumulant.stream.currentTimeNanos
  * Use [filterFinite][com.eignex.kumulant.schema.ops.filterFinite] to discard updates
  * with non-finite inputs before they reach the accumulator.
  *
- * Timestamps are nanoseconds from a consistent clock. Default timestamps use a
- * process-local monotonic clock; replayed updates and reads must use a common origin.
+ * Timestamps are nanoseconds from a consistent clock. Default timestamps count nanoseconds
+ * since the Unix epoch, read from the wall clock once per process and advanced by a monotonic
+ * clock, so they never step backwards within a process and stay comparable across processes.
+ * Explicit stamps must share that origin when mixed with defaults.
  * Time-independent statistics ignore timestamps.
  *
  * Every built-in stat merges compatible snapshots. Exact formulas are used where
