@@ -10,11 +10,13 @@ import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.RegressionStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.asClassLabel
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireAtLeastTwoClasses
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.PROBABILITY_FLOOR
 import com.eignex.kumulant.math.softmaxInPlace
 import com.eignex.kumulant.schema.optimizer.OptimizerSpec
@@ -115,6 +117,15 @@ data class SoftmaxRegressionResult(
         return argMaxOf(numClasses) { logits[it] }
     }
 }
+
+/** State of a [SoftmaxRegressionStat]: its model and the moments its optimizers carry. */
+@Serializable
+@SerialName("SoftmaxRegressionState")
+internal data class SoftmaxRegressionState(
+    val model: SoftmaxRegressionResult,
+    /** Each class's weight optimizer moments in class order, then the bias optimizer's. */
+    val updaterState: List<DenseVector>,
+) : StatState
 
 /**
  * Online multinomial logistic regression by stochastic gradient descent on the
@@ -276,6 +287,47 @@ class SoftmaxRegressionStat(
             biasOpt.resumeAt(step)
             for (opt in weightOptimizers) opt.resumeAt(step)
             crossEntropyCell.add(values.crossEntropy)
+        }
+    }
+
+    private val optimizers: List<Optimizer> get() = weightOptimizers.asList() + biasOpt
+
+    override fun exportState(): StatState =
+        SoftmaxRegressionState(read(), optimizers.flatMap { it.exportMoments() })
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<SoftmaxRegressionState>(this)
+        validateMerge(restored.model)
+        val perOptimizer = optimizers.map { it.exportMoments().size }
+        require(restored.updaterState.size == perOptimizer.sum()) {
+            "SoftmaxRegressionStat state holds ${restored.updaterState.size} optimizer moments, " +
+                "expected ${perOptimizer.sum()}"
+        }
+        var offset = 0
+        for ((opt, size) in optimizers.zip(perOptimizer)) {
+            opt.validateMoments(restored.updaterState.subList(offset, offset + size))
+            offset += size
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as SoftmaxRegressionState
+        val model = restored.model
+        lock.guarded {
+            for (k in 0 until numClasses) {
+                for (i in 0 until featureSize) weightsCell.store(k * featureSize + i, model.weights[k, i])
+                biasCell.store(k, model.biases[k])
+            }
+            totalWeightsCell.store(model.totalWeights)
+            stepCell.store(model.step)
+            crossEntropyCell.store(model.crossEntropy)
+            var offset = 0
+            for (opt in optimizers) {
+                val size = opt.exportMoments().size
+                opt.restoreMoments(restored.updaterState.subList(offset, offset + size), model.step)
+                offset += size
+            }
         }
     }
 

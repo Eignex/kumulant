@@ -6,10 +6,12 @@ import com.eignex.koblas.dot
 import com.eignex.koblas.forEachStored
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requireMergeFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.schema.expr.ScalarExpr
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
@@ -169,6 +171,30 @@ class DiagonalRegressionStat(
             totalWeights += values.totalWeights
             step += values.step
             sse += values.sse
+        }
+    }
+
+    override fun exportState(): DiagonalRegressionResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<DiagonalRegressionResult>(this)
+        validateMerge(restored)
+        require(restored.link == link) { "DiagonalRegressionStat state link ${restored.link} does not match $link" }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as DiagonalRegressionResult
+        lock.guarded {
+            for (i in 0 until featureSize) {
+                weights[i] = restored.weights[i]
+                precision[i] = restored.precision[i]
+            }
+            bias = restored.bias
+            biasPrecision = restored.biasPrecision
+            totalWeights = restored.totalWeights
+            step = restored.step
+            sse = restored.sse
         }
     }
 

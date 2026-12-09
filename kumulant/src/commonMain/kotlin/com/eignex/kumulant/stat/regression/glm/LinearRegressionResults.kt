@@ -7,6 +7,7 @@ import com.eignex.koblas.dot
 import com.eignex.kumulant.core.HasLinearModel
 import com.eignex.kumulant.core.HasRegression
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.math.choleskyInverse
 import com.eignex.kumulant.math.choleskyInvertInto
@@ -31,7 +32,8 @@ import kotlinx.serialization.Serializable
 sealed interface LinearRegressionResult :
     Result,
     HasLinearModel,
-    HasRegression {
+    HasRegression,
+    StatState {
     override val weights: Vector
 
     override val bias: Double

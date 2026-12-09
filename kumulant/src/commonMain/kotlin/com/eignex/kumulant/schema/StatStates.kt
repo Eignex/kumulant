@@ -1,5 +1,7 @@
 package com.eignex.kumulant.schema
 
+import com.eignex.koblas.DenseVector
+import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.operation.DerivativeState
@@ -26,6 +28,10 @@ import com.eignex.kumulant.stat.quantile.TDigestResult
 import com.eignex.kumulant.stat.rate.CounterRateState
 import com.eignex.kumulant.stat.rate.RateResult
 import com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult
+import com.eignex.kumulant.stat.regression.SoftmaxRegressionState
+import com.eignex.kumulant.stat.regression.glm.DiagonalRegressionResult
+import com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult
+import com.eignex.kumulant.stat.regression.glm.StochasticRegressionResult
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.regression.tree.ClassCountsResult
 import com.eignex.kumulant.stat.score.AucResult
@@ -107,5 +113,13 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(SpaceSavingState::class)
         subclass(ReservoirResult::class)
         subclass(CounterRateState::class)
+        subclass(StochasticRegressionResult::class)
+        subclass(DiagonalRegressionResult::class)
+        subclass(PrecisionRegressionResult::class)
+        subclass(SoftmaxRegressionState::class)
+    }
+    // Optimizer moments are typed as vectors; states only ever hold dense ones.
+    polymorphic(Vector::class) {
+        subclass(DenseVector::class)
     }
 }

@@ -1,5 +1,7 @@
 package com.eignex.kumulant.stat.regression
 
+import com.eignex.koblas.DenseVector
+import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.kumulant.schema.expr.ScalarExpr
@@ -125,6 +127,18 @@ class AdamOptimizer(
     private val m: DoubleCellArray = mode.newDoubleArray(featureSize)
     private val v: DoubleCellArray = mode.newDoubleArray(featureSize)
 
+    internal fun moments(): List<DenseVector> = listOf(
+        DenseVector.wrap(DoubleArray(featureSize) { m.load(it) }),
+        DenseVector.wrap(DoubleArray(featureSize) { v.load(it) }),
+    )
+
+    internal fun restoreMoments(first: Vector, second: Vector) {
+        for (i in 0 until featureSize) {
+            m.store(i, first[i])
+            v.store(i, second[i])
+        }
+    }
+
     override fun resumeAt(step: Long) {
         stepCell.store(step)
     }
@@ -158,4 +172,24 @@ class AdamOptimizer(
             v.store(i, 0.0)
         }
     }
+}
+
+// The moment estimates an optimizer carries between steps: none for SGD, Adam's first and second
+// moments. The step itself is restored through resumeAt, as after a merge.
+internal fun Optimizer.exportMoments(): List<DenseVector> = when (this) {
+    is SgdOptimizer -> emptyList()
+    is AdamOptimizer -> moments()
+}
+
+internal fun Optimizer.validateMoments(moments: List<Vector>) {
+    val expected = if (this is AdamOptimizer) 2 else 0
+    require(moments.size == expected && moments.all { it.size == featureSize }) {
+        "${this::class.simpleName} expects $expected moment vectors of size $featureSize, got ${moments.map { it.size }}"
+    }
+}
+
+internal fun Optimizer.restoreMoments(moments: List<Vector>, step: Long) {
+    validateMoments(moments)
+    if (this is AdamOptimizer) restoreMoments(moments[0], moments[1])
+    resumeAt(step)
 }

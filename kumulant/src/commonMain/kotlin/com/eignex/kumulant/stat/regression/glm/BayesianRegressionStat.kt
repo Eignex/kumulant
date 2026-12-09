@@ -15,11 +15,13 @@ import com.eignex.koblas.dot
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.hasNonFiniteStored
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requireMergeFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.CholeskyPolicy
 import com.eignex.kumulant.math.NotPositiveDefinite
 import com.eignex.kumulant.math.cholesky
@@ -315,6 +317,28 @@ class BayesianRegressionStat(
             totalWeights += values.totalWeights
             step += values.step
             sse += values.sse
+        }
+    }
+
+    override fun exportState(): PrecisionRegressionResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<PrecisionRegressionResult>(this)
+        validateMerge(restored)
+        require(restored.link == link) { "BayesianRegressionStat state link ${restored.link} does not match $link" }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as PrecisionRegressionResult
+        lock.guarded {
+            weights.copyFrom(restored.weights)
+            restored.precisionL.copyDenseMatrix().values.copyInto(precisionL.values)
+            bias = restored.bias
+            biasPrecision = restored.biasPrecision
+            totalWeights = restored.totalWeights
+            step = restored.step
+            sse = restored.sse
         }
     }
 
