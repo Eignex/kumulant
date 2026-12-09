@@ -54,6 +54,6 @@ encode the schema's flat
 group on the far side, and merge each worker's `GroupResult` into a
 coordinator running the same shape.
 
-To persist a group and continue it exactly, export its [GroupState] and
+To persist a group and continue it later, export its [GroupState] and
 restore it into a group materialized from the same schema; encode the
 state with any format that installs [statStateModule].

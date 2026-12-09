@@ -68,7 +68,7 @@ internal fun regressionUpdate() {
     println(r.weights)
 }
 
-internal fun exactRestore() {
+internal fun persistAndRestore() {
     val format = Json {
         serializersModule = statStateModule
         allowSpecialFloatingPointValues = true

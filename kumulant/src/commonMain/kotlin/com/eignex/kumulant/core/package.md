@@ -52,21 +52,23 @@ being evaluated. Per-coordinate feedback wrappers in the schema layer
 pass this to the projection AST so it can branch on `VIndex` and still
 address primary-snapshot fields (`Center`, `Scale`, `Low`, `High`).
 
-### Exact restore
+### Restoring state
 
 [Stat.merge] may approximate, so it is not a way to persist a stat. [Restorable]
-is: `exportState()` returns a [StatState] holding exactly what the next update and
-read depend on, and `restoreState(state)` replaces the state of a fresh instance
-built from the same spec. Every later update and read on the restored instance is
-then bit-identical to the original's.
+is: `exportState()` returns a [StatState] with the least a fresh instance needs to
+continue, and `restoreState(state)` replaces the state of a fresh instance built
+from the same spec. Later updates and reads on the restored instance then behave
+like the original's up to floating-point rounding. Random number streams are not
+part of the state, so a restored instance draws from a fresh stream.
 
-Stats whose [Result] already holds their complete state, such as sums, means,
-moments, extrema and most sketches, export that result as their state. Containers
-export their children's states, nested like the stats ([StateList] for positional
-children), and stateless wrappers export their inner stat's state. A state that does
-not match the target's structure or configuration is rejected before anything
-changes. Stats without exact restore, such as windows, decaying and SGD-based stats,
-throw [UnsupportedOperationException] from these methods.
+Stats whose [Result] carries enough to continue export that result as their
+state, even when restoring rebuilds internals from it with rounding, such as a
+variance accumulator rebuilt from its variance and weight. Other stats export a
+small state class of their own. Containers export their children's states, nested
+like the stats ([StateList] for positional children), and stateless wrappers
+export their inner stat's state. A state that does not match the target's
+structure or configuration is rejected before anything changes. Stats without
+restore throw [UnsupportedOperationException] from these methods.
 
 States use typed fields, so any kotlinx.serialization format can persist them;
 install [com.eignex.kumulant.schema.statStateModule] to decode one through
