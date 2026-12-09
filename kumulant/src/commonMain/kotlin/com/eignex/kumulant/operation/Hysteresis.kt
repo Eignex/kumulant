@@ -3,7 +3,6 @@ package com.eignex.kumulant.operation
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
-import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireState
@@ -57,7 +56,8 @@ internal class HysteresisSeriesStat<R : Result>(
         return HysteresisState(if (latched == STATE_UNSET) null else latched == STATE_HIGH, delegate.exportState())
     }
 
-    override fun validateState(state: StatState) = delegate.validateState(state.requireState<HysteresisState>(this).inner)
+    override fun validateState(state: StatState) =
+        delegate.validateState(state.requireState<HysteresisState>(this).inner)
 
     override fun restoreState(state: StatState) {
         validateState(state)

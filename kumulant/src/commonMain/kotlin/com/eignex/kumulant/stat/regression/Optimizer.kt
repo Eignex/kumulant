@@ -184,7 +184,8 @@ internal fun Optimizer.exportMoments(): List<DenseVector> = when (this) {
 internal fun Optimizer.validateMoments(moments: List<Vector>) {
     val expected = if (this is AdamOptimizer) 2 else 0
     require(moments.size == expected && moments.all { it.size == featureSize }) {
-        "${this::class.simpleName} expects $expected moment vectors of size $featureSize, got ${moments.map { it.size }}"
+        val sizes = moments.map { it.size }
+        "${this::class.simpleName} expects $expected moment vectors of size $featureSize, got $sizes"
     }
 }
 
