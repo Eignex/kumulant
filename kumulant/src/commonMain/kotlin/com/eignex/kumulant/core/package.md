@@ -61,9 +61,10 @@ from the same spec. Later updates and reads on the restored instance then behave
 like the original's up to floating-point rounding. Random number streams are not
 part of the state, so a restored instance draws from a fresh stream.
 
-Every stat implements it. Stats whose [Result] carries enough to continue export
-that result as their state, even when restoring rebuilds internals from it with
-rounding, such as a variance accumulator rebuilt from its variance and weight.
+Every stat and bandit implements it. Stats whose [Result] carries enough to
+continue export that result as their state, even when restoring rebuilds
+internals from it with rounding, such as a variance accumulator rebuilt from its
+variance and weight.
 The others export a small state class of their own: window slices, decay
 landmarks, tree split evidence, optimizer moments, ADWIN buckets, counter-rate
 samples and the position of a throttle, lag or resampler. Containers export
@@ -71,6 +72,14 @@ their children's states, nested like the stats ([StateList] for positional
 children), and stateless wrappers export their inner stat's state. Timestamps in
 a state are on the clock the stat was fed. A state that does not match the
 target's structure or configuration is rejected before anything changes.
+
+Bandits export their arms' stat states plus what later rounds need beyond them:
+the step that drives a multi-armed bandit's exploration schedule, Exp3's pulls
+still awaiting feedback with their play probabilities, the open segment of a
+roulette wheel, a contextual bandit's pooling regressor and a tracked bandit's
+trackers. Policy counters such as UCB's total sample weight are rebuilt from the
+restored arms. A bandit's random source is never part of its state; a restored
+bandit draws from the source it was built with.
 
 States use typed fields, so any kotlinx.serialization format can persist them;
 install [com.eignex.kumulant.schema.statStateModule] to decode one through

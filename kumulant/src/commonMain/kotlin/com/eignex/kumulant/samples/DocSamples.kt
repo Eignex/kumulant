@@ -3,6 +3,9 @@
 
 package com.eignex.kumulant.samples
 
+import com.eignex.kumulant.bandit.materialize
+import com.eignex.kumulant.bandit.univariate.BoltzmannSpec
+import com.eignex.kumulant.bandit.univariate.MultiArmedSpec
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.schema.runtime.StatGroup
@@ -22,6 +25,7 @@ import com.eignex.skema.SchemaJson
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.random.Random
 
 internal fun basicMeanLifecycle() {
     val mean = MeanStat()
@@ -81,4 +85,24 @@ internal fun persistAndRestore() {
     val restored = Moments.materialize()
     restored.restoreState(format.decodeFromString(stateSerializer, saved))
     println(restored.read() == live.read()) // true
+}
+
+internal fun persistAndRestoreBandit() {
+    val format = Json {
+        serializersModule = statStateModule
+        allowSpecialFloatingPointValues = true
+    }
+    val stateSerializer = PolymorphicSerializer(StatState::class)
+    val spec = MultiArmedSpec(nbrArms = 3, policy = BoltzmannSpec())
+    val live = spec.materialize(Random(1))
+    repeat(100) {
+        val arm = live.choose()
+        live.update(arm, if (arm == 2) 1.0 else 0.0)
+    }
+    val saved = format.encodeToString(stateSerializer, live.exportState())
+
+    // The temperature keeps cooling from round 100; exploration draws from the new source.
+    val restored = spec.materialize(Random(2))
+    restored.restoreState(format.decodeFromString(stateSerializer, saved))
+    println(restored.snapshot() == live.snapshot()) // true
 }
