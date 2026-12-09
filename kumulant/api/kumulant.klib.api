@@ -173,7 +173,7 @@ abstract interface <#A: kotlin/Any?> com.eignex.kumulant.bandit/Snapshotable { /
     abstract fun snapshot(): #A // com.eignex.kumulant.bandit/Snapshotable.snapshot|snapshot(){}[0]
 }
 
-abstract interface com.eignex.kumulant.bandit/Bandit { // com.eignex.kumulant.bandit/Bandit|null[0]
+abstract interface com.eignex.kumulant.bandit/Bandit : com.eignex.kumulant.core/Restorable { // com.eignex.kumulant.bandit/Bandit|null[0]
     abstract val nbrArms // com.eignex.kumulant.bandit/Bandit.nbrArms|{}nbrArms[0]
         abstract fun <get-nbrArms>(): kotlin/Int // com.eignex.kumulant.bandit/Bandit.nbrArms.<get-nbrArms>|<get-nbrArms>(){}[0]
     abstract val random // com.eignex.kumulant.bandit/Bandit.random|{}random[0]
@@ -738,11 +738,14 @@ final class <#A: com.eignex.kumulant.bandit/ContextualBandit> com.eignex.kumulan
 
     final fun choose(com.eignex.koblas/Vector): kotlin/Int // com.eignex.kumulant.bandit/TrackedContextualBandit.choose|choose(com.eignex.koblas.Vector){}[0]
     final fun chooseResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.chooseResult|chooseResult(){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit/TrackedContextualBandit.exportState|exportState(){}[0]
     final fun reset() // com.eignex.kumulant.bandit/TrackedContextualBandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedContextualBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Int, com.eignex.koblas/Vector, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit/TrackedContextualBandit.update|update(kotlin.Int;com.eignex.koblas.Vector;kotlin.Double;kotlin.Double){}[0]
     final fun updateArmRewardResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.updateArmRewardResult|updateArmRewardResult(){}[0]
     final fun updateJointResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.updateJointResult|updateJointResult(){}[0]
     final fun updateMarginalResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.updateMarginalResult|updateMarginalResult(){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedContextualBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class <#A: com.eignex.kumulant.bandit/UnivariateBandit> com.eignex.kumulant.bandit/TrackedUnivariateBandit : com.eignex.kumulant.bandit/UnivariateBandit { // com.eignex.kumulant.bandit/TrackedUnivariateBandit|null[0]
@@ -757,9 +760,12 @@ final class <#A: com.eignex.kumulant.bandit/UnivariateBandit> com.eignex.kumulan
 
     final fun choose(): kotlin/Int // com.eignex.kumulant.bandit/TrackedUnivariateBandit.choose|choose(){}[0]
     final fun chooseResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedUnivariateBandit.chooseResult|chooseResult(){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit/TrackedUnivariateBandit.exportState|exportState(){}[0]
     final fun reset() // com.eignex.kumulant.bandit/TrackedUnivariateBandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Int, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.update|update(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
     final fun updateArmRewardResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedUnivariateBandit.updateArmRewardResult|updateArmRewardResult(){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class <#A: com.eignex.kumulant.core/Result, #B: com.eignex.kumulant.core/Stat<#A>, #C: com.eignex.kumulant.schema/StatKey<#A>> com.eignex.kumulant.schema.runtime/BoundStat { // com.eignex.kumulant.schema.runtime/BoundStat|null[0]
@@ -795,12 +801,15 @@ final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.con
     final fun choose(com.eignex.koblas/Vector): kotlin/Int // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.choose|choose(com.eignex.koblas.Vector){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.contextual/RegressionContextualBandit<#A> // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.create|create(kotlin.random.Random){}[0]
     final fun evaluate(kotlin/Int, com.eignex.koblas/Vector): kotlin/Double // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.evaluate|evaluate(kotlin.Int;com.eignex.koblas.Vector){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.exportState|exportState(){}[0]
     final fun globalSnapshot(): #A? // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.globalSnapshot|globalSnapshot(){}[0]
     final fun merge(kotlin.collections/List<#A>) // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.merge|merge(kotlin.collections.List<1:0>){}[0]
     final fun mergeGlobal(#A) // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.mergeGlobal|mergeGlobal(1:0){}[0]
     final fun reset() // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun snapshot(): kotlin.collections/List<#A> // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.snapshot|snapshot(){}[0]
     final fun update(kotlin/Int, com.eignex.koblas/Vector, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.update|update(kotlin.Int;com.eignex.koblas.Vector;kotlin.Double;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.contextual/RegressionContextualSpec : com.eignex.kumulant.bandit.contextual/ContextualBanditSpec { // com.eignex.kumulant.bandit.contextual/RegressionContextualSpec|null[0]
@@ -866,10 +875,13 @@ final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.uni
     final fun choose(): kotlin/Int // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.choose|choose(){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.univariate/MultiArmedBandit<#A> // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.create|create(kotlin.random.Random){}[0]
     final fun evaluate(kotlin/Int): kotlin/Double // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.evaluate|evaluate(kotlin.Int){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.exportState|exportState(){}[0]
     final fun merge(kotlin.collections/List<#A>) // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.merge|merge(kotlin.collections.List<1:0>){}[0]
     final fun reset() // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun snapshot(): kotlin.collections/List<#A> // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.snapshot|snapshot(){}[0]
     final fun update(kotlin/Int, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.update|update(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.univariate/MultiArmedSpec : com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec { // com.eignex.kumulant.bandit.univariate/MultiArmedSpec|null[0]
@@ -976,10 +988,13 @@ final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.uni
     final fun armResult(kotlin/Int): #A // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.armResult|armResult(kotlin.Int){}[0]
     final fun choose(): kotlin/Int // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.choose|choose(){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit<#A> // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.create|create(kotlin.random.Random){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.exportState|exportState(){}[0]
     final fun merge(kotlin.collections/List<#A>) // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.merge|merge(kotlin.collections.List<1:0>){}[0]
     final fun reset() // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun snapshot(): kotlin.collections/List<#A> // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.snapshot|snapshot(){}[0]
     final fun update(kotlin/Int, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.update|update(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/TopTwoThompsonBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.univariate/TopTwoThompsonSpec : com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec { // com.eignex.kumulant.bandit.univariate/TopTwoThompsonSpec|null[0]
@@ -1438,11 +1453,14 @@ final class com.eignex.kumulant.bandit.univariate/Exp3Bandit : com.eignex.kumula
 
     final fun choose(): kotlin/Int // com.eignex.kumulant.bandit.univariate/Exp3Bandit.choose|choose(){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.univariate/Exp3Bandit // com.eignex.kumulant.bandit.univariate/Exp3Bandit.create|create(kotlin.random.Random){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit.univariate/Exp3Bandit.exportState|exportState(){}[0]
     final fun merge(kotlin.collections/List<com.eignex.kumulant.bandit.univariate/Exp3ArmResult>) // com.eignex.kumulant.bandit.univariate/Exp3Bandit.merge|merge(kotlin.collections.List<com.eignex.kumulant.bandit.univariate.Exp3ArmResult>){}[0]
     final fun playDistribution(): kotlin/DoubleArray // com.eignex.kumulant.bandit.univariate/Exp3Bandit.playDistribution|playDistribution(){}[0]
     final fun reset() // com.eignex.kumulant.bandit.univariate/Exp3Bandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/Exp3Bandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun snapshot(): kotlin.collections/List<com.eignex.kumulant.bandit.univariate/Exp3ArmResult> // com.eignex.kumulant.bandit.univariate/Exp3Bandit.snapshot|snapshot(){}[0]
     final fun update(kotlin/Int, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit.univariate/Exp3Bandit.update|update(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/Exp3Bandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 
     final object Companion { // com.eignex.kumulant.bandit.univariate/Exp3Bandit.Companion|null[0]
         final fun defaultEta(kotlin/Int): kotlin/Double // com.eignex.kumulant.bandit.univariate/Exp3Bandit.Companion.defaultEta|defaultEta(kotlin.Int){}[0]
@@ -1720,10 +1738,13 @@ final class com.eignex.kumulant.bandit.univariate/RouletteWheelBandit : com.eign
     final fun choose(): kotlin/Int // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.choose|choose(){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.univariate/RouletteWheelBandit // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.create|create(kotlin.random.Random){}[0]
     final fun evaluate(kotlin/Int): kotlin/Double // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.evaluate|evaluate(kotlin.Int){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.exportState|exportState(){}[0]
     final fun merge(kotlin.collections/List<com.eignex.kumulant.bandit.univariate/RouletteWheelArmResult>) // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.merge|merge(kotlin.collections.List<com.eignex.kumulant.bandit.univariate.RouletteWheelArmResult>){}[0]
     final fun reset() // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun snapshot(): kotlin.collections/List<com.eignex.kumulant.bandit.univariate/RouletteWheelArmResult> // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.snapshot|snapshot(){}[0]
     final fun update(kotlin/Int, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.update|update(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit.univariate/RouletteWheelBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.bandit.univariate/RouletteWheelSpec : com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec { // com.eignex.kumulant.bandit.univariate/RouletteWheelSpec|null[0]

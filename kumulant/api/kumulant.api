@@ -1,4 +1,4 @@
-public abstract interface class com/eignex/kumulant/bandit/Bandit {
+public abstract interface class com/eignex/kumulant/bandit/Bandit : com/eignex/kumulant/core/Restorable {
 	public abstract fun getNbrArms ()I
 	public abstract fun getRandom ()Lkotlin/random/Random;
 	public abstract fun reset ()V
@@ -63,15 +63,18 @@ public final class com/eignex/kumulant/bandit/TrackedContextualBandit : com/eign
 	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun choose (Lcom/eignex/koblas/Vector;)I
 	public final fun chooseResult ()Lcom/eignex/kumulant/core/Result;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getContextFeatureSize ()I
 	public final fun getInner ()Lcom/eignex/kumulant/bandit/ContextualBandit;
 	public fun getNbrArms ()I
 	public fun getRandom ()Lkotlin/random/Random;
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public fun update (ILcom/eignex/koblas/Vector;DD)V
 	public final fun updateArmRewardResult ()Lcom/eignex/kumulant/core/Result;
 	public final fun updateJointResult ()Lcom/eignex/kumulant/core/Result;
 	public final fun updateMarginalResult ()Lcom/eignex/kumulant/core/Result;
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public final class com/eignex/kumulant/bandit/TrackedUnivariateBandit : com/eignex/kumulant/bandit/UnivariateBandit {
@@ -79,13 +82,16 @@ public final class com/eignex/kumulant/bandit/TrackedUnivariateBandit : com/eign
 	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/UnivariateBandit;Lcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun choose ()I
 	public final fun chooseResult ()Lcom/eignex/kumulant/core/Result;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getInner ()Lcom/eignex/kumulant/bandit/UnivariateBandit;
 	public fun getNbrArms ()I
 	public fun getRandom ()Lkotlin/random/Random;
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public fun update (IDD)V
 	public fun updateAll ([I[D[D)V
 	public final fun updateArmRewardResult ()Lcom/eignex/kumulant/core/Result;
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public abstract interface class com/eignex/kumulant/bandit/UnivariateBandit : com/eignex/kumulant/bandit/Bandit {
@@ -119,6 +125,7 @@ public final class com/eignex/kumulant/bandit/contextual/RegressionContextualBan
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/contextual/RegressionContextualBandit;
 	public fun evaluate (ILcom/eignex/koblas/Vector;)D
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getExploration ()D
 	public fun getNbrArms ()I
 	public final fun getPosterior ()Lcom/eignex/kumulant/stat/regression/RegressionPosterior;
@@ -128,9 +135,11 @@ public final class com/eignex/kumulant/bandit/contextual/RegressionContextualBan
 	public fun merge (Ljava/util/List;)V
 	public final fun mergeGlobal (Lcom/eignex/kumulant/core/Result;)V
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public synthetic fun snapshot ()Ljava/lang/Object;
 	public fun snapshot ()Ljava/util/List;
 	public fun update (ILcom/eignex/koblas/Vector;DD)V
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public final class com/eignex/kumulant/bandit/contextual/RegressionContextualSpec : com/eignex/kumulant/bandit/contextual/ContextualBanditSpec {
@@ -545,6 +554,7 @@ public final class com/eignex/kumulant/bandit/univariate/Exp3Bandit : com/eignex
 	public fun choose ()I
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/Exp3Bandit;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getEta ()D
 	public final fun getGamma ()D
 	public fun getNbrArms ()I
@@ -553,10 +563,12 @@ public final class com/eignex/kumulant/bandit/univariate/Exp3Bandit : com/eignex
 	public fun merge (Ljava/util/List;)V
 	public final fun playDistribution ()[D
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public synthetic fun snapshot ()Ljava/lang/Object;
 	public fun snapshot ()Ljava/util/List;
 	public fun update (IDD)V
 	public fun updateAll ([I[D[D)V
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public final class com/eignex/kumulant/bandit/univariate/Exp3Bandit$Companion {
@@ -789,6 +801,7 @@ public final class com/eignex/kumulant/bandit/univariate/MultiArmedBandit : com/
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/MultiArmedBandit;
 	public fun evaluate (I)D
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
 	public fun getNbrArms ()I
 	public final fun getPolicy ()Lcom/eignex/kumulant/bandit/univariate/BanditPolicy;
@@ -796,10 +809,12 @@ public final class com/eignex/kumulant/bandit/univariate/MultiArmedBandit : com/
 	public synthetic fun merge (Ljava/lang/Object;)V
 	public fun merge (Ljava/util/List;)V
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public synthetic fun snapshot ()Ljava/lang/Object;
 	public fun snapshot ()Ljava/util/List;
 	public fun update (IDD)V
 	public fun updateAll ([I[D[D)V
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public final class com/eignex/kumulant/bandit/univariate/MultiArmedSpec : com/eignex/kumulant/bandit/univariate/UnivariateBanditSpec {
@@ -935,6 +950,7 @@ public final class com/eignex/kumulant/bandit/univariate/RouletteWheelBandit : c
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/RouletteWheelBandit;
 	public fun evaluate (I)D
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getInitialWeight ()D
 	public final fun getMinWeight ()D
 	public fun getNbrArms ()I
@@ -944,10 +960,12 @@ public final class com/eignex/kumulant/bandit/univariate/RouletteWheelBandit : c
 	public synthetic fun merge (Ljava/lang/Object;)V
 	public fun merge (Ljava/util/List;)V
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public synthetic fun snapshot ()Ljava/lang/Object;
 	public fun snapshot ()Ljava/util/List;
 	public fun update (IDD)V
 	public fun updateAll ([I[D[D)V
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public final class com/eignex/kumulant/bandit/univariate/RouletteWheelSpec : com/eignex/kumulant/bandit/univariate/UnivariateBanditSpec {
@@ -1045,6 +1063,7 @@ public final class com/eignex/kumulant/bandit/univariate/TopTwoThompsonBandit : 
 	public fun choose ()I
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/TopTwoThompsonBandit;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getBeta ()D
 	public final fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
 	public final fun getMaxResamples ()I
@@ -1054,10 +1073,12 @@ public final class com/eignex/kumulant/bandit/univariate/TopTwoThompsonBandit : 
 	public synthetic fun merge (Ljava/lang/Object;)V
 	public fun merge (Ljava/util/List;)V
 	public fun reset ()V
+	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public synthetic fun snapshot ()Ljava/lang/Object;
 	public fun snapshot ()Ljava/util/List;
 	public fun update (IDD)V
 	public fun updateAll ([I[D[D)V
+	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
 public final class com/eignex/kumulant/bandit/univariate/TopTwoThompsonSpec : com/eignex/kumulant/bandit/univariate/UnivariateBanditSpec {
