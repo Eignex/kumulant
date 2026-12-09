@@ -3,8 +3,10 @@ package com.eignex.kumulant.stat.quantile
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.welfordLock
@@ -39,7 +41,8 @@ data class ReservoirResult(
     val totalSeen: Long,
     /** Cumulative observation weight folded in. */
     val totalWeight: Double,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
 
     override val totalWeights: Double get() = totalWeight
     override fun equals(other: Any?): Boolean = other is ReservoirResult &&
@@ -294,6 +297,29 @@ class ReservoirHistogramStat(
             priorityIndex?.reset()
             totalSeenCell.store(0L)
             totalWeightCell.store(0.0)
+        }
+    }
+
+    override fun exportState(): ReservoirResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<ReservoirResult>(this)
+        validateMerge(restored)
+        require(restored.capacity == capacity && restored.values.size <= capacity) {
+            "ReservoirHistogramStat state for capacity ${restored.capacity} does not fit capacity $capacity"
+        }
+    }
+
+    // The retained samples keep their priority keys; later admissions draw from a fresh stream.
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as ReservoirResult
+        outerLock.guarded {
+            for (slot in slots) slot.store(emptySlot)
+            priorityIndex?.reset()
+            for (i in restored.values.indices) admit(restored.values[i], restored.keys[i])
+            totalSeenCell.store(restored.totalSeen)
+            totalWeightCell.store(restored.totalWeight)
         }
     }
 

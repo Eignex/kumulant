@@ -3,6 +3,11 @@ package com.eignex.kumulant.stat.decay
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
+import com.eignex.kumulant.core.exportChildren
+import com.eignex.kumulant.core.restoreChildren
+import com.eignex.kumulant.core.validateChildren
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.exp
@@ -106,6 +111,12 @@ class DecayingMeanStat(
         sumX.reset()
         sumW.reset()
     }
+
+    override fun exportState(): StateList = exportChildren(listOf(sumX, sumW))
+
+    override fun validateState(state: StatState) = validateChildren(state, listOf(sumX, sumW))
+
+    override fun restoreState(state: StatState) = restoreChildren(state, listOf(sumX, sumW))
 
     override fun create(concurrency: Concurrency?) = DecayingMeanStat(weighting, concurrency ?: this.concurrency)
 }

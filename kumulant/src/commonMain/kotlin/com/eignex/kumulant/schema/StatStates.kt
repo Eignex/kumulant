@@ -9,16 +9,21 @@ import com.eignex.kumulant.operation.LagState
 import com.eignex.kumulant.operation.ResampleState
 import com.eignex.kumulant.stat.calibration.ReliabilityResult
 import com.eignex.kumulant.stat.cardinality.HyperLogLogResult
+import com.eignex.kumulant.stat.change.AdwinState
 import com.eignex.kumulant.stat.change.CusumResult
 import com.eignex.kumulant.stat.change.PageHinkleyResult
+import com.eignex.kumulant.stat.decay.DecayingSumResult
+import com.eignex.kumulant.stat.decay.DecayingVarianceResult
 import com.eignex.kumulant.stat.event.CrossingResult
 import com.eignex.kumulant.stat.event.RecencyResult
 import com.eignex.kumulant.stat.event.RunLengthResult
 import com.eignex.kumulant.stat.forecast.ExponentialSmoothingResult
 import com.eignex.kumulant.stat.quantile.QuantileResult
+import com.eignex.kumulant.stat.quantile.ReservoirResult
 import com.eignex.kumulant.stat.quantile.SketchResult
 import com.eignex.kumulant.stat.quantile.SparseHistogramResult
 import com.eignex.kumulant.stat.quantile.TDigestResult
+import com.eignex.kumulant.stat.rate.CounterRateState
 import com.eignex.kumulant.stat.rate.RateResult
 import com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
@@ -27,6 +32,7 @@ import com.eignex.kumulant.stat.score.AucResult
 import com.eignex.kumulant.stat.score.ConfusionMatrixResult
 import com.eignex.kumulant.stat.sketch.BloomFilterResult
 import com.eignex.kumulant.stat.sketch.CountMinSketchResult
+import com.eignex.kumulant.stat.sketch.SpaceSavingState
 import com.eignex.kumulant.stat.summary.ArgMaxResult
 import com.eignex.kumulant.stat.summary.ArgMinResult
 import com.eignex.kumulant.stat.summary.BernoulliSumResult
@@ -95,5 +101,11 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(DerivativeState::class)
         subclass(ResampleState::class)
         subclass(WindowState::class)
+        subclass(DecayingSumResult::class)
+        subclass(DecayingVarianceResult::class)
+        subclass(AdwinState::class)
+        subclass(SpaceSavingState::class)
+        subclass(ReservoirResult::class)
+        subclass(CounterRateState::class)
     }
 }

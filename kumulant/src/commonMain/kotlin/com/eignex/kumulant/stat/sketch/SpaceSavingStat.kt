@@ -3,8 +3,10 @@ package com.eignex.kumulant.stat.sketch
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.HasObservationCount
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.util.collections.MutableLongIntMap
@@ -88,6 +90,22 @@ data class HeavyHittersResult(
         "errors=${errors.preview()}, " +
         "totalSeen=$totalSeen, policy=$policy, deficit=$deficit)"
 }
+
+/**
+ * State of a [SpaceSavingStat]: every slot in order, empty ones included, since admission and
+ * eviction break ties by slot position.
+ */
+@Serializable
+@SerialName("SpaceSavingState")
+internal data class SpaceSavingState(
+    val keys: List<Long>,
+    val counts: List<Long>,
+    val errors: List<Long>,
+    val totalSeen: Long,
+    val deficit: Long,
+    /** Whether a Misra-Gries summary was merged in, which weakens the reported policy. */
+    val absorbedMisraGries: Boolean,
+) : StatState
 
 /**
  * Heavy-hitters tracker; keeps the [capacity] most-frequent keys with
@@ -293,6 +311,41 @@ class SpaceSavingStat(
             totalSeenCell.store(0L)
             deficitCell.store(0L)
             absorbedMisraGries.store(0L)
+        }
+    }
+
+    override fun exportState(): StatState = outerLock.guarded {
+        SpaceSavingState(
+            keys = List(capacity) { keys.load(it) },
+            counts = List(capacity) { counts.load(it) },
+            errors = List(capacity) { errors.load(it) },
+            totalSeen = totalSeenCell.load(),
+            deficit = deficitCell.load(),
+            absorbedMisraGries = absorbedMisraGries.load() != 0L,
+        )
+    }
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<SpaceSavingState>(this)
+        require(listOf(restored.keys, restored.counts, restored.errors).all { it.size == capacity }) {
+            "SpaceSavingStat state must hold $capacity slots"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as SpaceSavingState
+        outerLock.guarded {
+            slotsByKey?.clear()
+            for (i in 0 until capacity) {
+                keys.store(i, restored.keys[i])
+                counts.store(i, restored.counts[i])
+                errors.store(i, restored.errors[i])
+                if (restored.counts[i] > 0L) slotsByKey?.put(restored.keys[i], i)
+            }
+            totalSeenCell.store(restored.totalSeen)
+            deficitCell.store(restored.deficit)
+            absorbedMisraGries.store(if (restored.absorbedMisraGries) 1L else 0L)
         }
     }
 

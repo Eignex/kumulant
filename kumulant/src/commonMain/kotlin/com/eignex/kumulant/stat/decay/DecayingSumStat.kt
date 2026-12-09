@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.decay
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasRate
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.NANOS_PER_SECOND
 import com.eignex.kumulant.stream.currentTimeNanos
 import com.eignex.kumulant.stream.serializedLock
@@ -29,7 +31,8 @@ data class DecayingSumResult(
     val timestampNanos: Long,
     /** Half-life of past contributions, in nanoseconds. */
     val halfLifeNanos: Long,
-) : HasRate {
+) : HasRate,
+    StatState {
     override val rate: Double get() = sum * LN_2 / halfLifeNanos * NANOS_PER_SECOND
 }
 
@@ -121,6 +124,27 @@ class DecayingSumStat(
     override fun reset() = lock.guarded {
         landmarkNanos = currentTimeNanos()
         sum = 0.0
+    }
+
+    // Read at the landmark the decayed sum is the accumulator itself, so decay continues from there.
+    override fun exportState(): DecayingSumResult = lock.guarded {
+        DecayingSumResult(sum, landmarkNanos, halfLifeNanos)
+    }
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<DecayingSumResult>(this)
+        require(restored.halfLifeNanos == halfLifeNanos) {
+            "DecayingSumStat state half-life ${restored.halfLifeNanos}ns does not match ${halfLifeNanos}ns"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as DecayingSumResult
+        lock.guarded {
+            landmarkNanos = restored.timestampNanos
+            sum = restored.sum
+        }
     }
 
     override fun create(concurrency: Concurrency?) = DecayingSumStat(weighting, concurrency ?: this.concurrency)

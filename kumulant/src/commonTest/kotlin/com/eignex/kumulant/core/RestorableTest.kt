@@ -39,10 +39,14 @@ import com.eignex.kumulant.schema.spec.ClassCounts
 import com.eignex.kumulant.schema.spec.ConfusionMatrix
 import com.eignex.kumulant.schema.spec.Count
 import com.eignex.kumulant.schema.spec.CountMinSketch
+import com.eignex.kumulant.schema.spec.CounterRate
 import com.eignex.kumulant.schema.spec.Covariance
 import com.eignex.kumulant.schema.spec.Crossing
 import com.eignex.kumulant.schema.spec.Cusum
 import com.eignex.kumulant.schema.spec.DDSketch
+import com.eignex.kumulant.schema.spec.DecayingMean
+import com.eignex.kumulant.schema.spec.DecayingSum
+import com.eignex.kumulant.schema.spec.DecayingVariance
 import com.eignex.kumulant.schema.spec.DiscreteGroupStatSpec
 import com.eignex.kumulant.schema.spec.DiscreteStatSpec
 import com.eignex.kumulant.schema.spec.EwmaMean
@@ -68,8 +72,10 @@ import com.eignex.kumulant.schema.spec.Rate
 import com.eignex.kumulant.schema.spec.Recency
 import com.eignex.kumulant.schema.spec.RegressionStatSpec
 import com.eignex.kumulant.schema.spec.Reliability
+import com.eignex.kumulant.schema.spec.ReservoirHistogram
 import com.eignex.kumulant.schema.spec.RunLength
 import com.eignex.kumulant.schema.spec.SeriesStatSpec
+import com.eignex.kumulant.schema.spec.SpaceSaving
 import com.eignex.kumulant.schema.spec.StatSpec
 import com.eignex.kumulant.schema.spec.Sum
 import com.eignex.kumulant.schema.spec.Summary
@@ -87,7 +93,6 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 private val number = Regex("""-?\d+(\.\d+)?([eE][-+]?\d+)?|NaN|-?Infinity""")
 
@@ -133,6 +138,12 @@ class RestorableTest {
         "Rate" to Rate,
         "EwmaMean" to EwmaMean(alpha = 0.05),
         "EwmaVariance" to EwmaVariance(alpha = 0.05),
+        "CounterRate" to CounterRate(),
+        "DecayingSum" to DecayingSum(halfLifeMillis = 30_000L),
+        "DecayingMean" to DecayingMean(halfLifeMillis = 30_000L),
+        "DecayingVariance" to DecayingVariance(halfLifeMillis = 30_000L),
+        "Adwin" to Adwin(),
+        "ReservoirHistogram" to ReservoirHistogram(capacity = 16, seed = 5L),
         "ExponentialSmoothing" to ExponentialSmoothing(alpha = 0.2, beta = 0.1, phi = 0.9, period = 4, gamma = 0.1),
         "BernoulliSum" to BernoulliSum,
         "BucketHistogram" to BucketHistogram(edges = listOf(0.0, 1.0, 2.5)),
@@ -190,6 +201,7 @@ class RestorableTest {
         "HyperLogLog" to HyperLogLog(precision = 8),
         "BloomFilter" to BloomFilter(bits = 1024, hashes = 3),
         "CountMinSketch" to CountMinSketch(depth = 3, width = 64),
+        "SpaceSaving" to SpaceSaving(capacity = 8),
         "Throttle" to HyperLogLog(precision = 6).throttle(3),
         "Windowed" to CountMinSketch(depth = 2, width = 16).windowed(WINDOW_MILLIS, 4),
         "Group" to DiscreteGroupStatSpec(
@@ -373,20 +385,11 @@ class RestorableTest {
         assertEquals(emptyList(), violations)
     }
 
-    @Test
-    fun `stats without exact restore refuse to export`() {
-        val unsupported: List<Pair<String, SeriesStatSpec<*>>> = listOf(
-            "Adwin" to Adwin(),
-            "Group" to GroupStatSpec(mapOf("sum" to Sum, "adwin" to Adwin())),
-        )
-
-        for ((name, spec) in unsupported) {
-            assertFailsWith<UnsupportedOperationException>(name) { spec.materialize().exportState() }
-        }
-    }
-
     // Stats whose updates draw random numbers; a restore starts them on a fresh stream.
-    private val randomized: Set<StatSpec> = setOf(Moments.sample(0.5, seed = 3L))
+    private val randomized: Set<StatSpec> = setOf(
+        Moments.sample(0.5, seed = 3L),
+        ReservoirHistogram(capacity = 16, seed = 5L),
+    )
 
     private companion object {
         const val FEATURES = 3
