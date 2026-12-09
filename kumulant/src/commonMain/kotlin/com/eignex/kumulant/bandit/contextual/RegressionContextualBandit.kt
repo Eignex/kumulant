@@ -8,10 +8,23 @@ import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
 import com.eignex.kumulant.core.RegressionStat
+import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.regression.RegressionPosterior
 import com.eignex.util.arrays.argMaxOf
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlin.random.Random
+
+/** State of a [RegressionContextualBandit]: each arm's regressor state and the pooling regressor's, if any. */
+@Serializable
+@SerialName("RegressionContextualState")
+internal data class RegressionContextualState(
+    val arms: List<StatState>,
+    val global: StatState?,
+) : StatState
 
 /**
  * Generic contextual bandit: each arm owns a [RegressionStat] cloned from
@@ -89,7 +102,8 @@ class RegressionContextualBandit<R : Result>(
     override val random: Random = Random.Default,
 ) : ContextualBandit,
     PerArmBandit<R>,
-    ContextualScorable {
+    ContextualScorable,
+    Restorable {
 
     init {
         requireNbrArms(nbrArms)
@@ -160,6 +174,28 @@ class RegressionContextualBandit<R : Result>(
     override fun reset() {
         for (i in 0 until nbrArms) arms[i] = template.create(null)
         global?.reset()
+    }
+
+    override fun exportState(): StatState =
+        RegressionContextualState(arms.map { it.exportState() }, global?.exportState())
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<RegressionContextualState>(this)
+        require(restored.arms.size == nbrArms) {
+            "RegressionContextualBandit expected $nbrArms arm states, got ${restored.arms.size}"
+        }
+        require((restored.global == null) == (global == null)) {
+            "RegressionContextualBandit global state must be present exactly when pooling is on"
+        }
+        for (i in 0 until nbrArms) arms[i].validateState(restored.arms[i])
+        restored.global?.let { global?.validateState(it) }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as RegressionContextualState
+        for (i in 0 until nbrArms) arms[i].restoreState(restored.arms[i])
+        restored.global?.let { global?.restoreState(it) }
     }
 
     override fun create(random: Random): RegressionContextualBandit<R> =
