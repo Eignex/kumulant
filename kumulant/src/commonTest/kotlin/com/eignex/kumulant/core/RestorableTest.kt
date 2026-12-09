@@ -165,7 +165,8 @@ class RestorableTest {
     private val regressionTree = RegressionTreeConfig(splitPeriod = 20, tau = 0.2)
     private val classificationTree = ClassificationTreeConfig(splitPeriod = 20, tau = 0.2)
     private val forestRegression = RandomForestRegression(FEATURES, splits, nbrTrees = 3, config = regressionTree)
-    private val forestClassifier = RandomForestClassifier(FEATURES, 3, splits, nbrTrees = 3, config = classificationTree)
+    private val forestClassifier =
+        RandomForestClassifier(FEATURES, 3, splits, nbrTrees = 3, config = classificationTree)
 
     private val seriesSpecs: List<Pair<String, SeriesStatSpec<*>>> = listOf(
         "Sum" to Sum,
@@ -323,7 +324,8 @@ class RestorableTest {
     private val regressionOperationSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
         "Named" to BayesianRegression(featureSize = FEATURES).named("model"),
         "Group" to RegressionGroupStatSpec(mapOf("nb" to naiveBayes, "linear" to DiagonalRegression(FEATURES))),
-        "Feedback" to BayesianRegression(featureSize = FEATURES).withFeedback(Moments.vectorized(FEATURES), Standardize),
+        "Feedback" to BayesianRegression(featureSize = FEATURES)
+            .withFeedback(Moments.vectorized(FEATURES), Standardize),
         "StandardScaler" to StochasticRegression(featureSize = FEATURES).standardScaleFeatures(),
         "MinMaxScaler" to naiveBayes.minMaxScaleFeatures(),
         "Filter" to naiveBayes.filter(Y gt 0.5),

@@ -143,10 +143,7 @@ abstract interface <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.cor
     abstract fun merge(#A, kotlin/Long = ...) // com.eignex.kumulant.core/Stat.merge|merge(1:0;kotlin.Long){}[0]
     abstract fun read(kotlin/Long = ...): #A // com.eignex.kumulant.core/Stat.read|read(kotlin.Long){}[0]
     abstract fun reset() // com.eignex.kumulant.core/Stat.reset|reset(){}[0]
-    open fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.core/Stat.exportState|exportState(){}[0]
-    open fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.core/Stat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     open fun validateMerge(#A) // com.eignex.kumulant.core/Stat.validateMerge|validateMerge(1:0){}[0]
-    open fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.core/Stat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 abstract interface <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.core/VectorStat : com.eignex.kumulant.core/Stat<#A> { // com.eignex.kumulant.core/VectorStat|null[0]
@@ -500,7 +497,7 @@ sealed interface com.eignex.kumulant.stat.decay/DecayWeighting { // com.eignex.k
     }
 }
 
-sealed interface com.eignex.kumulant.stat.regression.glm/LinearRegressionResult : com.eignex.kumulant.core/HasLinearModel, com.eignex.kumulant.core/HasRegression, com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.regression.glm/LinearRegressionResult|null[0]
+sealed interface com.eignex.kumulant.stat.regression.glm/LinearRegressionResult : com.eignex.kumulant.core/HasLinearModel, com.eignex.kumulant.core/HasRegression, com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.regression.glm/LinearRegressionResult|null[0]
     abstract val bias // com.eignex.kumulant.stat.regression.glm/LinearRegressionResult.bias|{}bias[0]
         abstract fun <get-bias>(): kotlin/Double // com.eignex.kumulant.stat.regression.glm/LinearRegressionResult.bias.<get-bias>|<get-bias>(){}[0]
     abstract val link // com.eignex.kumulant.stat.regression.glm/LinearRegressionResult.link|{}link[0]
@@ -3998,10 +3995,13 @@ final class com.eignex.kumulant.stat.change/AdwinStat : com.eignex.kumulant.core
         final fun <get-maxBucketsPerSize>(): kotlin/Int // com.eignex.kumulant.stat.change/AdwinStat.maxBucketsPerSize.<get-maxBucketsPerSize>|<get-maxBucketsPerSize>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.change/AdwinStat // com.eignex.kumulant.stat.change/AdwinStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.change/AdwinStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.change/AdwinResult, kotlin/Long) // com.eignex.kumulant.stat.change/AdwinStat.merge|merge(com.eignex.kumulant.stat.change.AdwinResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.change/AdwinResult // com.eignex.kumulant.stat.change/AdwinStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.change/AdwinStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.change/AdwinStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.change/AdwinStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.change/AdwinStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.change/CusumResult : com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.change/CusumResult|null[0]
@@ -4194,13 +4194,16 @@ final class com.eignex.kumulant.stat.decay/DecayingMeanStat : com.eignex.kumulan
         final fun <get-weighting>(): com.eignex.kumulant.stat.decay/DecayWeighting.HalfLife // com.eignex.kumulant.stat.decay/DecayingMeanStat.weighting.<get-weighting>|<get-weighting>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.decay/DecayingMeanStat // com.eignex.kumulant.stat.decay/DecayingMeanStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StateList // com.eignex.kumulant.stat.decay/DecayingMeanStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.decay/DecayingMeanResult, kotlin/Long) // com.eignex.kumulant.stat.decay/DecayingMeanStat.merge|merge(com.eignex.kumulant.stat.decay.DecayingMeanResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.decay/DecayingMeanResult // com.eignex.kumulant.stat.decay/DecayingMeanStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.decay/DecayingMeanStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/DecayingMeanStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.decay/DecayingMeanStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/DecayingMeanStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.decay/DecayingSumResult : com.eignex.kumulant.core/HasRate { // com.eignex.kumulant.stat.decay/DecayingSumResult|null[0]
+final class com.eignex.kumulant.stat.decay/DecayingSumResult : com.eignex.kumulant.core/HasRate, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.decay/DecayingSumResult|null[0]
     constructor <init>(kotlin/Double, kotlin/Long, kotlin/Long) // com.eignex.kumulant.stat.decay/DecayingSumResult.<init>|<init>(kotlin.Double;kotlin.Long;kotlin.Long){}[0]
 
     final val halfLifeNanos // com.eignex.kumulant.stat.decay/DecayingSumResult.halfLifeNanos|{}halfLifeNanos[0]
@@ -4246,13 +4249,16 @@ final class com.eignex.kumulant.stat.decay/DecayingSumStat : com.eignex.kumulant
         final fun <get-weighting>(): com.eignex.kumulant.stat.decay/DecayWeighting.HalfLife // com.eignex.kumulant.stat.decay/DecayingSumStat.weighting.<get-weighting>|<get-weighting>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.decay/DecayingSumStat // com.eignex.kumulant.stat.decay/DecayingSumStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.decay/DecayingSumResult // com.eignex.kumulant.stat.decay/DecayingSumStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.decay/DecayingSumResult, kotlin/Long) // com.eignex.kumulant.stat.decay/DecayingSumStat.merge|merge(com.eignex.kumulant.stat.decay.DecayingSumResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.decay/DecayingSumResult // com.eignex.kumulant.stat.decay/DecayingSumStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.decay/DecayingSumStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/DecayingSumStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.decay/DecayingSumStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/DecayingSumStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.decay/DecayingVarianceResult : com.eignex.kumulant.core/HasObservationCount { // com.eignex.kumulant.stat.decay/DecayingVarianceResult|null[0]
+final class com.eignex.kumulant.stat.decay/DecayingVarianceResult : com.eignex.kumulant.core/HasObservationCount, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.decay/DecayingVarianceResult|null[0]
     constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Long) // com.eignex.kumulant.stat.decay/DecayingVarianceResult.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Long){}[0]
 
     final val mean // com.eignex.kumulant.stat.decay/DecayingVarianceResult.mean|{}mean[0]
@@ -4301,10 +4307,13 @@ final class com.eignex.kumulant.stat.decay/DecayingVarianceStat : com.eignex.kum
         final fun <get-weighting>(): com.eignex.kumulant.stat.decay/DecayWeighting.HalfLife // com.eignex.kumulant.stat.decay/DecayingVarianceStat.weighting.<get-weighting>|<get-weighting>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.decay/DecayingVarianceStat // com.eignex.kumulant.stat.decay/DecayingVarianceStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.decay/DecayingVarianceResult // com.eignex.kumulant.stat.decay/DecayingVarianceStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.decay/DecayingVarianceResult, kotlin/Long) // com.eignex.kumulant.stat.decay/DecayingVarianceStat.merge|merge(com.eignex.kumulant.stat.decay.DecayingVarianceResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.decay/DecayingVarianceResult // com.eignex.kumulant.stat.decay/DecayingVarianceStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.decay/DecayingVarianceStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/DecayingVarianceStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.decay/DecayingVarianceStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/DecayingVarianceStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.decay/EwmaMeanStat : com.eignex.kumulant.core/SeriesStat<com.eignex.kumulant.stat.summary/WeightedMeanResult> { // com.eignex.kumulant.stat.decay/EwmaMeanStat|null[0]
@@ -4319,10 +4328,13 @@ final class com.eignex.kumulant.stat.decay/EwmaMeanStat : com.eignex.kumulant.co
         final fun <get-weighting>(): com.eignex.kumulant.stat.decay/DecayWeighting.Alpha // com.eignex.kumulant.stat.decay/EwmaMeanStat.weighting.<get-weighting>|<get-weighting>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.decay/EwmaMeanStat // com.eignex.kumulant.stat.decay/EwmaMeanStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.summary/WeightedMeanResult // com.eignex.kumulant.stat.decay/EwmaMeanStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.summary/WeightedMeanResult, kotlin/Long) // com.eignex.kumulant.stat.decay/EwmaMeanStat.merge|merge(com.eignex.kumulant.stat.summary.WeightedMeanResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.summary/WeightedMeanResult // com.eignex.kumulant.stat.decay/EwmaMeanStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.decay/EwmaMeanStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/EwmaMeanStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.decay/EwmaMeanStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/EwmaMeanStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.decay/EwmaVarianceStat : com.eignex.kumulant.core/SeriesStat<com.eignex.kumulant.stat.summary/WeightedVarianceResult> { // com.eignex.kumulant.stat.decay/EwmaVarianceStat|null[0]
@@ -4337,10 +4349,13 @@ final class com.eignex.kumulant.stat.decay/EwmaVarianceStat : com.eignex.kumulan
         final fun <get-weighting>(): com.eignex.kumulant.stat.decay/DecayWeighting.Alpha // com.eignex.kumulant.stat.decay/EwmaVarianceStat.weighting.<get-weighting>|<get-weighting>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.decay/EwmaVarianceStat // com.eignex.kumulant.stat.decay/EwmaVarianceStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.summary/WeightedVarianceResult // com.eignex.kumulant.stat.decay/EwmaVarianceStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.summary/WeightedVarianceResult, kotlin/Long) // com.eignex.kumulant.stat.decay/EwmaVarianceStat.merge|merge(com.eignex.kumulant.stat.summary.WeightedVarianceResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.summary/WeightedVarianceResult // com.eignex.kumulant.stat.decay/EwmaVarianceStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.decay/EwmaVarianceStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/EwmaVarianceStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.decay/EwmaVarianceStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.decay/EwmaVarianceStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.event/CrossingResult : com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.event/CrossingResult|null[0]
@@ -4498,11 +4513,13 @@ final class com.eignex.kumulant.stat.event/RunLengthStat : com.eignex.kumulant.c
     final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.event/RunLengthStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult : com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult|null[0]
-    constructor <init>(kotlin/Double, kotlin/Double, kotlin.collections/List<kotlin/Double>, kotlin/Int, kotlin/Double, com.eignex.kumulant.stat.forecast/SeasonalMode) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.collections.List<kotlin.Double>;kotlin.Int;kotlin.Double;com.eignex.kumulant.stat.forecast.SeasonalMode){}[0]
+final class com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult : com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin.collections/List<kotlin/Double>, kotlin/Int, kotlin/Double, com.eignex.kumulant.stat.forecast/SeasonalMode, kotlin/Boolean = ...) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.collections.List<kotlin.Double>;kotlin.Int;kotlin.Double;com.eignex.kumulant.stat.forecast.SeasonalMode;kotlin.Boolean){}[0]
 
     final val currentSlot // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.currentSlot|{}currentSlot[0]
         final fun <get-currentSlot>(): kotlin/Int // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.currentSlot.<get-currentSlot>|<get-currentSlot>(){}[0]
+    final val hasObservation // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.hasObservation|{}hasObservation[0]
+        final fun <get-hasObservation>(): kotlin/Boolean // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.hasObservation.<get-hasObservation>|<get-hasObservation>(){}[0]
     final val level // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.level|{}level[0]
         final fun <get-level>(): kotlin/Double // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.level.<get-level>|<get-level>(){}[0]
     final val mode // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.mode|{}mode[0]
@@ -4522,7 +4539,8 @@ final class com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult : com.e
     final fun component4(): kotlin/Int // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.component4|component4(){}[0]
     final fun component5(): kotlin/Double // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.component5|component5(){}[0]
     final fun component6(): com.eignex.kumulant.stat.forecast/SeasonalMode // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.component6|component6(){}[0]
-    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double> = ..., kotlin/Int = ..., kotlin/Double = ..., com.eignex.kumulant.stat.forecast/SeasonalMode = ...): com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.copy|copy(kotlin.Double;kotlin.Double;kotlin.collections.List<kotlin.Double>;kotlin.Int;kotlin.Double;com.eignex.kumulant.stat.forecast.SeasonalMode){}[0]
+    final fun component7(): kotlin/Boolean // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.component7|component7(){}[0]
+    final fun copy(kotlin/Double = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double> = ..., kotlin/Int = ..., kotlin/Double = ..., com.eignex.kumulant.stat.forecast/SeasonalMode = ..., kotlin/Boolean = ...): com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.copy|copy(kotlin.Double;kotlin.Double;kotlin.collections.List<kotlin.Double>;kotlin.Int;kotlin.Double;com.eignex.kumulant.stat.forecast.SeasonalMode;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.equals|equals(kotlin.Any?){}[0]
     final fun forecast(kotlin/Int): kotlin/Double // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.forecast|forecast(kotlin.Int){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult.hashCode|hashCode(){}[0]
@@ -4570,11 +4588,14 @@ final class com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat : com.eig
         final fun <get-phi>(): kotlin/Double // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.phi.<get-phi>|<get-phi>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult, kotlin/Long) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.merge|merge(com.eignex.kumulant.stat.forecast.ExponentialSmoothingResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.forecast/ExponentialSmoothingResult) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.validateMerge|validateMerge(com.eignex.kumulant.stat.forecast.ExponentialSmoothingResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.forecast/ExponentialSmoothingStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.quantile/BucketHistogramStat : com.eignex.kumulant.core/SeriesStat<com.eignex.kumulant.stat.quantile/SparseHistogramResult> { // com.eignex.kumulant.stat.quantile/BucketHistogramStat|null[0]
@@ -4689,14 +4710,17 @@ final class com.eignex.kumulant.stat.quantile/ReservoirHistogramStat : com.eigne
         final fun <get-seed>(): kotlin/Long // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.seed.<get-seed>|<get-seed>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.quantile/ReservoirHistogramStat // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.quantile/ReservoirResult // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.quantile/ReservoirResult, kotlin/Long) // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.merge|merge(com.eignex.kumulant.stat.quantile.ReservoirResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.quantile/ReservoirResult // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.quantile/ReservoirResult) // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.validateMerge|validateMerge(com.eignex.kumulant.stat.quantile.ReservoirResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.quantile/ReservoirHistogramStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.quantile/ReservoirResult : com.eignex.kumulant.core/HasObservationCount { // com.eignex.kumulant.stat.quantile/ReservoirResult|null[0]
+final class com.eignex.kumulant.stat.quantile/ReservoirResult : com.eignex.kumulant.core/HasObservationCount, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.quantile/ReservoirResult|null[0]
     constructor <init>(kotlin/DoubleArray, kotlin/DoubleArray, kotlin/Int, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.quantile/ReservoirResult.<init>|<init>(kotlin.DoubleArray;kotlin.DoubleArray;kotlin.Int;kotlin.Long;kotlin.Double){}[0]
 
     final val capacity // com.eignex.kumulant.stat.quantile/ReservoirResult.capacity|{}capacity[0]
@@ -4887,13 +4911,16 @@ final class com.eignex.kumulant.stat.rate/CounterRateStat : com.eignex.kumulant.
         final fun <get-treatDecreaseAsReset>(): kotlin/Boolean // com.eignex.kumulant.stat.rate/CounterRateStat.treatDecreaseAsReset.<get-treatDecreaseAsReset>|<get-treatDecreaseAsReset>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.rate/CounterRateStat // com.eignex.kumulant.stat.rate/CounterRateStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.rate/CounterRateStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.rate/RateResult, kotlin/Long) // com.eignex.kumulant.stat.rate/CounterRateStat.merge|merge(com.eignex.kumulant.stat.rate.RateResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.rate/RateResult // com.eignex.kumulant.stat.rate/CounterRateStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.rate/CounterRateStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.rate/CounterRateStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.rate/CounterRateStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.rate/CounterRateStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.rate/RateResult : com.eignex.kumulant.core/HasRate, com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.rate/RateResult|null[0]
+final class com.eignex.kumulant.stat.rate/RateResult : com.eignex.kumulant.core/HasRate, com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.rate/RateResult|null[0]
     constructor <init>(kotlin/Long, kotlin/Double, kotlin/Long) // com.eignex.kumulant.stat.rate/RateResult.<init>|<init>(kotlin.Long;kotlin.Double;kotlin.Long){}[0]
 
     final val rate // com.eignex.kumulant.stat.rate/RateResult.rate|{}rate[0]
@@ -4934,10 +4961,13 @@ final class com.eignex.kumulant.stat.rate/RateStat : com.eignex.kumulant.core/Se
         final fun <get-concurrency>(): com.eignex.kumulant.core/Concurrency // com.eignex.kumulant.stat.rate/RateStat.concurrency.<get-concurrency>|<get-concurrency>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.rate/RateStat // com.eignex.kumulant.stat.rate/RateStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.rate/RateResult // com.eignex.kumulant.stat.rate/RateStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.rate/RateResult, kotlin/Long) // com.eignex.kumulant.stat.rate/RateStat.merge|merge(com.eignex.kumulant.stat.rate.RateResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.rate/RateResult // com.eignex.kumulant.stat.rate/RateStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.rate/RateStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.rate/RateStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.rate/RateStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.rate/RateStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat : com.eignex.kumulant.core/RegressionStat<com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult> { // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat|null[0]
@@ -4953,11 +4983,14 @@ final class com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat : com
         final fun <get-priorVariance>(): kotlin/Double // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.priorVariance.<get-priorVariance>|<get-priorVariance>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult) // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 
     final object Companion { // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.Companion|null[0]
         final fun fitPopulationPrior(kotlin.collections/List<com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult>, kotlin/Function1<com.eignex.kumulant.stat.regression.glm/PrecisionRegressionResult, kotlin/Double> = ...): com.eignex.kumulant.stat.regression.glm/PopulationPrior // com.eignex.kumulant.stat.regression.glm/BayesianRegressionStat.Companion.fitPopulationPrior|fitPopulationPrior(kotlin.collections.List<com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult>;kotlin.Function1<com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult,kotlin.Double>){}[0]
@@ -5028,11 +5061,14 @@ final class com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat : com
         final fun <get-priorPrecision>(): kotlin/Double // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.priorPrecision.<get-priorPrecision>|<get-priorPrecision>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.regression.glm/DiagonalRegressionResult // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.glm/DiagonalRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.glm.DiagonalRegressionResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.glm/DiagonalRegressionResult // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression.glm/DiagonalRegressionResult) // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.glm.DiagonalRegressionResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/DiagonalRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.glm/PopulationPrior { // com.eignex.kumulant.stat.regression.glm/PopulationPrior|null[0]
@@ -5187,14 +5223,17 @@ final class com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat : c
         final fun <get-totalWeights>(): kotlin/Double // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.totalWeights.<get-totalWeights>|<get-totalWeights>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.regression.glm/StochasticRegressionResult // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.glm/StochasticRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.glm.StochasticRegressionResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.glm/StochasticRegressionResult // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression.glm/StochasticRegressionResult) // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.glm.StochasticRegressionResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/StochasticRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult : com.eignex.kumulant.core/HasRegression, com.eignex.kumulant.core/HasSlope, com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult|null[0]
+final class com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult : com.eignex.kumulant.core/HasRegression, com.eignex.kumulant.core/HasSlope, com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult|null[0]
     constructor <init>(com.eignex.kumulant.stat.regression.glm/Penalty, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, com.eignex.kumulant.stat.summary/VarianceResult, com.eignex.kumulant.stat.summary/VarianceResult) // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult.<init>|<init>(com.eignex.kumulant.stat.regression.glm.Penalty;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;com.eignex.kumulant.stat.summary.VarianceResult;com.eignex.kumulant.stat.summary.VarianceResult){}[0]
 
     final val correlation // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult.correlation|{}correlation[0]
@@ -5262,10 +5301,13 @@ final class com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat : c
         final fun <get-totalWeights>(): kotlin/Double // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.totalWeights.<get-totalWeights>|<get-totalWeights>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.glm/UnivariateRegressionResult // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.update|update(kotlin.Double;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.glm/UnivariateRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.tree/ClassCountsResult : com.eignex.kumulant.core/HasObservationCount, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.regression.tree/ClassCountsResult|null[0]
@@ -5451,12 +5493,15 @@ final class com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat 
         final fun <get-splitCandidates>(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/SerializableSplit> // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.splitCandidates.<get-splitCandidates>|<get-splitCandidates>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.tree/TreeClassificationResult, kotlin/Long) // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.merge|merge(com.eignex.kumulant.stat.regression.tree.TreeClassificationResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.tree/TreeClassificationResult // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun tree(): com.eignex.kumulant.stat.regression.tree/ClassificationTree // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.tree|tree(){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression.tree/TreeClassificationResult) // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.tree.TreeClassificationResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/DecisionTreeClassifierStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat : com.eignex.kumulant.core/RegressionStat<com.eignex.kumulant.stat.regression.tree/TreeRegressionResult> { // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat|null[0]
@@ -5472,11 +5517,14 @@ final class com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat 
         final fun <get-splitCandidates>(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/SerializableSplit> // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.splitCandidates.<get-splitCandidates>|<get-splitCandidates>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.tree/TreeRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.tree.TreeRegressionResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.tree/TreeRegressionResult // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun tree(): com.eignex.kumulant.stat.regression.tree/RegressionTree<com.eignex.koblas/Vector> // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.tree|tree(){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/DecisionTreeRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.tree/ExprSplit : com.eignex.kumulant.stat.regression.tree/SerializableSplit { // com.eignex.kumulant.stat.regression.tree/ExprSplit|null[0]
@@ -5609,12 +5657,15 @@ final class com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat 
         final fun <get-splitCandidates>(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/SerializableSplit> // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.splitCandidates.<get-splitCandidates>|<get-splitCandidates>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.tree/ForestClassificationResult, kotlin/Long) // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.merge|merge(com.eignex.kumulant.stat.regression.tree.ForestClassificationResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.tree/ForestClassificationResult // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun trees(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/ClassificationTree> // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.trees|trees(){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression.tree/ForestClassificationResult) // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.tree.ForestClassificationResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/RandomForestClassifierStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat : com.eignex.kumulant.core/RegressionStat<com.eignex.kumulant.stat.regression.tree/ForestRegressionResult> { // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat|null[0]
@@ -5634,15 +5685,18 @@ final class com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat 
         final fun <get-splitCandidates>(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/SerializableSplit> // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.splitCandidates.<get-splitCandidates>|<get-splitCandidates>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.exportState|exportState(){}[0]
     final fun findLeaves(com.eignex.koblas/Vector): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.koblas/Vector>> // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.findLeaves|findLeaves(com.eignex.koblas.Vector){}[0]
     final fun merge(com.eignex.kumulant.stat.regression.tree/ForestRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.tree.ForestRegressionResult;kotlin.Long){}[0]
     final fun predict(com.eignex.koblas/Vector): kotlin/Double // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.predict|predict(com.eignex.koblas.Vector){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression.tree/ForestRegressionResult // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun tree(kotlin/Int): com.eignex.kumulant.stat.regression.tree/RegressionTree<com.eignex.koblas/Vector> // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.tree|tree(kotlin.Int){}[0]
     final fun trees(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/RegressionTree<com.eignex.koblas/Vector>> // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.trees|trees(){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression.tree/ForestRegressionResult) // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.tree.ForestRegressionResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression.tree/RegressionTreeConfig : com.eignex.kumulant.stat.regression.tree/HoeffdingTreeConfig { // com.eignex.kumulant.stat.regression.tree/RegressionTreeConfig|null[0]
@@ -6075,7 +6129,7 @@ final class com.eignex.kumulant.stat.regression/CovarianceResult : com.eignex.ku
     }
 }
 
-final class com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult : com.eignex.kumulant.core/HasObservationCount { // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult|null[0]
+final class com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult : com.eignex.kumulant.core/HasObservationCount, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, com.eignex.koblas/DenseMatrix, com.eignex.koblas/DenseMatrix, com.eignex.koblas/DenseVector, kotlin/Double, kotlin/Double) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult.<init>|<init>(kotlin.Int;kotlin.Int;com.eignex.koblas.DenseMatrix;com.eignex.koblas.DenseMatrix;com.eignex.koblas.DenseVector;kotlin.Double;kotlin.Double){}[0]
 
     final val classWeights // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult.classWeights|{}classWeights[0]
@@ -6119,6 +6173,10 @@ final class com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult : com.e
         final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
         final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult){}[0]
     }
+
+    final object Companion { // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult> // com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat : com.eignex.kumulant.core/RegressionStat<com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult> { // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat|null[0]
@@ -6134,11 +6192,14 @@ final class com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat : com.eig
         final fun <get-varianceFloor>(): kotlin/Double // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.varianceFloor.<get-varianceFloor>|<get-varianceFloor>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult, kotlin/Long) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.merge|merge(com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression/GaussianNaiveBayesResult) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression/GaussianNaiveBayesStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.regression/SgdOptimizer : com.eignex.kumulant.stat.regression/Optimizer { // com.eignex.kumulant.stat.regression/SgdOptimizer|null[0]
@@ -6227,11 +6288,14 @@ final class com.eignex.kumulant.stat.regression/SoftmaxRegressionStat : com.eign
         final fun <get-totalWeights>(): kotlin/Double // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.totalWeights.<get-totalWeights>|<get-totalWeights>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.regression/SoftmaxRegressionStat // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.regression/SoftmaxRegressionResult, kotlin/Long) // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.merge|merge(com.eignex.kumulant.stat.regression.SoftmaxRegressionResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.regression/SoftmaxRegressionResult // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(com.eignex.koblas/Vector, kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.update|update(com.eignex.koblas.Vector;kotlin.Double;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.regression/SoftmaxRegressionResult) // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.validateMerge|validateMerge(com.eignex.kumulant.stat.regression.SoftmaxRegressionResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.regression/SoftmaxRegressionStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.score/AccuracyResult : com.eignex.kumulant.core/HasObservationCount { // com.eignex.kumulant.stat.score/AccuracyResult|null[0]
@@ -6588,11 +6652,14 @@ final class com.eignex.kumulant.stat.sketch/SpaceSavingStat : com.eignex.kumulan
         final fun <get-concurrency>(): com.eignex.kumulant.core/Concurrency // com.eignex.kumulant.stat.sketch/SpaceSavingStat.concurrency.<get-concurrency>|<get-concurrency>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.sketch/SpaceSavingStat // com.eignex.kumulant.stat.sketch/SpaceSavingStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.stat.sketch/SpaceSavingStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.sketch/HeavyHittersResult, kotlin/Long) // com.eignex.kumulant.stat.sketch/SpaceSavingStat.merge|merge(com.eignex.kumulant.stat.sketch.HeavyHittersResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.sketch/HeavyHittersResult // com.eignex.kumulant.stat.sketch/SpaceSavingStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.sketch/SpaceSavingStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.sketch/SpaceSavingStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Long, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.sketch/SpaceSavingStat.update|update(kotlin.Long;kotlin.Long;kotlin.Double){}[0]
     final fun validateMerge(com.eignex.kumulant.stat.sketch/HeavyHittersResult) // com.eignex.kumulant.stat.sketch/SpaceSavingStat.validateMerge|validateMerge(com.eignex.kumulant.stat.sketch.HeavyHittersResult){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.sketch/SpaceSavingStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.summary/ArgMaxResult : com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.summary/ArgMaxResult|null[0]
@@ -6773,13 +6840,16 @@ final class com.eignex.kumulant.stat.summary/FrugalMadStat : com.eignex.kumulant
         final fun <get-stepSize>(): kotlin/Double // com.eignex.kumulant.stat.summary/FrugalMadStat.stepSize.<get-stepSize>|<get-stepSize>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.summary/FrugalMadStat // com.eignex.kumulant.stat.summary/FrugalMadStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.summary/MadResult // com.eignex.kumulant.stat.summary/FrugalMadStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.summary/MadResult, kotlin/Long) // com.eignex.kumulant.stat.summary/FrugalMadStat.merge|merge(com.eignex.kumulant.stat.summary.MadResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.summary/MadResult // com.eignex.kumulant.stat.summary/FrugalMadStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.summary/FrugalMadStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/FrugalMadStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.summary/FrugalMadStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/FrugalMadStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.summary/MadResult : com.eignex.kumulant.core/HasCenterScale, com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.summary/MadResult|null[0]
+final class com.eignex.kumulant.stat.summary/MadResult : com.eignex.kumulant.core/HasCenterScale, com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.summary/MadResult|null[0]
     constructor <init>(kotlin/Double, kotlin/Double, com.eignex.kumulant.stat.quantile/TDigestResult? = ...) // com.eignex.kumulant.stat.summary/MadResult.<init>|<init>(kotlin.Double;kotlin.Double;com.eignex.kumulant.stat.quantile.TDigestResult?){}[0]
 
     final val center // com.eignex.kumulant.stat.summary/MadResult.center|{}center[0]
@@ -7139,7 +7209,7 @@ final class com.eignex.kumulant.stat.summary/SumStat : com.eignex.kumulant.core/
     final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/SumStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
-final class com.eignex.kumulant.stat.summary/SummaryResult : com.eignex.kumulant.core/HasCenterScale, com.eignex.kumulant.core/HasMinMax, com.eignex.kumulant.core/HasSampleVariance, com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.summary/SummaryResult|null[0]
+final class com.eignex.kumulant.stat.summary/SummaryResult : com.eignex.kumulant.core/HasCenterScale, com.eignex.kumulant.core/HasMinMax, com.eignex.kumulant.core/HasSampleVariance, com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.summary/SummaryResult|null[0]
     constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Double) // com.eignex.kumulant.stat.summary/SummaryResult.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Double){}[0]
 
     final val center // com.eignex.kumulant.stat.summary/SummaryResult.center|{}center[0]
@@ -7188,10 +7258,13 @@ final class com.eignex.kumulant.stat.summary/SummaryStat : com.eignex.kumulant.c
         final fun <get-concurrency>(): com.eignex.kumulant.core/Concurrency // com.eignex.kumulant.stat.summary/SummaryStat.concurrency.<get-concurrency>|<get-concurrency>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.summary/SummaryStat // com.eignex.kumulant.stat.summary/SummaryStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.summary/SummaryResult // com.eignex.kumulant.stat.summary/SummaryStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.summary/SummaryResult, kotlin/Long) // com.eignex.kumulant.stat.summary/SummaryStat.merge|merge(com.eignex.kumulant.stat.summary.SummaryResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.summary/SummaryResult // com.eignex.kumulant.stat.summary/SummaryStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.summary/SummaryStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/SummaryStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.summary/SummaryStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/SummaryStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.summary/VarianceResult : com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.summary/VarianceResult|null[0]
@@ -7230,10 +7303,13 @@ final class com.eignex.kumulant.stat.summary/VarianceStat : com.eignex.kumulant.
         final fun <get-concurrency>(): com.eignex.kumulant.core/Concurrency // com.eignex.kumulant.stat.summary/VarianceStat.concurrency.<get-concurrency>|<get-concurrency>(){}[0]
 
     final fun create(com.eignex.kumulant.core/Concurrency?): com.eignex.kumulant.stat.summary/VarianceStat // com.eignex.kumulant.stat.summary/VarianceStat.create|create(com.eignex.kumulant.core.Concurrency?){}[0]
+    final fun exportState(): com.eignex.kumulant.stat.summary/WeightedVarianceResult // com.eignex.kumulant.stat.summary/VarianceStat.exportState|exportState(){}[0]
     final fun merge(com.eignex.kumulant.stat.summary/WeightedVarianceResult, kotlin/Long) // com.eignex.kumulant.stat.summary/VarianceStat.merge|merge(com.eignex.kumulant.stat.summary.WeightedVarianceResult;kotlin.Long){}[0]
     final fun read(kotlin/Long): com.eignex.kumulant.stat.summary/WeightedVarianceResult // com.eignex.kumulant.stat.summary/VarianceStat.read|read(kotlin.Long){}[0]
     final fun reset() // com.eignex.kumulant.stat.summary/VarianceStat.reset|reset(){}[0]
+    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/VarianceStat.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
     final fun update(kotlin/Double, kotlin/Long, kotlin/Double) // com.eignex.kumulant.stat.summary/VarianceStat.update|update(kotlin.Double;kotlin.Long;kotlin.Double){}[0]
+    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.stat.summary/VarianceStat.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
 }
 
 final class com.eignex.kumulant.stat.summary/WeightedMeanResult : com.eignex.kumulant.core/HasObservationCount, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.summary/WeightedMeanResult|null[0]
@@ -7265,7 +7341,7 @@ final class com.eignex.kumulant.stat.summary/WeightedMeanResult : com.eignex.kum
     }
 }
 
-final class com.eignex.kumulant.stat.summary/WeightedVarianceResult : com.eignex.kumulant.core/HasCenterScale, com.eignex.kumulant.core/HasSampleVariance, com.eignex.kumulant.core/Result { // com.eignex.kumulant.stat.summary/WeightedVarianceResult|null[0]
+final class com.eignex.kumulant.stat.summary/WeightedVarianceResult : com.eignex.kumulant.core/HasCenterScale, com.eignex.kumulant.core/HasSampleVariance, com.eignex.kumulant.core/Result, com.eignex.kumulant.core/StatState { // com.eignex.kumulant.stat.summary/WeightedVarianceResult|null[0]
     constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double) // com.eignex.kumulant.stat.summary/WeightedVarianceResult.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
 
     final val center // com.eignex.kumulant.stat.summary/WeightedVarianceResult.center|{}center[0]
