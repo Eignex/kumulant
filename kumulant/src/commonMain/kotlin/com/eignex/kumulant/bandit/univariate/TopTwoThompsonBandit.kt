@@ -3,7 +3,6 @@ package com.eignex.kumulant.bandit.univariate
 import com.eignex.kumulant.bandit.PerArmBandit
 import com.eignex.kumulant.bandit.UnivariateBandit
 import com.eignex.kumulant.core.Concurrency
-import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import kotlin.random.Random
@@ -57,8 +56,7 @@ class TopTwoThompsonBandit<R : Result>(
     /** Thread-safety mode of every per-arm accumulator. */
     val concurrency: Concurrency = Concurrency.None,
 ) : UnivariateBandit,
-    PerArmBandit<R>,
-    Restorable {
+    PerArmBandit<R> {
     init {
         require(nbrArms >= 2) { "nbrArms must be at least 2 for top-two, got $nbrArms" }
         require(beta in 0.0..1.0) { "beta must lie in [0, 1], got $beta" }

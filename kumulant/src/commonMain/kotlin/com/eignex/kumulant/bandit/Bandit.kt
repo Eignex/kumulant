@@ -1,21 +1,27 @@
 package com.eignex.kumulant.bandit
 
 import com.eignex.koblas.Vector
+import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import kotlin.random.Random
 
 /**
- * Shared configuration and reset contract for bandits.
+ * Shared configuration, reset and restore contract for bandits.
  *
  * [UnivariateBandit] selects an arm without context; [ContextualBandit] selects one
  * for a feature vector. [Snapshotable] adds snapshot, merge, and replica creation;
  * [PerArmBandit] specialises it to one [Result] per arm.
  *
+ * Every bandit exports and restores its state through the [Restorable] members. The state
+ * holds what later rounds depend on beyond the snapshot, such as the step that drives an
+ * exploration schedule, but never the [random] source: a restored bandit keeps drawing
+ * from the source it was built with.
+ *
  * [Scorable] and [ContextualScorable] expose independent per-arm scores for inspection
  * or custom selection. Policies that sample a joint arm distribution, such as
  * Top-Two Thompson and EXP3, do not expose independent scores.
  */
-interface Bandit {
+interface Bandit : Restorable {
     /** Number of arms in the population. Fixed at construction; arm indices are `[0, nbrArms)`. */
     val nbrArms: Int
 
