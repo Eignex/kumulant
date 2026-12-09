@@ -2,7 +2,9 @@ package com.eignex.kumulant.schema
 
 import com.eignex.koblas.DenseVector
 import com.eignex.koblas.Vector
+import com.eignex.kumulant.bandit.univariate.Exp3State
 import com.eignex.kumulant.bandit.univariate.MultiArmedState
+import com.eignex.kumulant.bandit.univariate.RouletteWheelState
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.operation.DerivativeState
@@ -121,6 +123,8 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(SoftmaxRegressionState::class)
         subclass(TreeState::class)
         subclass(MultiArmedState::class)
+        subclass(Exp3State::class)
+        subclass(RouletteWheelState::class)
     }
     // Optimizer moments are typed as vectors; states only ever hold dense ones.
     polymorphic(Vector::class) {
