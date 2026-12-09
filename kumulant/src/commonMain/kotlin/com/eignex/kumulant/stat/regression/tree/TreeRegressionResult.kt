@@ -117,3 +117,9 @@ private object RegressionResultShape :
 
     override fun valueOf(node: TreeNodeResult): WeightedVarianceResult = node.value
 }
+
+internal fun RegressionTree<Vector>.exportState(): TreeState =
+    TreeState(growth.exportRoot { it as SerializableSplit })
+
+internal fun RegressionTree<Vector>.prepareRestore(state: TreeState): () -> Unit =
+    growth.prepareRestore(state.root) { it }

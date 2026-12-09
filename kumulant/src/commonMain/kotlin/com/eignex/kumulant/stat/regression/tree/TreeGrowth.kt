@@ -5,6 +5,7 @@ package com.eignex.kumulant.stat.regression.tree
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.util.concurrent.Mutex
 import com.eignex.util.concurrent.guarded
 import kotlin.concurrent.Volatile
@@ -144,6 +145,78 @@ internal class TreeGrowth<Row, S : Split<Row>, N : Any, SN : N, AL : N, P : HasO
         splitLock.guarded {
             root = mergeNodeWithResult(root, other, results, depth = 0)
             nbrNodes.store(countNodes(root))
+        }
+    }
+
+    fun exportRoot(encode: (S) -> SerializableSplit): TreeNodeState = exportNode(root, encode)
+
+    private fun exportNode(node: N, encode: (S) -> SerializableSplit): TreeNodeState {
+        val split = shape.asSplitNode(node)
+        if (split != null) {
+            return TreeSplitState(
+                split = encode(shape.splitOf(split)),
+                pos = exportNode(shape.posOf(split), encode),
+                neg = exportNode(shape.negOf(split), encode),
+                carryover = shape.carryoverOf(split)?.exportState(),
+            )
+        }
+        val arm = checkNotNull(shape.leafArm(node)) { "tree node is neither a split nor a leaf" }
+        val audit = shape.asAuditLeaf(node) ?: return TreeLeafState(arm.exportState())
+        return TreeLeafState(
+            arm = arm.exportState(),
+            audit = TreeAuditState(
+                candidates = shape.candidatesOf(audit).map { splitCandidates.indexOf(it) },
+                pos = shape.posArmsOf(audit).map { it.exportState() },
+                neg = shape.negArmsOf(audit).map { it.exportState() },
+                ticks = shape.ticksOf(audit).load(),
+            ),
+        )
+    }
+
+    /**
+     * Builds the tree [state] describes without touching this one, so a mismatch is rejected
+     * before anything changes, and returns the step that installs it.
+     */
+    fun prepareRestore(state: TreeNodeState, decode: (SerializableSplit) -> S): () -> Unit {
+        val restored = buildNode(state, decode)
+        return {
+            splitLock.guarded {
+                root = restored
+                nbrNodes.store(countNodes(restored))
+            }
+        }
+    }
+
+    private fun restoredArm(state: StatState): SeriesStat<P> = shape.emptyArm().also { it.restoreState(state) }
+
+    private fun buildNode(state: TreeNodeState, decode: (SerializableSplit) -> S): N = when (state) {
+        is TreeSplitState -> shape.makeSplitNode(
+            split = decode(state.split),
+            pos = buildNode(state.pos, decode),
+            neg = buildNode(state.neg, decode),
+            carryover = state.carryover?.let(::restoredArm),
+        )
+
+        is TreeLeafState -> {
+            val audit = state.audit
+            if (audit == null) {
+                shape.makeTerminalLeaf(restoredArm(state.arm))
+            } else {
+                require(audit.candidates.all { it in splitCandidates.indices }) {
+                    "tree state refers to split candidates outside 0 until ${splitCandidates.size}"
+                }
+                require(audit.pos.size == audit.candidates.size && audit.neg.size == audit.candidates.size) {
+                    "tree leaf state must hold one positive and one negative arm per candidate"
+                }
+                val leaf = shape.makeAuditLeaf(
+                    arm = restoredArm(state.arm),
+                    candidates = audit.candidates.map { splitCandidates[it] },
+                    pos = audit.pos.map(::restoredArm),
+                    neg = audit.neg.map(::restoredArm),
+                )
+                shape.ticksOf(checkNotNull(shape.asAuditLeaf(leaf))).store(audit.ticks)
+                leaf
+            }
         }
     }
 

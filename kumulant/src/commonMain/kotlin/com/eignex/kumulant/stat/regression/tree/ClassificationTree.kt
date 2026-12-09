@@ -55,6 +55,10 @@ class ClassificationTree(
         randomSeed = randomSeed,
     )
 
+    internal fun exportState(): TreeState = TreeState(growth.exportRoot { it })
+
+    internal fun prepareRestore(state: TreeState): () -> Unit = growth.prepareRestore(state.root) { it }
+
     /** Walk to the leaf [row] resolves to. */
     fun findLeaf(row: Vector): ClassificationLeafNode = growth.root.findLeaf(row)
 

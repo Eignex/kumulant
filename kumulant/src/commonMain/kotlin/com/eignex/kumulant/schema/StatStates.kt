@@ -34,6 +34,7 @@ import com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult
 import com.eignex.kumulant.stat.regression.glm.StochasticRegressionResult
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.regression.tree.ClassCountsResult
+import com.eignex.kumulant.stat.regression.tree.TreeState
 import com.eignex.kumulant.stat.score.AucResult
 import com.eignex.kumulant.stat.score.ConfusionMatrixResult
 import com.eignex.kumulant.stat.sketch.BloomFilterResult
@@ -117,6 +118,7 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(DiagonalRegressionResult::class)
         subclass(PrecisionRegressionResult::class)
         subclass(SoftmaxRegressionState::class)
+        subclass(TreeState::class)
     }
     // Optimizer moments are typed as vectors; states only ever hold dense ones.
     polymorphic(Vector::class) {

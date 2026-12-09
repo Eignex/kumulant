@@ -50,6 +50,8 @@ import com.eignex.kumulant.schema.spec.DDSketch
 import com.eignex.kumulant.schema.spec.DecayingMean
 import com.eignex.kumulant.schema.spec.DecayingSum
 import com.eignex.kumulant.schema.spec.DecayingVariance
+import com.eignex.kumulant.schema.spec.DecisionTreeClassifier
+import com.eignex.kumulant.schema.spec.DecisionTreeRegression
 import com.eignex.kumulant.schema.spec.DiagonalRegression
 import com.eignex.kumulant.schema.spec.DiscreteGroupStatSpec
 import com.eignex.kumulant.schema.spec.DiscreteStatSpec
@@ -71,6 +73,8 @@ import com.eignex.kumulant.schema.spec.PairedGroupStatSpec
 import com.eignex.kumulant.schema.spec.PairedStatSpec
 import com.eignex.kumulant.schema.spec.PairedSum
 import com.eignex.kumulant.schema.spec.PitHistogram
+import com.eignex.kumulant.schema.spec.RandomForestClassifier
+import com.eignex.kumulant.schema.spec.RandomForestRegression
 import com.eignex.kumulant.schema.spec.Range
 import com.eignex.kumulant.schema.spec.Rate
 import com.eignex.kumulant.schema.spec.Recency
@@ -93,6 +97,9 @@ import com.eignex.kumulant.schema.spec.VectorStatSpec
 import com.eignex.kumulant.schema.statStateModule
 import com.eignex.kumulant.stat.regression.glm.ConstantRate
 import com.eignex.kumulant.stat.regression.glm.Penalty
+import com.eignex.kumulant.stat.regression.tree.ClassificationTreeConfig
+import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
+import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.cbor.Cbor
@@ -217,6 +224,12 @@ class RestorableTest {
         ),
     )
 
+    private val splits = List(FEATURES * 3) { ThresholdSplit(it / 3, listOf(0.0, 1.0, 2.5)[it % 3]) }
+    private val regressionTree = RegressionTreeConfig(splitPeriod = 20, tau = 0.2)
+    private val classificationTree = ClassificationTreeConfig(splitPeriod = 20, tau = 0.2)
+    private val forestRegression = RandomForestRegression(FEATURES, splits, nbrTrees = 3, config = regressionTree)
+    private val forestClassifier = RandomForestClassifier(FEATURES, 3, splits, nbrTrees = 3, config = classificationTree)
+
     private val regressionSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
         "GaussianNaiveBayes" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3),
         "Throttle" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3).throttle(3),
@@ -235,6 +248,10 @@ class RestorableTest {
             penalty = Penalty.L2(0.01),
         ),
         "SoftmaxRegression" to SoftmaxRegression(featureSize = FEATURES, numClasses = 3, optimizer = Adam()),
+        "DecisionTreeRegression" to DecisionTreeRegression(FEATURES, splits, regressionTree),
+        "DecisionTreeClassifier" to DecisionTreeClassifier(FEATURES, 3, splits, classificationTree),
+        "RandomForestRegression" to forestRegression,
+        "RandomForestClassifier" to forestClassifier,
     )
 
     private val json = Json {
@@ -412,6 +429,8 @@ class RestorableTest {
     private val randomized: Set<StatSpec> = setOf(
         Moments.sample(0.5, seed = 3L),
         ReservoirHistogram(capacity = 16, seed = 5L),
+        forestRegression,
+        forestClassifier,
     )
 
     private companion object {

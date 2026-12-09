@@ -4,11 +4,13 @@ import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.asClassLabel
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireAtLeastTwoClasses
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.random.CounterRandom
@@ -107,6 +109,16 @@ class DecisionTreeClassifierStat(
     override fun reset() {
         seedRng.reset()
         tree = newTree()
+    }
+
+    override fun exportState(): StatState = tree.exportState()
+
+    override fun validateState(state: StatState) {
+        tree.prepareRestore(state.requireState<TreeState>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        tree.prepareRestore(state.requireState<TreeState>(this))()
     }
 
     override fun create(concurrency: Concurrency?): DecisionTreeClassifierStat = DecisionTreeClassifierStat(
