@@ -11,8 +11,11 @@ import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
 import com.eignex.kumulant.bandit.sampleFromDistribution
+import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.exp
@@ -29,6 +32,18 @@ data class Exp3ArmResult(
      */
     val logWeight: Double,
 ) : Result
+
+/**
+ * State of an [Exp3Bandit]: per arm, its log weight, its pulls still awaiting feedback and the
+ * play probability recorded at its latest pull.
+ */
+@Serializable
+@SerialName("Exp3State")
+internal data class Exp3State(
+    val logWeights: List<Double>,
+    val pendingPulls: List<Int>,
+    val pendingPropensities: List<Double>,
+) : StatState
 
 /**
  * EXP3 (Auer, Cesa-Bianchi, Freund, Schapire 2002); adversarial multi-armed
@@ -75,7 +90,8 @@ class Exp3Bandit(
     val gamma: Double = defaultGamma(eta),
     override val random: Random = Random.Default,
 ) : UnivariateBandit,
-    PerArmBandit<Exp3ArmResult> {
+    PerArmBandit<Exp3ArmResult>,
+    Restorable {
     init {
         requireNbrArms(nbrArms)
         require(eta > 0.0) { "eta must be positive, got $eta" }
@@ -158,6 +174,27 @@ class Exp3Bandit(
         logWeights.fill(0.0)
         pendingPropensity.fill(0.0)
         pendingPulls.fill(0)
+    }
+
+    override fun exportState(): StatState =
+        Exp3State(logWeights.toList(), pendingPulls.toList(), pendingPropensity.toList())
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<Exp3State>(this)
+        val sizes = listOf(restored.logWeights.size, restored.pendingPulls.size, restored.pendingPropensities.size)
+        require(sizes.all { it == nbrArms }) { "Exp3Bandit expected $nbrArms arms, got $sizes" }
+        require(restored.pendingPulls.all { it >= 0 }) { "pendingPulls must be non-negative" }
+        require(restored.pendingPropensities.all { it in 0.0..1.0 }) { "pendingPropensities must lie in [0, 1]" }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as Exp3State
+        for (i in 0 until nbrArms) {
+            logWeights[i] = restored.logWeights[i]
+            pendingPulls[i] = restored.pendingPulls[i]
+            pendingPropensity[i] = restored.pendingPropensities[i]
+        }
     }
 
     override fun create(random: Random): Exp3Bandit = Exp3Bandit(nbrArms, eta, gamma, random)

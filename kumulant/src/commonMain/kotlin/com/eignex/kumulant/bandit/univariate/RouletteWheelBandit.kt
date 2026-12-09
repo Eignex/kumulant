@@ -6,8 +6,11 @@ import com.eignex.kumulant.bandit.UnivariateBandit
 import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
+import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -26,6 +29,14 @@ data class RouletteWheelArmResult(
     /** Total observation weight recorded for this arm since the last segment rebalance. */
     val totalWeights: Double,
 ) : Result
+
+/** State of a [RouletteWheelBandit]: every arm's snapshot and the updates into the open segment. */
+@Serializable
+@SerialName("RouletteWheelState")
+internal data class RouletteWheelState(
+    val arms: List<RouletteWheelArmResult>,
+    val segmentUpdates: Int,
+) : StatState
 
 /**
  * Adaptive operator-selection bandit in the Ropke-Pisinger 2006 ALNS scheme:
@@ -82,7 +93,8 @@ class RouletteWheelBandit(
     override val random: Random = Random.Default,
 ) : UnivariateBandit,
     PerArmBandit<RouletteWheelArmResult>,
-    Scorable {
+    Scorable,
+    Restorable {
 
     init {
         requireNbrArms(nbrArms)
@@ -171,6 +183,30 @@ class RouletteWheelBandit(
             segmentWeights[i] = 0.0
         }
         picksThisSegment = 0
+    }
+
+    override fun exportState(): StatState = RouletteWheelState(snapshot(), picksThisSegment)
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<RouletteWheelState>(this)
+        require(restored.arms.size == nbrArms) {
+            "RouletteWheelBandit expected $nbrArms arm states, got ${restored.arms.size}"
+        }
+        require(restored.segmentUpdates in 0 until segmentLength) {
+            "segmentUpdates must lie in [0, $segmentLength), got ${restored.segmentUpdates}"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as RouletteWheelState
+        for (i in 0 until nbrArms) {
+            val arm = restored.arms[i]
+            weights[i] = arm.weight
+            accumulatedScores[i] = arm.accumulatedScore
+            segmentWeights[i] = arm.totalWeights
+        }
+        picksThisSegment = restored.segmentUpdates
     }
 
     override fun create(random: Random): RouletteWheelBandit =
