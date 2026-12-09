@@ -2,13 +2,30 @@ package com.eignex.kumulant.stat.rate
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.firstWriterMode
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.casMin
 import com.eignex.util.concurrent.guarded
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** State of a [CounterRateStat]: the accumulated increase, when it started, and the last sample. */
+@Serializable
+@SerialName("CounterRateState")
+internal data class CounterRateState(
+    val totalDelta: Double,
+    /** Epoch timestamp the increase is measured from; null before any increase or sample. */
+    val startTimestampNanos: Long?,
+    /** Last counter value; null before the first sample. */
+    val lastCounter: Double?,
+    /** Epoch timestamp of [lastCounter]. */
+    val lastTimestampNanos: Long,
+) : StatState
 
 /**
  * Rate derived from a monotonic counter stream.
@@ -126,6 +143,31 @@ class CounterRateStat(
         if (values.totalValue == 0.0 && values.startTimestampNanos >= values.timestampNanos) return@guarded
 
         casMin(startTimestampNanos, values.startTimestampNanos)
+    }
+
+    override fun exportState(): StatState = lock.guarded {
+        val start = startTimestampNanos.load()
+        val last = lastCounter.load()
+        CounterRateState(
+            totalDelta = totalDelta.load(),
+            startTimestampNanos = if (start == Long.MAX_VALUE) null else start,
+            lastCounter = if (last.isNaN()) null else last,
+            lastTimestampNanos = lastTimestampNanos.load(),
+        )
+    }
+
+    override fun validateState(state: StatState) {
+        state.requireState<CounterRateState>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<CounterRateState>(this)
+        lock.guarded {
+            totalDelta.store(restored.totalDelta)
+            startTimestampNanos.store(restored.startTimestampNanos ?: Long.MAX_VALUE)
+            lastCounter.store(restored.lastCounter ?: Double.NaN)
+            lastTimestampNanos.store(restored.lastTimestampNanos)
+        }
     }
 
     override fun reset() = lock.guarded {

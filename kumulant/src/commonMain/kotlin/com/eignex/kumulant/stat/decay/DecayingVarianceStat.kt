@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.decay
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.currentTimeNanos
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.kumulant.stream.welfordMode
@@ -26,7 +28,8 @@ data class DecayingVarianceResult(
     override val totalWeights: Double,
     /** Wall-clock timestamp (nanoseconds) at which the snapshot was taken. */
     val timestampNanos: Long,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
     /** Square root of [variance]. */
     val stdDev: Double get() = sqrt(variance)
 }
@@ -153,6 +156,23 @@ class DecayingVarianceStat(
         mean.store(priorMean + delta * remoteW / nextW)
         totalWeights.store(nextW)
         m2.add(remoteM2 + delta * delta * w1 * remoteW / nextW)
+    }
+
+    // Read at the landmark nothing is decayed yet, so the result holds the accumulators themselves.
+    override fun exportState(): DecayingVarianceResult = read(landmarkNanos.load())
+
+    override fun validateState(state: StatState) {
+        state.requireState<DecayingVarianceResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<DecayingVarianceResult>(this)
+        lock.guarded {
+            landmarkNanos.store(restored.timestampNanos)
+            totalWeights.store(restored.totalWeights)
+            mean.store(restored.mean)
+            m2.store(restored.variance * restored.totalWeights)
+        }
     }
 
     override fun reset() = lock.guarded {

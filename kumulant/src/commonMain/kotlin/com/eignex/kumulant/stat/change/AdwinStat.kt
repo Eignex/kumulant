@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.change
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.concurrent.guarded
@@ -31,6 +33,20 @@ data class AdwinResult(
     /** True when the most recent [SeriesStat.update] caused the window to shrink. */
     val alarm: Boolean,
 ) : Result
+
+/** State of an [AdwinStat]: its buckets, oldest first, and its change counters. */
+@Serializable
+@SerialName("AdwinState")
+internal data class AdwinState(
+    val buckets: List<AdwinBucket>,
+    val changesDetected: Long,
+    /** Whether the last update raised an alarm. */
+    val alarm: Boolean,
+) : StatState
+
+/** One ADWIN bucket: a power-of-two count of observations, their mean and centred second moment. */
+@Serializable
+internal data class AdwinBucket(val size: Long, val mean: Double, val m2: Double)
 
 /**
  * ADWIN2 (Bifet & Gavaldà, 2007) adaptive-windowing change detector. Maintains an
@@ -232,6 +248,48 @@ class AdwinStat(
         totalM2 = 0.0
         changesDetected = 0L
         lastUpdateRaisedAlarm = false
+    }
+
+    override fun exportState(): StatState = lock.guarded {
+        AdwinState(
+            buckets = bucketsOldestToNewest().map { AdwinBucket(it.n, it.mean, it.m2) },
+            changesDetected = changesDetected,
+            alarm = lastUpdateRaisedAlarm,
+        )
+    }
+
+    override fun validateState(state: StatState) {
+        val buckets = state.requireState<AdwinState>(this).buckets
+        for (bucket in buckets) {
+            require(bucket.size > 0L && bucket.size and (bucket.size - 1L) == 0L) {
+                "ADWIN bucket size ${bucket.size} is not a power of two"
+            }
+        }
+        require(buckets.zipWithNext().all { (older, newer) -> older.size >= newer.size }) {
+            "ADWIN buckets must run from the largest to the smallest"
+        }
+        val perSize = buckets.groupingBy { it.size }.eachCount().values.maxOrNull() ?: 0
+        require(perSize <= maxBucketsPerSize) {
+            "ADWIN state holds $perSize buckets of one size, more than $maxBucketsPerSize"
+        }
+    }
+
+    // The window totals are refolded from the buckets, as after a cut.
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as AdwinState
+        lock.guarded {
+            rows.clear()
+            rows.add(ArrayDeque())
+            for (bucket in restored.buckets.asReversed()) {
+                val k = bucket.size.countTrailingZeroBits()
+                while (rows.size <= k) rows.add(ArrayDeque())
+                rows[k].addFirst(Bucket(bucket.size, bucket.mean, bucket.m2))
+            }
+            dropOldest(0)
+            changesDetected = restored.changesDetected
+            lastUpdateRaisedAlarm = restored.alarm
+        }
     }
 
     override fun read(timestampNanos: Long) = lock.guarded {
