@@ -5,8 +5,10 @@ import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requirePositiveBins
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.ResettableDoubleCounter
 import com.eignex.kumulant.stream.resettableMode
 import kotlinx.serialization.SerialName
@@ -30,7 +32,8 @@ data class ReliabilityResult(
     val sumOutcome: DoubleArray,
     /** `Sum w_i` per bin. */
     val totalWeights: DoubleArray,
-) : Result {
+) : Result,
+    StatState {
 
     init {
         require(sumProbability.size == numBins && sumOutcome.size == numBins && totalWeights.size == numBins) {
@@ -157,6 +160,22 @@ class ReliabilityStat(val numBins: Int, override val concurrency: Concurrency = 
             sumP[i].reset()
             sumO[i].reset()
             sumW[i].reset()
+        }
+    }
+
+    override fun exportState(): ReliabilityResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<ReliabilityResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as ReliabilityResult
+        for (i in 0 until numBins) {
+            sumP[i].restore(restored.sumProbability[i])
+            sumO[i].restore(restored.sumOutcome[i])
+            sumW[i].restore(restored.totalWeights[i])
         }
     }
 

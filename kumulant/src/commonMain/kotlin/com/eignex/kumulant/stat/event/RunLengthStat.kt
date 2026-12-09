@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.event
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.concurrent.casMax
 import kotlinx.serialization.SerialName
@@ -32,7 +34,8 @@ data class RunLengthResult(
      * never broke; otherwise they are pinned by the falsy value that broke it.
      */
     val anyFalsy: Boolean = false,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Tracks the length of the current consecutive truthy run and the longest
@@ -99,6 +102,20 @@ class RunLengthStat(override val concurrency: Concurrency = Concurrency.None) : 
         longest.store(0L)
         leading.store(0L)
         anyFalsy.store(0L)
+    }
+
+    override fun exportState(): RunLengthResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<RunLengthResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<RunLengthResult>(this)
+        current.store(restored.current)
+        longest.store(restored.longest)
+        leading.store(restored.leading)
+        anyFalsy.store(if (restored.anyFalsy) 1L else 0L)
     }
 
     override fun read(timestampNanos: Long) = RunLengthResult(

@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.PairedStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.resettableMode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -22,7 +24,8 @@ data class PairedSumResult(
     val sumX: Double,
     /** Weighted `y` sum (`Sum w_i * y_i`). */
     val sumY: Double,
-) : HasObservationCount
+) : HasObservationCount,
+    StatState
 
 /**
  * Weighted paired sum `(Sum w_i*x_i, Sum w_i*y_i)` with accumulated weight.
@@ -69,6 +72,19 @@ class PairedSumStat(override val concurrency: Concurrency = Concurrency.None) : 
         totalWeights.reset()
         sumX.reset()
         sumY.reset()
+    }
+
+    override fun exportState(): PairedSumResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<PairedSumResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<PairedSumResult>(this)
+        totalWeights.restore(restored.totalWeights)
+        sumX.restore(restored.sumX)
+        sumY.restore(restored.sumY)
     }
 
     override fun create(concurrency: Concurrency?) = PairedSumStat(concurrency ?: this.concurrency)

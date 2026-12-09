@@ -5,7 +5,12 @@ import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.core.combinedConcurrency
+import com.eignex.kumulant.core.exportChildren
+import com.eignex.kumulant.core.restoreChildren
+import com.eignex.kumulant.core.validateChildren
 
 internal fun requireUniqueNames(entries: List<Pair<String, *>>, typeName: String) {
     val duplicates = entries.map { it.first }.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
@@ -42,6 +47,12 @@ internal class ListStats<R : Result>(
     override fun reset() {
         for ((_, stat) in entries) stat.reset()
     }
+
+    override fun exportState(): StateList = exportChildren(entries.map { it.second })
+
+    override fun validateState(state: StatState) = validateChildren(state, entries.map { it.second })
+
+    override fun restoreState(state: StatState) = restoreChildren(state, entries.map { it.second })
 
     override fun validateMerge(values: ResultList<R>) {
         require(entries.size == values.results.size) {

@@ -5,8 +5,10 @@ import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.arrays.argsortBy
@@ -39,7 +41,8 @@ data class TDigestResult(
     val totalWeight: Double,
     /** T-digest compression parameter; lower = more centroids, tighter quantiles. */
     val compression: Double,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
 
     override val totalWeights: Double get() = totalWeight
     override fun equals(other: Any?): Boolean = other is TDigestResult &&
@@ -297,6 +300,33 @@ class TDigestStat(
         totalWeight = 0.0
         means = emptyDoubleArray()
         weights = emptyDoubleArray()
+    }
+
+    // Reading drains the buffer into the centroids, so the exported state has none buffered.
+    override fun exportState(): TDigestResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<TDigestResult>(this)
+        require(restored.compression == compression) {
+            "TDigestStat state compression ${restored.compression} does not match $compression"
+        }
+        require(restored.probabilities.contentEquals(probabilities)) {
+            "TDigestStat state probabilities do not match this digest's"
+        }
+        require(restored.means.size == restored.weights.size) {
+            "TDigestStat state has ${restored.means.size} means but ${restored.weights.size} weights"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as TDigestResult
+        lock.guarded {
+            bufferSize = 0
+            totalWeight = restored.totalWeight
+            means = restored.means.copyOf()
+            weights = restored.weights.copyOf()
+        }
     }
 
     override fun read(timestampNanos: Long): TDigestResult = lock.guarded {

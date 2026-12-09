@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.resettableMode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -20,7 +22,8 @@ data class BernoulliSumResult(
     val successes: Double,
     /** Cumulative observation weight (`Sum w_i`). */
     val trials: Double,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Accumulates `(Sum w_i*x_i, Sum w_i)` where each update's value is interpreted as a
@@ -70,6 +73,18 @@ class BernoulliSumStat(override val concurrency: Concurrency = Concurrency.None)
     override fun reset() {
         successes.reset()
         trials.reset()
+    }
+
+    override fun exportState(): BernoulliSumResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<BernoulliSumResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<BernoulliSumResult>(this)
+        trials.restore(restored.trials)
+        successes.restore(restored.successes)
     }
 
     override fun create(concurrency: Concurrency?) = BernoulliSumStat(concurrency ?: this.concurrency)

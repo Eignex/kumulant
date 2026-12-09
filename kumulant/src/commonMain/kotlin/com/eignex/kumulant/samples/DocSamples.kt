@@ -4,19 +4,24 @@
 package com.eignex.kumulant.samples
 
 import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.schema.runtime.StatGroup
 import com.eignex.kumulant.schema.runtime.StatSchema
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.schema.spec.Mean
+import com.eignex.kumulant.schema.spec.Moments
 import com.eignex.kumulant.schema.spec.Rate
 import com.eignex.kumulant.schema.spec.SeriesStatSpec
 import com.eignex.kumulant.schema.spec.StatSpec
+import com.eignex.kumulant.schema.statStateModule
 import com.eignex.kumulant.stat.regression.glm.StochasticRegressionStat
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionStat
 import com.eignex.kumulant.stat.summary.MeanStat
 import com.eignex.kumulant.stat.summary.SumStat
 import com.eignex.skema.SchemaJson
+import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 internal fun basicMeanLifecycle() {
     val mean = MeanStat()
@@ -61,4 +66,19 @@ internal fun regressionUpdate() {
     sgd.update(doubleArrayOf(0.5, 1.0, -0.2), y = 1.5)
     val r = sgd.read()
     println(r.weights)
+}
+
+internal fun exactRestore() {
+    val format = Json {
+        serializersModule = statStateModule
+        allowSpecialFloatingPointValues = true
+    }
+    val stateSerializer = PolymorphicSerializer(StatState::class)
+    val live = Moments.materialize()
+    for (x in doubleArrayOf(1.0, 2.5, 4.0)) live.update(x)
+    val saved = format.encodeToString(stateSerializer, live.exportState())
+
+    val restored = Moments.materialize()
+    restored.restoreState(format.decodeFromString(stateSerializer, saved))
+    println(restored.read() == live.read()) // true
 }

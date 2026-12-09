@@ -2,7 +2,9 @@ package com.eignex.kumulant.stat.quantile
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
@@ -91,6 +93,24 @@ class FrugalQuantileStat(
     override fun reset() = lock.guarded {
         quantile.store(initialEstimate)
         observed.store(0L)
+    }
+
+    override fun exportState(): QuantileResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<QuantileResult>(this)
+        require(restored.probability == q) {
+            "FrugalQuantileStat state for q=${restored.probability} does not match $q"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as QuantileResult
+        lock.guarded {
+            quantile.store(restored.quantile)
+            observed.store(if (restored.hasObservation) 1L else 0L)
+        }
     }
 
     override fun read(timestampNanos: Long) = QuantileResult(q, quantile.load(), observed.load() != 0L)

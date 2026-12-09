@@ -9,7 +9,11 @@ import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
+import com.eignex.kumulant.core.exportChildren
+import com.eignex.kumulant.core.restoreChildren
+import com.eignex.kumulant.core.validateChildren
 import com.eignex.kumulant.schema.expr.ScalarExpr
 import kotlin.time.Duration
 
@@ -41,6 +45,12 @@ internal class FeedbackSeriesStat<P : Result, I : Result>(
         primary.reset()
         inner.reset()
     }
+
+    override fun exportState(): StatState = exportChildren(listOf(primary, inner))
+
+    override fun validateState(state: StatState) = validateChildren(state, listOf(primary, inner))
+
+    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primary, inner))
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<I> =
         FeedbackSeriesStat(inner.windowed(duration, slices, concurrency), primary, project)
@@ -76,6 +86,12 @@ internal class FeedbackVectorStat<P : Result, I : Result>(
         primary.reset()
         inner.reset()
     }
+
+    override fun exportState(): StatState = exportChildren(listOf(primary, inner))
+
+    override fun validateState(state: StatState) = validateChildren(state, listOf(primary, inner))
+
+    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primary, inner))
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): VectorStat<I> =
         FeedbackVectorStat(inner.windowed(duration, slices, concurrency), primary, project)
@@ -113,6 +129,12 @@ internal class FeedbackRegressionStat<P : Result, R : Result>(
         inner.reset()
     }
 
+    override fun exportState(): StatState = exportChildren(listOf(primary, inner))
+
+    override fun validateState(state: StatState) = validateChildren(state, listOf(primary, inner))
+
+    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primary, inner))
+
     override fun create(concurrency: Concurrency?): RegressionStat<R> =
         FeedbackRegressionStat(inner.create(concurrency), primary.create(concurrency), project)
 }
@@ -146,6 +168,12 @@ internal class FeedbackPairedStat<P : Result, R : Result>(
         primaryY.reset()
         inner.reset()
     }
+
+    override fun exportState(): StatState = exportChildren(listOf(primaryX, primaryY, inner))
+
+    override fun validateState(state: StatState) = validateChildren(state, listOf(primaryX, primaryY, inner))
+
+    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primaryX, primaryY, inner))
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): PairedStat<R> =
         FeedbackPairedStat(inner.windowed(duration, slices, concurrency), primaryX, primaryY, project)

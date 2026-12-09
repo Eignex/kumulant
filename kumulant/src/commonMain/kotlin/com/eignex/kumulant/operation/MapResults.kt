@@ -5,6 +5,7 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import kotlin.time.Duration
 
 // The projections must round-trip so merged snapshots reconstruct the delegate result.
@@ -23,6 +24,12 @@ private class MappedResultCore<R1 : Result, R2 : Result>(
     override fun merge(values: R2, timestampNanos: Long) = delegate.merge(reverse(values), timestampNanos)
     override fun reset() = delegate.reset()
     override fun read(timestampNanos: Long): R2 = forward(delegate.read(timestampNanos))
+
+    override fun exportState(): StatState = delegate.exportState()
+
+    override fun validateState(state: StatState) = delegate.validateState(state)
+
+    override fun restoreState(state: StatState) = delegate.restoreState(state)
     override fun create(concurrency: Concurrency?): Stat<R2> =
         error("MappedResultCore.create is not used; the modality adapter rebuilds itself")
 }

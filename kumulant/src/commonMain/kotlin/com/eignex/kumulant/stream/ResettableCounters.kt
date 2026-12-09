@@ -28,7 +28,8 @@ internal class ResettableDoubleCounter(
 
     override fun load(): Double = current.load().load()
     override fun add(delta: Double) = current.load().add(delta)
-    fun reset() = current.store(mode.newDouble(initial))
+    fun reset() = restore(initial)
+    fun restore(value: Double) = current.store(mode.newDouble(value))
 }
 
 internal class ResettableLongCounter(
@@ -40,5 +41,6 @@ internal class ResettableLongCounter(
 
     override fun load(): Long = current.load().load()
     override fun add(delta: Long) = current.load().add(delta)
-    fun reset() = current.store(mode.newLong(initial))
+    fun reset() = restore(initial)
+    fun restore(value: Long) = current.store(mode.newLong(value))
 }

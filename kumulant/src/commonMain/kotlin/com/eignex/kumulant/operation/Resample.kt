@@ -4,8 +4,10 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireLiveWeight
+import com.eignex.kumulant.core.unsupportedRestore
 import com.eignex.kumulant.schema.spec.ResampleAggregator
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.serializedLock
@@ -130,6 +132,12 @@ internal class ResampleByTimeStat<R : Result>(
         bucketEndTimestamp.store(0L)
         bucketWeight.store(0.0)
     }
+
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         ResampleByTimeStat(delegate.windowed(duration, slices, concurrency), bucket, aggregator)

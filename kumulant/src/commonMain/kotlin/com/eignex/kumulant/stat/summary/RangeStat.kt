@@ -4,7 +4,9 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasMinMax
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.concurrent.casMax
 import com.eignex.util.concurrent.casMin
@@ -16,7 +18,8 @@ import kotlinx.serialization.Serializable
 @SerialName("RangeResult")
 data class RangeResult(override val min: Double, override val max: Double) :
     Result,
-    HasMinMax
+    HasMinMax,
+    StatState
 
 /**
  * Tracks the minimum and maximum value seen across a stream.
@@ -55,6 +58,18 @@ class RangeStat(override val concurrency: Concurrency = Concurrency.None) : Seri
     override fun reset() {
         min.store(Double.POSITIVE_INFINITY)
         max.store(Double.NEGATIVE_INFINITY)
+    }
+
+    override fun exportState(): RangeResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<RangeResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<RangeResult>(this)
+        min.store(restored.min)
+        max.store(restored.max)
     }
 
     override fun read(timestampNanos: Long) = RangeResult(min.load(), max.load())

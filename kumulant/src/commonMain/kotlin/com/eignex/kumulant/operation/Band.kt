@@ -3,6 +3,7 @@ package com.eignex.kumulant.operation
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasCenterScale
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.schema.BandResult
 import kotlin.time.Duration
 
@@ -45,6 +46,12 @@ internal class BandSeriesStat<R>(private val delegate: SeriesStat<R>, private va
         BandSeriesStat(delegate.windowed(duration, slices, concurrency), k)
 
     override fun reset() = delegate.reset()
+
+    override fun exportState(): StatState = delegate.exportState()
+
+    override fun validateState(state: StatState) = delegate.validateState(state)
+
+    override fun restoreState(state: StatState) = delegate.restoreState(state)
 
     override fun create(concurrency: Concurrency?): SeriesStat<BandResult> =
         BandSeriesStat(delegate.create(concurrency), k)

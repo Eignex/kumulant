@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -15,7 +17,8 @@ data class ArgMinResult(
     val min: Double,
     /** Timestamp (nanoseconds) at which [min] was observed. */
     val atTimestampNanos: Long,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Tracks the minimum value seen across a stream together with the timestamp
@@ -49,6 +52,17 @@ class ArgMinStat(override val concurrency: Concurrency = Concurrency.None) : Ser
     override fun merge(values: ArgMinResult, timestampNanos: Long) = extremum.offer(values.min, values.atTimestampNanos)
 
     override fun reset() = extremum.reset()
+
+    override fun exportState(): ArgMinResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<ArgMinResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<ArgMinResult>(this)
+        extremum.restore(restored.min, restored.atTimestampNanos)
+    }
 
     override fun read(timestampNanos: Long) = extremum.read(::ArgMinResult)
 

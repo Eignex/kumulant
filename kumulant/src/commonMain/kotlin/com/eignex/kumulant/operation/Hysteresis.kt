@@ -4,7 +4,9 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.unsupportedRestore
 import com.eignex.kumulant.stream.monotonicMode
 import kotlin.time.Duration
 
@@ -49,6 +51,12 @@ internal class HysteresisSeriesStat<R : Result>(
         delegate.reset()
         state.store(STATE_UNSET)
     }
+
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         HysteresisSeriesStat(delegate.windowed(duration, slices, concurrency), low, high)

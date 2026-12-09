@@ -3,8 +3,10 @@ package com.eignex.kumulant.stat.sketch
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.HasObservationCount
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.HasherRef
 import com.eignex.kumulant.math.Hashers
 import com.eignex.kumulant.math.LongHasher
@@ -34,7 +36,8 @@ data class CountMinSketchResult(
     val totalSeen: Long,
     /** Reference to the [LongHasher] that produced the counters; resolved by [estimate]. */
     val hasher: HasherRef = HasherRef.SplitMix64,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
 
     override val totalWeights: Double get() = totalSeen.toDouble()
     override fun equals(other: Any?): Boolean = other is CountMinSketchResult &&
@@ -182,6 +185,19 @@ class CountMinSketchStat(
     override fun reset() {
         for (i in 0 until counterCount) counters.store(i, 0L)
         totalSeen.reset()
+    }
+
+    override fun exportState(): CountMinSketchResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<CountMinSketchResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as CountMinSketchResult
+        for (i in 0 until counterCount) counters.store(i, restored.counters[i])
+        totalSeen.restore(restored.totalSeen)
     }
 
     override fun read(timestampNanos: Long): CountMinSketchResult {

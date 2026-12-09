@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.change
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.monotonicMode
 import kotlinx.serialization.SerialName
@@ -31,7 +33,8 @@ data class CusumResult(
     val alarmDown: Boolean,
     /** False for a detector that has seen no observation; [CusumStat.merge] skips such a snapshot. */
     val hasObservation: Boolean = true,
-) : Result {
+) : Result,
+    StatState {
     /** True when either side has crossed the threshold. */
     val alarm: Boolean get() = alarmUp || alarmDown
 }
@@ -129,6 +132,26 @@ class CusumStat(
         cusumPos.store(0.0)
         cusumNeg.store(0.0)
         initialized.store(0L)
+    }
+
+    override fun exportState(): CusumResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<CusumResult>(this)
+        require(
+            restored.target == target && restored.referenceValue == referenceValue && restored.threshold == threshold,
+        ) {
+            "CusumStat state for (${restored.target}, ${restored.referenceValue}, ${restored.threshold}) " +
+                "does not match ($target, $referenceValue, $threshold)"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as CusumResult
+        cusumPos.store(restored.cusumPositive)
+        cusumNeg.store(restored.cusumNegative)
+        initialized.store(if (restored.hasObservation) 1L else 0L)
     }
 
     override fun read(timestampNanos: Long): CusumResult {

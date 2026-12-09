@@ -5,6 +5,8 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.unsupportedRestore
 import kotlin.time.Duration
 
 // The first k updates warm the ring. Inert weights preserve its history.
@@ -31,6 +33,12 @@ internal class WithSelfLagSeriesStat<R : Result>(private val delegate: PairedSta
     }
 
     override fun reset() = history.reset { delegate.reset() }
+
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         WithSelfLagSeriesStat(delegate.windowed(duration, slices, concurrency), k)

@@ -2,7 +2,9 @@ package com.eignex.kumulant.stat.quantile
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.ArrayBins
 import com.eignex.kumulant.stream.resettableMode
@@ -128,6 +130,32 @@ class DDSketchStat(
         zeroCount.reset()
         positiveBins.clear()
         negativeBins.clear()
+    }
+
+    override fun exportState(): SketchResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<SketchResult>(this)
+        validateMerge(restored)
+        require(restored.probabilities.contentEquals(probabilities)) {
+            "DDSketchStat state probabilities do not match this sketch's"
+        }
+        for (bins in listOf(restored.positiveBins, restored.negativeBins)) {
+            for ((index, weight) in bins) {
+                require(index in minIndex..maxIndex && weight > 0.0) {
+                    "DDSketchStat state bin $index with weight $weight is outside this sketch's bins"
+                }
+            }
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as SketchResult
+        reset()
+        zeroCount.restore(restored.zeroCount)
+        restored.positiveBins.forEach { (index, weight) -> positiveBins.add(index, weight) }
+        restored.negativeBins.forEach { (index, weight) -> negativeBins.add(index, weight) }
     }
 
     private fun valueFromIndex(index: Int): Double = 2.0 * gamma.pow(index) / (1.0 + gamma)

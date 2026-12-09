@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.event
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.resettableMode
 import com.eignex.util.concurrent.casMax
@@ -28,7 +30,8 @@ data class CrossingResult(
      * the crossing that update represents.
      */
     val endedAtOrAboveLevel: Boolean? = null,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Counts strict upward and downward crossings of a configured [level].
@@ -102,6 +105,23 @@ class CrossingStat(
         lastSide.store(0L)
         ups.reset()
         downs.reset()
+    }
+
+    override fun exportState(): CrossingResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<CrossingResult>(this))
+    }
+
+    // Only whether the first update has happened matters, not how many there were.
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as CrossingResult
+        val side = restored.endedAtOrAboveLevel
+        initialized.store(if (side == null) 0L else 1L)
+        lastSide.store(if (side == true) 1L else 0L)
+        ups.restore(restored.upCrossings)
+        downs.restore(restored.downCrossings)
     }
 
     override fun read(timestampNanos: Long) = CrossingResult(

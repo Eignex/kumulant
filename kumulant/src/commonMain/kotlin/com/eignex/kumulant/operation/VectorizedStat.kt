@@ -6,8 +6,13 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.core.VectorStat
+import com.eignex.kumulant.core.exportChildren
 import com.eignex.kumulant.core.requireFeatureSize
+import com.eignex.kumulant.core.restoreChildren
+import com.eignex.kumulant.core.validateChildren
 import kotlin.time.Duration
 
 // skipZeros treats absent coordinates as unobserved, with O(nnz) sparse updates.
@@ -62,4 +67,10 @@ internal class VectorizedStat<R : Result>(
     override fun reset() {
         for (stat in stats) stat.reset()
     }
+
+    override fun exportState(): StateList = exportChildren(stats.asList())
+
+    override fun validateState(state: StatState) = validateChildren(state, stats.asList())
+
+    override fun restoreState(state: StatState) = restoreChildren(state, stats.asList())
 }

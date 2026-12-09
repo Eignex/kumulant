@@ -1,6 +1,7 @@
 package com.eignex.kumulant.schema
 
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -53,3 +54,14 @@ data class GroupResult(
     operator fun <K, R : Result> get(group: GroupStatKey<K>, select: K.() -> StatKey<R>): R =
         this[group][group.keys.select()]
 }
+
+/**
+ * State of a [com.eignex.kumulant.schema.runtime.StatGroup] or one of its modality variants:
+ * each entry's state keyed by [StatKey.name]. Restoring requires exactly the group's entries.
+ */
+@Serializable
+@SerialName("GroupState")
+data class GroupState(
+    /** Per-entry states keyed by [StatKey.name]. */
+    val states: Map<String, StatState>,
+) : StatState
