@@ -26,12 +26,15 @@ import com.eignex.kumulant.schema.ops.windowed
 import com.eignex.kumulant.schema.ops.withFeedback
 import com.eignex.kumulant.schema.ops.withFixedX
 import com.eignex.kumulant.schema.ops.withWeight
+import com.eignex.kumulant.schema.optimizer.Adam
+import com.eignex.kumulant.schema.optimizer.Sgd
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.schema.spec.Accuracy
 import com.eignex.kumulant.schema.spec.Adwin
 import com.eignex.kumulant.schema.spec.ArgMax
 import com.eignex.kumulant.schema.spec.ArgMin
 import com.eignex.kumulant.schema.spec.Auc
+import com.eignex.kumulant.schema.spec.BayesianRegression
 import com.eignex.kumulant.schema.spec.BernoulliSum
 import com.eignex.kumulant.schema.spec.BloomFilter
 import com.eignex.kumulant.schema.spec.BucketHistogram
@@ -47,6 +50,7 @@ import com.eignex.kumulant.schema.spec.DDSketch
 import com.eignex.kumulant.schema.spec.DecayingMean
 import com.eignex.kumulant.schema.spec.DecayingSum
 import com.eignex.kumulant.schema.spec.DecayingVariance
+import com.eignex.kumulant.schema.spec.DiagonalRegression
 import com.eignex.kumulant.schema.spec.DiscreteGroupStatSpec
 import com.eignex.kumulant.schema.spec.DiscreteStatSpec
 import com.eignex.kumulant.schema.spec.EwmaMean
@@ -75,8 +79,10 @@ import com.eignex.kumulant.schema.spec.Reliability
 import com.eignex.kumulant.schema.spec.ReservoirHistogram
 import com.eignex.kumulant.schema.spec.RunLength
 import com.eignex.kumulant.schema.spec.SeriesStatSpec
+import com.eignex.kumulant.schema.spec.SoftmaxRegression
 import com.eignex.kumulant.schema.spec.SpaceSaving
 import com.eignex.kumulant.schema.spec.StatSpec
+import com.eignex.kumulant.schema.spec.StochasticRegression
 import com.eignex.kumulant.schema.spec.Sum
 import com.eignex.kumulant.schema.spec.Summary
 import com.eignex.kumulant.schema.spec.TDigest
@@ -85,6 +91,8 @@ import com.eignex.kumulant.schema.spec.Variance
 import com.eignex.kumulant.schema.spec.VectorGroupStatSpec
 import com.eignex.kumulant.schema.spec.VectorStatSpec
 import com.eignex.kumulant.schema.statStateModule
+import com.eignex.kumulant.stat.regression.glm.ConstantRate
+import com.eignex.kumulant.stat.regression.glm.Penalty
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.cbor.Cbor
@@ -212,6 +220,21 @@ class RestorableTest {
     private val regressionSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
         "GaussianNaiveBayes" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3),
         "Throttle" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3).throttle(3),
+        "BayesianRegression" to BayesianRegression(featureSize = FEATURES),
+        "DiagonalRegression" to DiagonalRegression(featureSize = FEATURES),
+        "StochasticRegression" to StochasticRegression(featureSize = FEATURES, optimizer = Sgd(ConstantRate(0.01))),
+        "StochasticAdam" to StochasticRegression(featureSize = FEATURES, optimizer = Adam(ConstantRate(0.01))),
+        "StochasticL1" to StochasticRegression(
+            featureSize = FEATURES,
+            optimizer = Sgd(ConstantRate(0.01)),
+            penalty = Penalty.L1(0.01),
+        ),
+        "StochasticL2" to StochasticRegression(
+            featureSize = FEATURES,
+            optimizer = Sgd(ConstantRate(0.01)),
+            penalty = Penalty.L2(0.01),
+        ),
+        "SoftmaxRegression" to SoftmaxRegression(featureSize = FEATURES, numClasses = 3, optimizer = Adam()),
     )
 
     private val json = Json {
