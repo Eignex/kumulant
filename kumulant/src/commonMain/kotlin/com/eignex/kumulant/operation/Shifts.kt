@@ -6,7 +6,7 @@ import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
-import com.eignex.kumulant.core.unsupportedRestore
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.NANOS_PER_SECOND
 import com.eignex.kumulant.stream.firstWriterMode
 import com.eignex.kumulant.stream.monotonicMode
@@ -28,7 +28,7 @@ internal fun <R : Result> SeriesStat<R>.derivative(): SeriesStat<R> = Derivative
 internal class DerivativeSeriesStat<R : Result>(private val delegate: SeriesStat<R>) :
     SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    ForwardingStat<R>(delegate) {
 
     private val mode = delegate.concurrency.monotonicMode()
     private val tsMode = delegate.concurrency.firstWriterMode()
@@ -64,11 +64,23 @@ internal class DerivativeSeriesStat<R : Result>(private val delegate: SeriesStat
         lastTimestamp.store(0L)
     }
 
-    override fun exportState(): StatState = unsupportedRestore()
+    override fun exportState(): DerivativeState {
+        val reference = if (initialized.load() == 0L) null else TimedValue(lastValue.load(), lastTimestamp.load())
+        return DerivativeState(reference, delegate.exportState())
+    }
 
-    override fun validateState(state: StatState): Unit = unsupportedRestore()
+    override fun validateState(state: StatState) =
+        delegate.validateState(state.requireState<DerivativeState>(this).inner)
 
-    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as DerivativeState
+        delegate.restoreState(restored.inner)
+        val reference = restored.reference
+        initialized.store(if (reference == null) 0L else 1L)
+        lastValue.store(reference?.value ?: 0.0)
+        lastTimestamp.store(reference?.timestampNanos ?: 0L)
+    }
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         DerivativeSeriesStat(delegate.windowed(duration, slices, concurrency))

@@ -14,7 +14,7 @@ internal class RegressionAsPairedStat<R : Result>(
     private val features: VectorExpr,
     private val response: ScalarExpr,
 ) : PairedStat<R>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         delegate.update(DenseVector.of(features.eval(x, y)), response.eval(x, y), timestampNanos, weight)
     }

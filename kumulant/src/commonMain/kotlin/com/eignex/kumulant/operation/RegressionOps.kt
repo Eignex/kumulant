@@ -11,7 +11,6 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
-import com.eignex.kumulant.core.unsupportedRestore
 
 internal fun <R : Result> RegressionStat<R>.filter(predicate: (Vector, Double) -> Boolean): RegressionStat<R> =
     FilterRegressionStat(this, predicate)
@@ -47,7 +46,7 @@ internal class FilterRegressionStat<R : Result>(
     private val delegate: RegressionStat<R>,
     private val predicate: (Vector, Double) -> Boolean,
 ) : RegressionStat<R>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override val featureSize: Int = delegate.featureSize
     override fun update(x: Vector, y: Double, timestampNanos: Long, weight: Double) {
         if (predicate(x, y)) delegate.update(x, y, timestampNanos, weight)
@@ -60,7 +59,7 @@ internal class TransformYRegressionStat<R : Result>(
     private val delegate: RegressionStat<R>,
     private val transform: (Vector, Double) -> Double,
 ) : RegressionStat<R>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override val featureSize: Int = delegate.featureSize
     override fun update(x: Vector, y: Double, timestampNanos: Long, weight: Double) {
         delegate.update(x, transform(x, y), timestampNanos, weight)
@@ -74,7 +73,7 @@ internal class TransformXRegressionStat<R : Result>(
     private val inputFeatureSize: Int?,
     private val transform: (Vector, Double) -> DoubleArray,
 ) : RegressionStat<R>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     // The width expected in `x`, which is what RegressionStat.featureSize means - not the inner
     // regressor's. Advertising the post-transform width would make a caller sizing its input from this
     // send the wrong number of coordinates.
@@ -93,7 +92,7 @@ internal class ReweightRegressionStat<R : Result>(
     private val delegate: RegressionStat<R>,
     private val reweight: (Double, Vector, Double) -> Double,
 ) : RegressionStat<R>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override val featureSize: Int = delegate.featureSize
     override fun update(x: Vector, y: Double, timestampNanos: Long, weight: Double) {
         delegate.update(x, y, timestampNanos, reweight(weight, x, y))
@@ -106,7 +105,7 @@ internal class GatedRegressionStat<R : Result>(
     private val delegate: RegressionStat<R>,
     private val policy: GatePolicy,
 ) : RegressionStat<R>,
-    Stat<R> by delegate {
+    ForwardingStat<R>(delegate) {
     override val featureSize: Int = delegate.featureSize
     private val gate = policy.open(delegate.concurrency)
     override fun update(x: Vector, y: Double, timestampNanos: Long, weight: Double) {
@@ -118,11 +117,11 @@ internal class GatedRegressionStat<R : Result>(
         delegate.reset()
     }
 
-    override fun exportState(): StatState = unsupportedRestore()
+    override fun exportState(): StatState = gate.export(delegate)
 
-    override fun validateState(state: StatState): Unit = unsupportedRestore()
+    override fun validateState(state: StatState) = gate.validate(this, state, delegate)
 
-    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+    override fun restoreState(state: StatState) = gate.restore(this, state, delegate)
 
     override fun create(concurrency: Concurrency?): RegressionStat<R> =
         GatedRegressionStat(delegate.create(concurrency), gate.childPolicy())
@@ -133,7 +132,7 @@ internal class FoldRegressionStat<R : Result>(
     override val featureSize: Int,
     private val project: (Vector, Double) -> Double,
 ) : RegressionStat<R>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     init {
         requirePositiveFeatureSize(featureSize)
     }

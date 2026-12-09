@@ -25,7 +25,7 @@ internal class SeriesToPairedStat<R : Result>(
     private val y: (Double, Long) -> Double,
 ) : SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         delegate.update(x(value, timestampNanos), y(value, timestampNanos), timestampNanos, weight)
     }

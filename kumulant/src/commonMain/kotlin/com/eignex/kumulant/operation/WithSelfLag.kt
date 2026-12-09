@@ -6,7 +6,7 @@ import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.unsupportedRestore
+import com.eignex.kumulant.core.requireState
 import kotlin.time.Duration
 
 // The first k updates warm the ring. Inert weights preserve its history.
@@ -18,7 +18,7 @@ internal fun <R : Result> PairedStat<R>.withSelfLag(k: Int): SeriesStat<R> = Wit
 internal class WithSelfLagSeriesStat<R : Result>(private val delegate: PairedStat<R>, private val k: Int) :
     SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    ForwardingStat<R>(delegate) {
 
     init {
         require(k >= 1) { "withSelfLag k must be >= 1, got $k" }
@@ -34,11 +34,19 @@ internal class WithSelfLagSeriesStat<R : Result>(private val delegate: PairedSta
 
     override fun reset() = history.reset { delegate.reset() }
 
-    override fun exportState(): StatState = unsupportedRestore()
+    override fun exportState(): LagState = LagState(history.export(), delegate.exportState())
 
-    override fun validateState(state: StatState): Unit = unsupportedRestore()
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<LagState>(this)
+        history.validate(restored.history)
+        delegate.validateState(restored.inner)
+    }
 
-    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as LagState
+        history.restore(restored.history) { delegate.restoreState(restored.inner) }
+    }
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         WithSelfLagSeriesStat(delegate.windowed(duration, slices, concurrency), k)

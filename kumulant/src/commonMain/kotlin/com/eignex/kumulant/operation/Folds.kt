@@ -14,7 +14,7 @@ internal class FoldVectorStat<R : Result>(
     private val transform: (Vector) -> Double,
 ) : VectorStat<R>,
     WindowsInside<R, VectorStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         delegate.update(transform(vector), timestampNanos, weight)
     }
@@ -30,7 +30,7 @@ internal class FoldPairedStat<R : Result>(
     private val transform: (Double, Double) -> Double,
 ) : PairedStat<R>,
     WindowsInside<R, PairedStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         delegate.update(transform(x, y), timestampNanos, weight)
     }
@@ -47,7 +47,7 @@ internal class FoldVectorPairedStat<R : Result>(
     private val foldY: (Vector) -> Double,
 ) : VectorStat<R>,
     WindowsInside<R, VectorStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         delegate.update(foldX(vector), foldY(vector), timestampNanos, weight)
     }

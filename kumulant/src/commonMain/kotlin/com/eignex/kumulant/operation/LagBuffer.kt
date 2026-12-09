@@ -27,6 +27,24 @@ internal class LagBuffer(private val k: Int, concurrency: Concurrency) {
         }
     }
 
+    /** The values still to be paired with a later update, oldest first. */
+    fun export(): List<Double> = lock.guarded {
+        val n = tick.load()
+        val held = minOf(n, k.toLong()).toInt()
+        List(held) { i -> ring.load(((n - held + i) % k).toInt()) }
+    }
+
+    fun validate(history: List<Double>) =
+        require(history.size <= k) { "lag history holds ${history.size} values, more than $k" }
+
+    // Restarting the tick at the history length lays the values out in the slots they would fill.
+    inline fun restore(history: List<Double>, restoreDelegate: () -> Unit) = lock.guarded {
+        validate(history)
+        restoreDelegate()
+        tick.store(history.size.toLong())
+        for (i in 0 until k) ring.store(i, history.getOrElse(i) { 0.0 })
+    }
+
     inline fun reset(resetDelegate: () -> Unit) = lock.guarded {
         resetDelegate()
         tick.store(0L)
