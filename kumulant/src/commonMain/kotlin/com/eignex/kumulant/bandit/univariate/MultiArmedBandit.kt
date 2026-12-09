@@ -9,12 +9,26 @@ import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
 import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.requireState
 import com.eignex.util.arrays.argMaxOf
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.random.Random
+
+/** State of a [MultiArmedBandit]: the rounds chosen so far and each arm's accumulator state. */
+@Serializable
+@SerialName("MultiArmedState")
+internal data class MultiArmedState(
+    /** Rounds chosen so far, the position of the policy's exploration schedule. */
+    val step: Long,
+    val arms: List<StatState>,
+) : StatState
 
 /**
  * Univariate bandit with a fixed number of independent arms, each backed by a
@@ -56,7 +70,8 @@ class MultiArmedBandit<R : Result>(
     val concurrency: Concurrency = Concurrency.None,
 ) : UnivariateBandit,
     PerArmBandit<R>,
-    Scorable {
+    Scorable,
+    Restorable {
 
     init {
         requireNbrArms(nbrArms)
@@ -108,6 +123,30 @@ class MultiArmedBandit<R : Result>(
             policy.addArm(arms[i].read(0L))
         }
         step.store(0L)
+    }
+
+    override fun exportState(): StatState = MultiArmedState(step.load(), arms.map { it.exportState() })
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<MultiArmedState>(this)
+        require(restored.step >= 0L) { "step must be non-negative, got ${restored.step}" }
+        require(restored.arms.size == nbrArms) {
+            "MultiArmedBandit expected $nbrArms arm states, got ${restored.arms.size}"
+        }
+        for (i in 0 until nbrArms) arms[i].validateState(restored.arms[i])
+    }
+
+    // Policy counters such as UCB's total sample weight are sums over the arms, so they are
+    // rebuilt from the restored arms as merge does rather than stored.
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as MultiArmedState
+        for (i in 0 until nbrArms) {
+            policy.removeArm(arms[i].read(0L))
+            arms[i].restoreState(restored.arms[i])
+            policy.addArm(arms[i].read(0L))
+        }
+        step.store(restored.step)
     }
 
     override fun create(random: Random): MultiArmedBandit<R> = MultiArmedBandit(
