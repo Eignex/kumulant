@@ -49,7 +49,9 @@ the same way two parallel mean estimators do.
 The action surface and the state surface are orthogonal, so each bandit
 family implements exactly the pieces that fit.
 
-- `Bandit`: common root: `nbrArms`, `random`, `reset`.
+- `Bandit`: common root: `nbrArms`, `random`, `reset`, and
+  `exportState` / `restoreState` from
+  [Restorable][com.eignex.kumulant.core.Restorable].
 - `UnivariateBandit`: `choose()` and `update(arm, value, weight)` for
   indexless arms.
 - `ContextualBandit`: `choose(x)` and `update(arm, x, reward, weight)`
@@ -68,6 +70,18 @@ Joint-sampling bandits (top-two Thompson) do not expose
 `Scorable` because no per-arm score is meaningful in isolation. Exp3
 does not fit `PerArmBandit` because its snapshot stores joint sampling state. Each
 concrete bandit's KDoc states which interfaces it implements and why.
+
+## Persisting a bandit
+
+`merge` may approximate, so it is not a way to persist a live bandit. Export
+its state with `exportState()`, encode it with any format that installs
+[statStateModule][com.eignex.kumulant.schema.statStateModule], and restore it
+into a fresh bandit materialised from the same spec with `restoreState()`. The
+restored bandit continues like the original up to floating-point rounding:
+exploration schedules continue from the same step, Exp3 answers pulls chosen
+before the restore with their recorded play probabilities, and a tracked bandit
+keeps its trackers. The random source is not part of the state; the restored
+bandit draws from the one it was built with.
 
 ## Subpackages
 

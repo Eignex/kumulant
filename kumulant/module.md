@@ -76,7 +76,7 @@ rendered API docs via `@sample` directives on individual classes.
 - Results are snapshots that can be serialized and passed to `merge()`.
   Each stat documents its merge approximations and any state omitted from
   the snapshot.
-- Merge may approximate. To persist a stat and continue it later, export its
-  state with `exportState()` and load it into a fresh instance from the same
-  spec with `restoreState()`; see [Restorable][com.eignex.kumulant.core.Restorable].
+- Merge may approximate. To persist a stat or bandit and continue it later,
+  export its state with `exportState()` and load it into a fresh instance from
+  the same spec with `restoreState()`; see [Restorable][com.eignex.kumulant.core.Restorable].
 

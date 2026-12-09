@@ -65,8 +65,8 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
 /**
- * Polymorphic serializers for every [StatState] the library exports. Install it in any
- * kotlinx.serialization format to encode and decode states through [StatState], such as
+ * Polymorphic serializers for every [StatState] the library's stats and bandits export. Install
+ * it in any kotlinx.serialization format to encode and decode states through [StatState], such as
  * `Json { serializersModule = statStateModule }` or `Cbor { serializersModule = statStateModule }`.
  * JSON needs `allowSpecialFloatingPointValues`, since empty extrema and sketches hold
  * infinities and `NaN`.

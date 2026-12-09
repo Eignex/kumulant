@@ -12,30 +12,33 @@ import kotlinx.serialization.Serializable
  * [statStateModule][com.eignex.kumulant.schema.statStateModule], which registers every state the
  * library exports. A [Result] that carries enough to continue implements this interface and is
  * its stat's state, even when restoring rebuilds internals from it with rounding. Timestamps in
- * a state are on the clock the stat was fed.
+ * a state are on the clock the stat was fed. Bandit states implement it too and nest their arms'
+ * stat states.
  */
 interface StatState
 
 /**
  * State transfer between instances built from the same configuration, for persisting a live
- * stat and continuing it later.
+ * stat or [bandit][com.eignex.kumulant.bandit.Bandit] and continuing it later.
  *
  * After `restored.restoreState(original.exportState())`, where `restored` is a fresh instance built
  * from the same spec, later updates and reads on `restored` behave like the same sequence on
  * `original` up to floating-point rounding. Unlike [Stat.merge], which may approximate, a restore
  * replaces the state and never combines it. Random number streams are not part of the state;
- * a restored instance draws from a fresh stream.
+ * a restored instance draws from a fresh stream, and a restored bandit from the random source
+ * it was built with.
  *
  * States nest like the stats: a container exports its own state together with its children's,
  * and a stateless wrapper exports its inner stat's state.
  *
  * @sample com.eignex.kumulant.samples.persistAndRestore
+ * @sample com.eignex.kumulant.samples.persistAndRestoreBandit
  */
 interface Restorable {
     /**
      * Return the state the next update and read depend on. Locking stats hold the lock their
      * updates take, so the state is never half updated. Lock-free cells give the same consistency
-     * as [Stat.read].
+     * as [Stat.read], and bandits the same as their snapshot.
      */
     fun exportState(): StatState
 
