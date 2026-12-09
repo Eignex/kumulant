@@ -3,8 +3,11 @@ package com.eignex.kumulant.stream
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.util.concurrent.CellMode
 import com.eignex.util.concurrent.ReferenceCell
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 
 // Window reads merge per-slice accumulators, bounding storage and expiration granularity.
@@ -79,7 +82,47 @@ internal class SliceRing<R : Result, S : Stat<R>>(
             bucketRef.store(Slot(Long.MIN_VALUE, factory(concurrency)))
         }
     }
+
+    /** The slices that have received data, oldest first. */
+    fun export(): WindowState = WindowState(
+        buckets.map { it.load() }
+            .filter { it.startNanos != Long.MIN_VALUE }
+            .sortedBy { it.startNanos }
+            .map { WindowSlice(it.startNanos, it.stat.exportState()) },
+    )
+
+    fun validate(state: WindowState) {
+        val indices = state.slices.map { slice ->
+            require(slice.startNanos != Long.MIN_VALUE && slice.startNanos.mod(sliceDurationNanos) == 0L) {
+                "window slice start ${slice.startNanos} is not on a ${sliceDurationNanos}ns boundary"
+            }
+            factory(concurrency).validateState(slice.state)
+            bucketIndex(slice.startNanos)
+        }
+        require(indices.toSet().size == indices.size) { "window slices overlap in a ring of ${buckets.size}" }
+    }
+
+    fun restore(state: WindowState) {
+        validate(state)
+        val restored = arrayOfNulls<Slot<R, S>>(buckets.size)
+        for (slice in state.slices) {
+            val stat = factory(concurrency).also { it.restoreState(slice.state) }
+            restored[bucketIndex(slice.startNanos)] = Slot(slice.startNanos, stat)
+        }
+        for ((i, bucketRef) in buckets.withIndex()) {
+            bucketRef.store(restored[i] ?: Slot(Long.MIN_VALUE, factory(concurrency)))
+        }
+    }
 }
+
+/** State of a sliding window: the slices that have received data, oldest first. */
+@Serializable
+@SerialName("WindowState")
+internal data class WindowState(val slices: List<WindowSlice>) : StatState
+
+/** One slice of a window: its epoch start and the state of its accumulator. */
+@Serializable
+internal data class WindowSlice(val startNanos: Long, val state: StatState)
 
 // Shared by live adapters and wire specs: finer expiry requires proportionally more per-slice state.
 internal const val DEFAULT_WINDOW_SLICES: Int = 10
