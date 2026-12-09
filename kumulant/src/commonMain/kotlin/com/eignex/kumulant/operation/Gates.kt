@@ -1,6 +1,9 @@
 package com.eignex.kumulant.operation
 
 import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.core.Restorable
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.splitmix64
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.random.deriveChildSeed
@@ -40,6 +43,29 @@ internal interface UpdateGate {
 
     /** The policy for an independent copy of the owning stat. */
     fun childPolicy(): GatePolicy
+
+    /** Updates counted since the last forwarded one, or 0 where the gate keeps no position. */
+    fun phase(): Long
+
+    /** Checks that [phase] is one this gate can be at. */
+    fun validatePhase(phase: Long)
+
+    fun restorePhase(phase: Long)
+}
+
+internal fun UpdateGate.export(inner: Restorable): GateState = GateState(phase(), inner.exportState())
+
+internal fun UpdateGate.validate(owner: Any, state: StatState, inner: Restorable) {
+    val restored = state.requireState<GateState>(owner)
+    validatePhase(restored.phase)
+    inner.validateState(restored.inner)
+}
+
+internal fun UpdateGate.restore(owner: Any, state: StatState, inner: Restorable) {
+    validate(owner, state, inner)
+    val restored = state as GateState
+    inner.restoreState(restored.inner)
+    restorePhase(restored.phase)
 }
 
 private class ThrottleGate(private val every: Int, concurrency: Concurrency) : UpdateGate {
@@ -50,6 +76,13 @@ private class ThrottleGate(private val every: Int, concurrency: Concurrency) : U
     override fun reset() = tick.store(0L)
 
     override fun childPolicy(): GatePolicy = ThrottlePolicy(every)
+
+    override fun phase(): Long = tick.load() % every
+
+    override fun validatePhase(phase: Long) =
+        require(phase in 0L until every) { "throttle phase $phase is outside 0 until $every" }
+
+    override fun restorePhase(phase: Long) = tick.store(phase)
 }
 
 // Counter-derived draws support concurrent updates and independent child streams.
@@ -64,6 +97,13 @@ private class SampleGate(private val rate: Double, private val seed: Long, concu
 
     // Distinct on every call; see deriveChildSeed.
     override fun childPolicy(): GatePolicy = SamplePolicy(rate, deriveChildSeed(seed, copies.addAndGet(1L)))
+
+    // Draws are random and not state: a restored gate continues from its own stream.
+    override fun phase(): Long = 0L
+
+    override fun validatePhase(phase: Long) = require(phase == 0L) { "sample gate phase must be 0, got $phase" }
+
+    override fun restorePhase(phase: Long) = Unit
 }
 
 // The top 53 bits fit the Double significand and keep the draw strictly below 1.

@@ -15,7 +15,7 @@ internal class TransformValueStat<R : Result>(
     private val transform: (Double) -> Double,
 ) : SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         delegate.update(transform(value), timestampNanos, weight)
     }
@@ -31,7 +31,7 @@ internal class TransformPairStat<R : Result>(
     private val transform: (Double, Double) -> Pair<Double, Double>,
 ) : PairedStat<R>,
     WindowsInside<R, PairedStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         val (mx, my) = transform(x, y)
         delegate.update(mx, my, timestampNanos, weight)
@@ -48,7 +48,7 @@ internal class TransformVectorStat<R : Result>(
     private val transform: (Vector) -> DoubleArray,
 ) : VectorStat<R>,
     WindowsInside<R, VectorStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         delegate.update(transform(vector), timestampNanos, weight)
     }
@@ -66,7 +66,7 @@ internal class TransformLongStat<R : Result>(
     private val transform: (Long) -> Double,
 ) : DiscreteStat<R>,
     WindowsInside<R, DiscreteStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         val mapped = transform(value)
         // A NaN, infinite or out-of-range result names no ID; saturating it would invent one.
@@ -89,7 +89,7 @@ internal fun <R : Result> DiscreteStat<R>.withValue(value: Long): DiscreteStat<R
 internal class ConstantValueDiscreteStat<R : Result>(private val delegate: DiscreteStat<R>, private val value: Long) :
     DiscreteStat<R>,
     WindowsInside<R, DiscreteStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         delegate.update(this.value, timestampNanos, weight)
     }
@@ -107,7 +107,7 @@ internal fun <R : Result> SeriesStat<R>.asDiscrete(): DiscreteStat<R> = SeriesAs
 internal class DiscreteAsSeriesStat<R : Result>(private val delegate: DiscreteStat<R>) :
     SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         delegate.update(value.toLong(), timestampNanos, weight)
     }
@@ -120,7 +120,7 @@ internal class DiscreteAsSeriesStat<R : Result>(private val delegate: DiscreteSt
 internal class SeriesAsDiscreteStat<R : Result>(private val delegate: SeriesStat<R>) :
     DiscreteStat<R>,
     WindowsInside<R, DiscreteStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         delegate.update(value.toDouble(), timestampNanos, weight)
     }

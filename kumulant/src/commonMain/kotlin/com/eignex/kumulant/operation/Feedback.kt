@@ -33,7 +33,7 @@ internal class FeedbackSeriesStat<P : Result, I : Result>(
     private val project: ScalarExpr,
 ) : SeriesStat<I>,
     WindowsInside<I, SeriesStat<I>>,
-    Stat<I> by inner {
+    ForwardingStat<I>(inner) {
 
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         primary.update(value, timestampNanos, weight)
@@ -71,7 +71,7 @@ internal class FeedbackVectorStat<P : Result, I : Result>(
     private val project: ScalarExpr,
 ) : VectorStat<I>,
     WindowsInside<I, VectorStat<I>>,
-    Stat<I> by inner {
+    ForwardingStat<I>(inner) {
 
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         primary.update(vector, timestampNanos, weight)
@@ -111,7 +111,7 @@ internal class FeedbackRegressionStat<P : Result, R : Result>(
     val primary: VectorStat<ResultList<P>>,
     private val project: ScalarExpr,
 ) : RegressionStat<R>,
-    Stat<R> by inner {
+    ForwardingStat<R>(inner) {
 
     override val featureSize: Int get() = inner.featureSize
 
@@ -153,7 +153,7 @@ internal class FeedbackPairedStat<P : Result, R : Result>(
     private val project: ScalarExpr,
 ) : PairedStat<R>,
     WindowsInside<R, PairedStat<R>>,
-    Stat<R> by inner {
+    ForwardingStat<R>(inner) {
 
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         primaryX.update(x, timestampNanos, weight)

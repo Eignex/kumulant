@@ -6,7 +6,7 @@ import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
-import com.eignex.kumulant.core.unsupportedRestore
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import kotlin.time.Duration
 
@@ -23,7 +23,7 @@ internal class HysteresisSeriesStat<R : Result>(
     private val high: Double,
 ) : SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    ForwardingStat<R>(delegate) {
 
     init {
         require(low <= high) { "hysteresis low ($low) must be <= high ($high)" }
@@ -52,11 +52,25 @@ internal class HysteresisSeriesStat<R : Result>(
         state.store(STATE_UNSET)
     }
 
-    override fun exportState(): StatState = unsupportedRestore()
+    override fun exportState(): HysteresisState {
+        val latched = state.load()
+        return HysteresisState(if (latched == STATE_UNSET) null else latched == STATE_HIGH, delegate.exportState())
+    }
 
-    override fun validateState(state: StatState): Unit = unsupportedRestore()
+    override fun validateState(state: StatState) = delegate.validateState(state.requireState<HysteresisState>(this).inner)
 
-    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as HysteresisState
+        delegate.restoreState(restored.inner)
+        this.state.store(
+            when (restored.high) {
+                null -> STATE_UNSET
+                true -> STATE_HIGH
+                false -> STATE_LOW
+            },
+        )
+    }
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         HysteresisSeriesStat(delegate.windowed(duration, slices, concurrency), low, high)

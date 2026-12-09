@@ -11,10 +11,13 @@ import com.eignex.kumulant.schema.ops.asSeries
 import com.eignex.kumulant.schema.ops.atIndex
 import com.eignex.kumulant.schema.ops.band
 import com.eignex.kumulant.schema.ops.derivative
+import com.eignex.kumulant.schema.ops.diff
 import com.eignex.kumulant.schema.ops.filter
 import com.eignex.kumulant.schema.ops.foldPaired
 import com.eignex.kumulant.schema.ops.hysteresis
 import com.eignex.kumulant.schema.ops.lag
+import com.eignex.kumulant.schema.ops.resampleByTime
+import com.eignex.kumulant.schema.ops.sample
 import com.eignex.kumulant.schema.ops.throttle
 import com.eignex.kumulant.schema.ops.transform
 import com.eignex.kumulant.schema.ops.vectorized
@@ -146,6 +149,13 @@ class RestorableTest {
         "WithFixedX" to PairedSum.withFixedX(1.0),
         "Feedback" to Moments.withFeedback(Moments, Standardize),
         "AsSeries" to HyperLogLog(precision = 6).asSeries(),
+        "Throttle" to Moments.throttle(3),
+        "Sample" to Moments.sample(0.5, seed = 3L),
+        "Hysteresis" to Mean.hysteresis(0.0, 2.0),
+        "Derivative" to Moments.derivative(),
+        "Lag" to Moments.lag(3),
+        "Diff" to Moments.diff(),
+        "ResampleByTime" to Moments.resampleByTime(bucketMillis = 2_000L),
         "Group" to GroupStatSpec(mapOf("sum" to Sum, "moments" to Moments, "range" to Range)),
     )
 
@@ -159,6 +169,7 @@ class RestorableTest {
         "Accuracy" to Accuracy(numClasses = 3),
         "FoldPaired" to Moments.foldPaired(X - Y),
         "Feedback" to PairedSum.withFeedback(Moments, Moments, Standardize),
+        "Throttle" to UnivariateRegression().throttle(3),
         "Group" to PairedGroupStatSpec(mapOf("sum" to PairedSum, "auc" to Auc(numBins = 16))),
     )
 
@@ -166,6 +177,7 @@ class RestorableTest {
         "Vectorized" to Moments.vectorized(3),
         "AtIndex" to Mean.atIndex(1),
         "Feedback" to Sum.vectorized(3).withFeedback(Moments.vectorized(3), Standardize),
+        "Throttle" to Sum.vectorized(3).throttle(3),
         "Group" to VectorGroupStatSpec(mapOf("sums" to Sum.vectorized(3), "max" to Max.atIndex(2))),
     )
 
@@ -173,6 +185,7 @@ class RestorableTest {
         "HyperLogLog" to HyperLogLog(precision = 8),
         "BloomFilter" to BloomFilter(bits = 1024, hashes = 3),
         "CountMinSketch" to CountMinSketch(depth = 3, width = 64),
+        "Throttle" to HyperLogLog(precision = 6).throttle(3),
         "Group" to DiscreteGroupStatSpec(
             mapOf("hll" to HyperLogLog(precision = 6), "bloom" to BloomFilter(bits = 256)),
         ),
@@ -180,6 +193,7 @@ class RestorableTest {
 
     private val regressionSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
         "GaussianNaiveBayes" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3),
+        "Throttle" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3).throttle(3),
     )
 
     private val json = Json {
@@ -356,12 +370,8 @@ class RestorableTest {
     @Test
     fun `stats without exact restore refuse to export`() {
         val unsupported: List<Pair<String, SeriesStatSpec<*>>> = listOf(
-            "Hysteresis" to Sum.hysteresis(0.0, 1.0),
-            "Throttle" to Sum.throttle(2),
-            "Derivative" to Sum.derivative(),
-            "Lag" to Sum.lag(1),
             "Windowed" to Sum.windowed(1_000L, 4),
-            "Group" to GroupStatSpec(mapOf("sum" to Sum, "lag" to Sum.lag(1))),
+            "Group" to GroupStatSpec(mapOf("sum" to Sum, "window" to Sum.windowed(1_000L, 4))),
         )
 
         for ((name, spec) in unsupported) {
@@ -370,7 +380,7 @@ class RestorableTest {
     }
 
     // Stats whose updates draw random numbers; a restore starts them on a fresh stream.
-    private val randomized: Set<StatSpec> = setOf()
+    private val randomized: Set<StatSpec> = setOf(Moments.sample(0.5, seed = 3L))
 
     private companion object {
         const val FEATURES = 3

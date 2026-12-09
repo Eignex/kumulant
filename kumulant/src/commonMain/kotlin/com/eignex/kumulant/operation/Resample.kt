@@ -7,7 +7,7 @@ import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireLiveWeight
-import com.eignex.kumulant.core.unsupportedRestore
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.schema.spec.ResampleAggregator
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.serializedLock
@@ -32,7 +32,7 @@ internal class ResampleByTimeStat<R : Result>(
     private val aggregator: ResampleAggregator,
 ) : SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    ForwardingStat<R>(delegate) {
 
     private val bucketNanos: Long = bucket.inWholeNanoseconds
 
@@ -133,11 +133,51 @@ internal class ResampleByTimeStat<R : Result>(
         bucketWeight.store(0.0)
     }
 
-    override fun exportState(): StatState = unsupportedRestore()
+    override fun exportState(): ResampleState = lock.guarded {
+        val index = currentBucket.load()
+        val open = if (index == NO_BUCKET) {
+            null
+        } else {
+            OpenBucket(
+                index = index,
+                weight = bucketWeight.load(),
+                sum = sum.load(),
+                last = last.load(),
+                min = minimum.load(),
+                max = maximum.load(),
+                endTimestampNanos = bucketEndTimestamp.load(),
+            )
+        }
+        ResampleState(open, delegate.exportState())
+    }
 
-    override fun validateState(state: StatState): Unit = unsupportedRestore()
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<ResampleState>(this)
+        require(restored.open?.index != NO_BUCKET) { "resample bucket index ${restored.open?.index} is reserved" }
+        delegate.validateState(restored.inner)
+    }
 
-    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as ResampleState
+        lock.guarded {
+            delegate.restoreState(restored.inner)
+            val open = restored.open
+            if (open == null) {
+                currentBucket.store(NO_BUCKET)
+                count.store(0L)
+                return@guarded
+            }
+            currentBucket.store(open.index)
+            count.store(1L)
+            bucketWeight.store(open.weight)
+            sum.store(open.sum)
+            last.store(open.last)
+            minimum.store(open.min)
+            maximum.store(open.max)
+            bucketEndTimestamp.store(open.endTimestampNanos)
+        }
+    }
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         ResampleByTimeStat(delegate.windowed(duration, slices, concurrency), bucket, aggregator)

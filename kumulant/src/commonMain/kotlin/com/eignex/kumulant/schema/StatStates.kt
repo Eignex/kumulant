@@ -2,6 +2,11 @@ package com.eignex.kumulant.schema
 
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.StateList
+import com.eignex.kumulant.operation.DerivativeState
+import com.eignex.kumulant.operation.GateState
+import com.eignex.kumulant.operation.HysteresisState
+import com.eignex.kumulant.operation.LagState
+import com.eignex.kumulant.operation.ResampleState
 import com.eignex.kumulant.stat.calibration.ReliabilityResult
 import com.eignex.kumulant.stat.cardinality.HyperLogLogResult
 import com.eignex.kumulant.stat.change.CusumResult
@@ -83,5 +88,10 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(UnivariateRegressionResult::class)
         subclass(GaussianNaiveBayesResult::class)
         subclass(ExponentialSmoothingResult::class)
+        subclass(GateState::class)
+        subclass(HysteresisState::class)
+        subclass(LagState::class)
+        subclass(DerivativeState::class)
+        subclass(ResampleState::class)
     }
 }

@@ -15,7 +15,7 @@ internal class FilterSeriesStat<R : Result>(
     private val predicate: (Double) -> Boolean,
 ) : SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         if (predicate(value)) delegate.update(value, timestampNanos, weight)
     }
@@ -31,7 +31,7 @@ internal class FilterPairedStat<R : Result>(
     private val predicate: (Double, Double) -> Boolean,
 ) : PairedStat<R>,
     WindowsInside<R, PairedStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         if (predicate(x, y)) delegate.update(x, y, timestampNanos, weight)
     }
@@ -47,7 +47,7 @@ internal class FilterVectorStat<R : Result>(
     private val predicate: (Vector) -> Boolean,
 ) : VectorStat<R>,
     WindowsInside<R, VectorStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         if (predicate(vector)) {
             delegate.update(vector, timestampNanos, weight)
@@ -65,7 +65,7 @@ internal class FilterDiscreteStat<R : Result>(
     private val predicate: (Long) -> Boolean,
 ) : DiscreteStat<R>,
     WindowsInside<R, DiscreteStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         if (predicate(value)) delegate.update(value, timestampNanos, weight)
     }

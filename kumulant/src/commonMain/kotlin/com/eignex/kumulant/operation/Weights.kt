@@ -51,7 +51,7 @@ internal class ReweightSeriesStat<R : Result>(
     private val reweight: (Double, Double) -> Double,
 ) : SeriesStat<R>,
     WindowsInside<R, SeriesStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         delegate.update(value, timestampNanos, reweight(weight, value))
     }
@@ -71,7 +71,7 @@ internal class ReweightPairedStat<R : Result>(
     private val reweight: (Double, Double, Double) -> Double,
 ) : PairedStat<R>,
     WindowsInside<R, PairedStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         delegate.update(x, y, timestampNanos, reweight(weight, x, y))
     }
@@ -91,7 +91,7 @@ internal class ReweightVectorStat<R : Result>(
     private val reweight: (Double, Vector) -> Double,
 ) : VectorStat<R>,
     WindowsInside<R, VectorStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         delegate.update(vector, timestampNanos, reweight(weight, vector))
     }
@@ -111,7 +111,7 @@ internal class ReweightDiscreteStat<R : Result>(
     private val reweight: (Double, Long) -> Double,
 ) : DiscreteStat<R>,
     WindowsInside<R, DiscreteStat<R>>,
-    Stat<R> by delegate {
+    StatelessWrapper<R>(delegate) {
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         delegate.update(value, timestampNanos, reweight(weight, value))
     }
