@@ -5,8 +5,11 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stat.summary.VarianceStat
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
@@ -97,6 +100,23 @@ class RandomForestRegressionStat(
 
     /** Restores empty state and restarts the seed streams for reproducible growth. */
     override fun reset() = forest.reset()
+
+    override fun exportState(): StatState = StateList(trees.map { it.exportState() })
+
+    override fun validateState(state: StatState) {
+        prepareRestore(state)
+    }
+
+    override fun restoreState(state: StatState) {
+        for (install in prepareRestore(state)) install()
+    }
+
+    // Every tree is built before any is installed, so a mismatch leaves the forest unchanged.
+    private fun prepareRestore(state: StatState): List<() -> Unit> {
+        val states = state.requireState<StateList>(this).states
+        require(states.size == trees.size) { "forest state holds ${states.size} trees, expected ${trees.size}" }
+        return trees.zip(states) { tree, treeState -> tree.prepareRestore(treeState.requireState<TreeState>(this)) }
+    }
 
     override fun create(concurrency: Concurrency?): RandomForestRegressionStat = RandomForestRegressionStat(
         featureSize = featureSize,
