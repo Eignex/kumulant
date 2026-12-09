@@ -1,5 +1,6 @@
 package com.eignex.kumulant.core
 
+import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.schema.expr.Standardize
 import com.eignex.kumulant.schema.expr.X
 import com.eignex.kumulant.schema.expr.Y
@@ -34,12 +35,18 @@ import com.eignex.kumulant.schema.spec.ClassCounts
 import com.eignex.kumulant.schema.spec.ConfusionMatrix
 import com.eignex.kumulant.schema.spec.Count
 import com.eignex.kumulant.schema.spec.CountMinSketch
+import com.eignex.kumulant.schema.spec.Covariance
 import com.eignex.kumulant.schema.spec.Crossing
 import com.eignex.kumulant.schema.spec.Cusum
 import com.eignex.kumulant.schema.spec.DDSketch
 import com.eignex.kumulant.schema.spec.DiscreteGroupStatSpec
 import com.eignex.kumulant.schema.spec.DiscreteStatSpec
+import com.eignex.kumulant.schema.spec.EwmaMean
+import com.eignex.kumulant.schema.spec.EwmaVariance
+import com.eignex.kumulant.schema.spec.ExponentialSmoothing
+import com.eignex.kumulant.schema.spec.FrugalMad
 import com.eignex.kumulant.schema.spec.FrugalQuantile
+import com.eignex.kumulant.schema.spec.GaussianNaiveBayes
 import com.eignex.kumulant.schema.spec.GroupStatSpec
 import com.eignex.kumulant.schema.spec.HyperLogLog
 import com.eignex.kumulant.schema.spec.Mad
@@ -53,12 +60,17 @@ import com.eignex.kumulant.schema.spec.PairedStatSpec
 import com.eignex.kumulant.schema.spec.PairedSum
 import com.eignex.kumulant.schema.spec.PitHistogram
 import com.eignex.kumulant.schema.spec.Range
+import com.eignex.kumulant.schema.spec.Rate
 import com.eignex.kumulant.schema.spec.Recency
+import com.eignex.kumulant.schema.spec.RegressionStatSpec
 import com.eignex.kumulant.schema.spec.Reliability
 import com.eignex.kumulant.schema.spec.RunLength
 import com.eignex.kumulant.schema.spec.SeriesStatSpec
+import com.eignex.kumulant.schema.spec.StatSpec
 import com.eignex.kumulant.schema.spec.Sum
+import com.eignex.kumulant.schema.spec.Summary
 import com.eignex.kumulant.schema.spec.TDigest
+import com.eignex.kumulant.schema.spec.UnivariateRegression
 import com.eignex.kumulant.schema.spec.Variance
 import com.eignex.kumulant.schema.spec.VectorGroupStatSpec
 import com.eignex.kumulant.schema.spec.VectorStatSpec
@@ -67,10 +79,31 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.json.Json
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+
+private val number = Regex("""-?\d+(\.\d+)?([eE][-+]?\d+)?|NaN|-?Infinity""")
+
+// Equal up to floating-point rounding: the text around numbers matches exactly, as do integers, and
+// decimals agree to a relative 1e-9 (absolute near zero).
+internal fun sameWithin(left: String, right: String): Boolean {
+    if (left.replace(number, "#") != right.replace(number, "#")) return false
+    return number.findAll(left).zip(number.findAll(right)).all { (a, b) ->
+        val x = a.value
+        val y = b.value
+        if (x == y) return@all true
+        val decimal = x.any { it == '.' || it == 'e' || it == 'E' } || y.any { it == '.' || it == 'e' || it == 'E' }
+        val dx = x.toDoubleOrNull()
+        val dy = y.toDoubleOrNull()
+        decimal && dx != null && dy != null && dx.isFinite() && dy.isFinite() &&
+            abs(dx - dy) <= TOLERANCE * maxOf(1.0, abs(dx), abs(dy))
+    }
+}
+
+private const val TOLERANCE = 1e-9
 
 @OptIn(ExperimentalSerializationApi::class)
 class RestorableTest {
@@ -90,6 +123,13 @@ class RestorableTest {
         "Cusum" to Cusum(),
         "PageHinkley" to PageHinkley(),
         "Moments" to Moments,
+        "Variance" to Variance,
+        "Summary" to Summary,
+        "FrugalMad" to FrugalMad(),
+        "Rate" to Rate,
+        "EwmaMean" to EwmaMean(alpha = 0.05),
+        "EwmaVariance" to EwmaVariance(alpha = 0.05),
+        "ExponentialSmoothing" to ExponentialSmoothing(alpha = 0.2, beta = 0.1, phi = 0.9, period = 4, gamma = 0.1),
         "BernoulliSum" to BernoulliSum,
         "BucketHistogram" to BucketHistogram(edges = listOf(0.0, 1.0, 2.5)),
         "PitHistogram" to PitHistogram(numBins = 8),
@@ -111,6 +151,8 @@ class RestorableTest {
 
     private val pairedSpecs: List<Pair<String, PairedStatSpec<*>>> = listOf(
         "PairedSum" to PairedSum,
+        "UnivariateRegression" to UnivariateRegression(),
+        "Covariance" to Covariance,
         "Auc" to Auc(),
         "ConfusionMatrix" to ConfusionMatrix(numClasses = 3),
         "Reliability" to Reliability(numBins = 8),
@@ -136,6 +178,10 @@ class RestorableTest {
         ),
     )
 
+    private val regressionSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
+        "GaussianNaiveBayes" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3),
+    )
+
     private val json = Json {
         serializersModule = statStateModule
         allowSpecialFloatingPointValues = true
@@ -149,9 +195,6 @@ class RestorableTest {
     private fun throughCbor(state: StatState): StatState =
         cbor.decodeFromByteArray(stateSerializer, cbor.encodeToByteArray(stateSerializer, state))
 
-    private fun stateBytes(stat: Stat<*>): List<Byte> =
-        cbor.encodeToByteArray(stateSerializer, stat.exportState()).asList()
-
     private fun nextValue(random: Random): Double = when (random.nextInt(4)) {
         0 -> random.nextInt(0, 3).toDouble()
         1 -> 0.0
@@ -160,10 +203,15 @@ class RestorableTest {
 
     private fun nextWeight(random: Random): Double = if (random.nextInt(5) == 0) random.nextDouble(0.1, 3.0) else 1.0
 
-    // Drives the original and the restored copy with the same continuation, comparing reads and states.
-    // Formats alternate across concurrency modes so every spec crosses both a text and a binary format.
+    private fun stateText(stat: Stat<*>): String = json.encodeToString(stateSerializer, stat.exportState())
+
+    // Drives the original and the restored copy with the same continuation, comparing reads within a
+    // relative tolerance. Formats alternate across concurrency modes so every spec crosses both a text
+    // and a binary format. A randomized stat draws a fresh stream after restore, so it is compared only
+    // right after the restore and then just kept running.
     private fun <S : Stat<*>> restoreViolations(
         name: String,
+        randomized: Boolean,
         build: (Concurrency) -> S,
         feed: S.(Random, Long) -> Unit,
     ): List<String> {
@@ -181,6 +229,10 @@ class RestorableTest {
             }
             val restored = build(concurrency)
             restored.restoreState(transfer(original.exportState()))
+            if (!sameWithin(original.read(time).toString(), restored.read(time).toString())) {
+                violations += "$label read diverged on restore"
+                continue
+            }
             val left = Random(11)
             val right = Random(11)
             for (step in 1..CONTINUATION) {
@@ -188,20 +240,23 @@ class RestorableTest {
                 right.nextLong(1L, 1_000_000_000L)
                 original.feed(left, time)
                 restored.feed(right, time)
-                if (step % READ_EVERY == 0 && original.read(time) != restored.read(time)) {
+                if (randomized || step % READ_EVERY != 0) continue
+                if (!sameWithin(original.read(time).toString(), restored.read(time).toString())) {
                     violations += "$label read diverged at step $step"
                     break
                 }
             }
-            if (stateBytes(original) != stateBytes(restored)) violations += "$label state diverged"
+            if (!randomized && !sameWithin(stateText(original), stateText(restored))) {
+                violations += "$label state diverged"
+            }
         }
         return violations
     }
 
     @Test
-    fun `restored series stats continue bit-identically`() {
+    fun `restored series stats continue like the original`() {
         val violations = seriesSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
                 update(nextValue(random), time, nextWeight(random))
             }
         }
@@ -210,9 +265,9 @@ class RestorableTest {
     }
 
     @Test
-    fun `restored paired stats continue bit-identically`() {
+    fun `restored paired stats continue like the original`() {
         val violations = pairedSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
                 val x = if (random.nextBoolean()) random.nextInt(0, 3).toDouble() else random.nextDouble()
                 update(x, random.nextInt(0, 3).toDouble(), time, nextWeight(random))
             }
@@ -222,9 +277,9 @@ class RestorableTest {
     }
 
     @Test
-    fun `restored vector stats continue bit-identically`() {
+    fun `restored vector stats continue like the original`() {
         val violations = vectorSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
                 update(DoubleArray(3) { nextValue(random) }, time, nextWeight(random))
             }
         }
@@ -233,10 +288,23 @@ class RestorableTest {
     }
 
     @Test
-    fun `restored discrete stats continue bit-identically`() {
+    fun `restored discrete stats continue like the original`() {
         val violations = discreteSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
                 update(random.nextLong(0L, 200L), time, nextWeight(random))
+            }
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `restored regression stats continue like the original`() {
+        val violations = regressionSpecs.flatMap { (name, spec) ->
+            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
+                val x = DoubleArray(FEATURES) { nextValue(random) }
+                val label = (if (x[0] > 1.0) 2 else if (x[1] > 0.0) 1 else 0).toDouble()
+                update(DenseVector.wrap(x), label, time, nextWeight(random))
             }
         }
 
@@ -288,13 +356,12 @@ class RestorableTest {
     @Test
     fun `stats without exact restore refuse to export`() {
         val unsupported: List<Pair<String, SeriesStatSpec<*>>> = listOf(
-            "Variance" to Variance,
             "Hysteresis" to Sum.hysteresis(0.0, 1.0),
             "Throttle" to Sum.throttle(2),
             "Derivative" to Sum.derivative(),
             "Lag" to Sum.lag(1),
             "Windowed" to Sum.windowed(1_000L, 4),
-            "Group" to GroupStatSpec(mapOf("sum" to Sum, "variance" to Variance)),
+            "Group" to GroupStatSpec(mapOf("sum" to Sum, "lag" to Sum.lag(1))),
         )
 
         for ((name, spec) in unsupported) {
@@ -302,7 +369,11 @@ class RestorableTest {
         }
     }
 
+    // Stats whose updates draw random numbers; a restore starts them on a fresh stream.
+    private val randomized: Set<StatSpec> = setOf()
+
     private companion object {
+        const val FEATURES = 3
         const val PREFIX = 200
         const val CONTINUATION = 200
         const val READ_EVERY = 50

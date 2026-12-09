@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.forecast
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stat.decay.DecayWeighting
 import com.eignex.kumulant.stream.welfordLock
@@ -41,7 +43,10 @@ data class ExponentialSmoothingResult(
     val phi: Double,
     /** Seasonal coupling. */
     val mode: SeasonalMode,
-) : Result {
+    /** False before the first observation, whose value only seeds the level. */
+    val hasObservation: Boolean = true,
+) : Result,
+    StatState {
     init {
         // Validated here rather than in merge, because the slot indexes [seasons] on the stat's
         // update path: a decoded result carrying a negative slot merges without complaint and then
@@ -269,7 +274,29 @@ class ExponentialSmoothingStat(
             currentSlot = (slot.load() % period).toInt(),
             phi = phi,
             mode = mode,
+            hasObservation = initialized.load() != 0L,
         )
+    }
+
+    override fun exportState(): ExponentialSmoothingResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<ExponentialSmoothingResult>(this)
+        validateMerge(restored)
+        require(restored.phi == phi) { "ExponentialSmoothingStat state phi ${restored.phi} does not match $phi" }
+    }
+
+    // Only whether the first update has happened matters, not how many there were.
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as ExponentialSmoothingResult
+        lock.guarded {
+            initialized.store(if (restored.hasObservation) 1L else 0L)
+            level.store(restored.level)
+            trend.store(restored.trend)
+            restored.seasons.forEachIndexed { i, s -> seasons.store(i, s) }
+            slot.store(restored.currentSlot.toLong())
+        }
     }
 
     override fun create(concurrency: Concurrency?) = ExponentialSmoothingStat(

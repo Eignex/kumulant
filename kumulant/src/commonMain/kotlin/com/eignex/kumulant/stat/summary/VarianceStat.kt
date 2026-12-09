@@ -5,8 +5,10 @@ import com.eignex.kumulant.core.HasCenterScale
 import com.eignex.kumulant.core.HasSampleVariance
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireLiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.guarded
@@ -33,7 +35,8 @@ data class WeightedVarianceResult(
     override val variance: Double,
 ) : Result,
     HasSampleVariance,
-    HasCenterScale {
+    HasCenterScale,
+    StatState {
     override val center: Double get() = mean
     override val scale: Double get() = stdDev
 }
@@ -97,6 +100,21 @@ class VarianceStat(override val concurrency: Concurrency = Concurrency.None) : S
         totalWeights.store(0.0)
         mean.store(0.0)
         sst.store(0.0)
+    }
+
+    override fun exportState(): WeightedVarianceResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<WeightedVarianceResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<WeightedVarianceResult>(this)
+        lock.guarded {
+            totalWeights.store(restored.totalWeights)
+            mean.store(restored.mean)
+            sst.store(restored.variance * restored.totalWeights)
+        }
     }
 
     override fun read(timestampNanos: Long): WeightedVarianceResult = lock.guarded {

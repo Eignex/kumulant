@@ -6,11 +6,13 @@ import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.RegressionStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.asClassLabel
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireAtLeastTwoClasses
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.softmaxInPlace
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.welfordLock
@@ -25,6 +27,7 @@ import kotlin.math.ln
 import kotlin.math.max
 
 private const val LOG_TWO_PI: Double = 1.8378770664093453
+private const val SMALL_PROB: Double = 1e-300
 
 /**
  * Snapshot from [GaussianNaiveBayesStat]: per-class feature statistics and class
@@ -52,7 +55,8 @@ data class GaussianNaiveBayesResult(
     override val totalWeights: Double,
     /** Lower bound applied to per-class variances at predict time. */
     val varianceFloor: Double,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
 
     init {
         require(means.rows == numClasses && means.cols == featureSize) {
@@ -103,10 +107,6 @@ data class GaussianNaiveBayesResult(
 
     /** Argmax class index for [x]. */
     fun predict(x: Vector): Int = argMaxOf(numClasses) { k -> logPosterior(x, k) }
-
-    private companion object {
-        const val SMALL_PROB: Double = 1e-300
-    }
 }
 
 /**
@@ -232,6 +232,28 @@ class GaussianNaiveBayesStat(
                 classWeightCell.store(c, wNew)
             }
             totalWeightCell.add(values.totalWeights)
+        }
+    }
+
+    override fun exportState(): GaussianNaiveBayesResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<GaussianNaiveBayesResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as GaussianNaiveBayesResult
+        lock.guarded {
+            for (c in 0 until numClasses) {
+                val w = restored.classWeights[c]
+                classWeightCell.store(c, w)
+                for (i in 0 until featureSize) {
+                    meanCell.store(c * featureSize + i, restored.means[c, i])
+                    m2Cell.store(c * featureSize + i, restored.variances[c, i] * w)
+                }
+            }
+            totalWeightCell.store(restored.totalWeights)
         }
     }
 

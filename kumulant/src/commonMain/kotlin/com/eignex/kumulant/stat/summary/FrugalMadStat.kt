@@ -2,7 +2,9 @@ package com.eignex.kumulant.stat.summary
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.concurrent.guarded
@@ -86,6 +88,22 @@ class FrugalMadStat(
         initialized = false
         median = Double.NaN
         deviation = Double.NaN
+    }
+
+    override fun exportState(): MadResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<MadResult>(this)
+    }
+
+    // A NaN median reads as empty: a stream poisoned by a NaN observation starts afresh.
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<MadResult>(this)
+        lock.guarded {
+            initialized = !restored.median.isNaN()
+            median = restored.median
+            deviation = restored.mad
+        }
     }
 
     override fun create(concurrency: Concurrency?) = FrugalMadStat(stepSize, concurrency ?: this.concurrency)
