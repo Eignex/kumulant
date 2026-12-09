@@ -2,7 +2,9 @@ package com.eignex.kumulant.stat.decay
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
@@ -90,6 +92,20 @@ class EwmaMeanStat(
     override fun reset() = lock.guarded {
         biasedMean.store(0.0)
         totalWeights.store(0.0)
+    }
+
+    override fun exportState(): WeightedMeanResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<WeightedMeanResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<WeightedMeanResult>(this)
+        lock.guarded {
+            biasedMean.store(restored.mean * weighting.correction(restored.totalWeights))
+            totalWeights.store(restored.totalWeights)
+        }
     }
 
     override fun read(timestampNanos: Long) = lock.guarded {

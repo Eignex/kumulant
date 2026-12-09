@@ -2,6 +2,7 @@ package com.eignex.kumulant.stat.summary
 
 import com.eignex.kumulant.core.HasCenterScale
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.stat.quantile.TDigestResult
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -17,7 +18,8 @@ data class MadResult(
     /** Complete raw-value digest for merging; null for summary-only or frugal results. */
     val digest: TDigestResult? = null,
 ) : Result,
-    HasCenterScale {
+    HasCenterScale,
+    StatState {
     override val center: Double get() = median
     override val scale: Double get() = mad
 }

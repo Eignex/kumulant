@@ -4,7 +4,9 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasRate
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.NANOS_PER_SECOND
 import com.eignex.kumulant.stream.firstWriterMode
 import com.eignex.kumulant.stream.resettableMode
@@ -17,7 +19,8 @@ import kotlinx.serialization.Serializable
 @SerialName("RateResult")
 data class RateResult(val startTimestampNanos: Long, val totalValue: Double, val timestampNanos: Long) :
     Result,
-    HasRate {
+    HasRate,
+    StatState {
     override val rate: Double
         get() {
             if (timestampNanos <= startTimestampNanos) return 0.0
@@ -102,5 +105,21 @@ class RateStat(override val concurrency: Concurrency = Concurrency.None) : Serie
     override fun reset() {
         startTimestampNanos.store(Long.MAX_VALUE)
         totalValues.reset()
+    }
+
+    // The read stamp is not state; the latest one keeps the export independent of the clock and
+    // still lets an empty stat, whose start is the read stamp, be told apart.
+    override fun exportState(): RateResult = read(Long.MAX_VALUE)
+
+    override fun validateState(state: StatState) {
+        state.requireState<RateResult>(this)
+    }
+
+    // As in merge, an empty total starting at its own read stamp is an empty stat.
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<RateResult>(this)
+        val empty = restored.totalValue == 0.0 && restored.startTimestampNanos >= restored.timestampNanos
+        startTimestampNanos.store(if (empty) Long.MAX_VALUE else restored.startTimestampNanos)
+        totalValues.restore(restored.totalValue)
     }
 }

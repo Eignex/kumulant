@@ -9,10 +9,14 @@ import com.eignex.kumulant.stat.change.PageHinkleyResult
 import com.eignex.kumulant.stat.event.CrossingResult
 import com.eignex.kumulant.stat.event.RecencyResult
 import com.eignex.kumulant.stat.event.RunLengthResult
+import com.eignex.kumulant.stat.forecast.ExponentialSmoothingResult
 import com.eignex.kumulant.stat.quantile.QuantileResult
 import com.eignex.kumulant.stat.quantile.SketchResult
 import com.eignex.kumulant.stat.quantile.SparseHistogramResult
 import com.eignex.kumulant.stat.quantile.TDigestResult
+import com.eignex.kumulant.stat.rate.RateResult
+import com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult
+import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.regression.tree.ClassCountsResult
 import com.eignex.kumulant.stat.score.AucResult
 import com.eignex.kumulant.stat.score.ConfusionMatrixResult
@@ -21,13 +25,16 @@ import com.eignex.kumulant.stat.sketch.CountMinSketchResult
 import com.eignex.kumulant.stat.summary.ArgMaxResult
 import com.eignex.kumulant.stat.summary.ArgMinResult
 import com.eignex.kumulant.stat.summary.BernoulliSumResult
+import com.eignex.kumulant.stat.summary.MadResult
 import com.eignex.kumulant.stat.summary.MaxResult
 import com.eignex.kumulant.stat.summary.MinResult
 import com.eignex.kumulant.stat.summary.MomentsResult
 import com.eignex.kumulant.stat.summary.PairedSumResult
 import com.eignex.kumulant.stat.summary.RangeResult
 import com.eignex.kumulant.stat.summary.SumResult
+import com.eignex.kumulant.stat.summary.SummaryResult
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
+import com.eignex.kumulant.stat.summary.WeightedVarianceResult
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
@@ -69,5 +76,12 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(AucResult::class)
         subclass(ConfusionMatrixResult::class)
         subclass(ReliabilityResult::class)
+        subclass(WeightedVarianceResult::class)
+        subclass(SummaryResult::class)
+        subclass(MadResult::class)
+        subclass(RateResult::class)
+        subclass(UnivariateRegressionResult::class)
+        subclass(GaussianNaiveBayesResult::class)
+        subclass(ExponentialSmoothingResult::class)
     }
 }

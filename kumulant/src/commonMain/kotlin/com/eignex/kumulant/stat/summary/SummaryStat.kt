@@ -6,7 +6,9 @@ import com.eignex.kumulant.core.HasMinMax
 import com.eignex.kumulant.core.HasSampleVariance
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.util.concurrent.guarded
 import kotlinx.serialization.SerialName
@@ -25,7 +27,8 @@ data class SummaryResult(
 ) : Result,
     HasSampleVariance,
     HasCenterScale,
-    HasMinMax {
+    HasMinMax,
+    StatState {
     override val center: Double get() = mean
     override val scale: Double get() = stdDev
 }
@@ -81,6 +84,25 @@ class SummaryStat(override val concurrency: Concurrency = Concurrency.None) : Se
     override fun reset() = lock.guarded {
         moments.reset()
         range.reset()
+    }
+
+    override fun exportState(): SummaryResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<SummaryResult>(this)
+    }
+
+    // A live total weight implies an accepted positive update, so the extrema are populated.
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<SummaryResult>(this)
+        lock.guarded {
+            moments.restoreState(WeightedVarianceResult(restored.totalWeights, restored.mean, restored.variance))
+            if (restored.totalWeights > 0.0) {
+                range.restoreState(RangeResult(restored.min, restored.max))
+            } else {
+                range.reset()
+            }
+        }
     }
 
     override fun read(timestampNanos: Long): SummaryResult = lock.guarded {

@@ -5,7 +5,9 @@ import com.eignex.kumulant.core.HasRegression
 import com.eignex.kumulant.core.HasSlope
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stat.summary.VarianceResult
 import com.eignex.kumulant.stream.welfordLock
@@ -39,7 +41,8 @@ data class UnivariateRegressionResult(
     val y: VarianceResult,
 ) : Result,
     HasSlope,
-    HasRegression {
+    HasRegression,
+    StatState {
 
     override val sst: Double get() = y.variance * totalWeights
 
@@ -166,6 +169,28 @@ class UnivariateRegressionStat(
         sxx.store(0.0)
         syy.store(0.0)
         sxy.store(0.0)
+    }
+
+    override fun exportState(): UnivariateRegressionResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<UnivariateRegressionResult>(this)
+        require(restored.penalty == penalty) {
+            "UnivariateRegressionStat state penalty ${restored.penalty} does not match $penalty"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as UnivariateRegressionResult
+        lock.guarded {
+            w.store(restored.totalWeights)
+            mx.store(restored.x.mean)
+            my.store(restored.y.mean)
+            sxx.store(restored.x.variance * restored.totalWeights)
+            syy.store(restored.y.variance * restored.totalWeights)
+            sxy.store(restored.sxy)
+        }
     }
 
     override fun read(timestampNanos: Long): UnivariateRegressionResult = lock.guarded {
