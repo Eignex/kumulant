@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.concurrent.casMin
 import kotlinx.serialization.SerialName
@@ -15,7 +17,8 @@ import kotlinx.serialization.Serializable
 data class MinResult(
     /** Running minimum value. */
     val min: Double,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Tracks the minimum value seen across a stream.
@@ -49,6 +52,16 @@ class MinStat(override val concurrency: Concurrency = Concurrency.None) : Series
 
     override fun reset() {
         value.store(Double.POSITIVE_INFINITY)
+    }
+
+    override fun exportState(): MinResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<MinResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        value.store(state.requireState<MinResult>(this).min)
     }
 
     override fun read(timestampNanos: Long) = MinResult(value.load())

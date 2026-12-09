@@ -1,0 +1,310 @@
+package com.eignex.kumulant.core
+
+import com.eignex.kumulant.schema.expr.Standardize
+import com.eignex.kumulant.schema.expr.X
+import com.eignex.kumulant.schema.expr.Y
+import com.eignex.kumulant.schema.expr.gt
+import com.eignex.kumulant.schema.expr.minus
+import com.eignex.kumulant.schema.expr.times
+import com.eignex.kumulant.schema.ops.asSeries
+import com.eignex.kumulant.schema.ops.atIndex
+import com.eignex.kumulant.schema.ops.band
+import com.eignex.kumulant.schema.ops.derivative
+import com.eignex.kumulant.schema.ops.filter
+import com.eignex.kumulant.schema.ops.foldPaired
+import com.eignex.kumulant.schema.ops.hysteresis
+import com.eignex.kumulant.schema.ops.lag
+import com.eignex.kumulant.schema.ops.throttle
+import com.eignex.kumulant.schema.ops.transform
+import com.eignex.kumulant.schema.ops.vectorized
+import com.eignex.kumulant.schema.ops.weightBy
+import com.eignex.kumulant.schema.ops.windowed
+import com.eignex.kumulant.schema.ops.withFeedback
+import com.eignex.kumulant.schema.ops.withFixedX
+import com.eignex.kumulant.schema.ops.withWeight
+import com.eignex.kumulant.schema.runtime.materialize
+import com.eignex.kumulant.schema.spec.Accuracy
+import com.eignex.kumulant.schema.spec.ArgMax
+import com.eignex.kumulant.schema.spec.ArgMin
+import com.eignex.kumulant.schema.spec.Auc
+import com.eignex.kumulant.schema.spec.BernoulliSum
+import com.eignex.kumulant.schema.spec.BloomFilter
+import com.eignex.kumulant.schema.spec.BucketHistogram
+import com.eignex.kumulant.schema.spec.ClassCounts
+import com.eignex.kumulant.schema.spec.ConfusionMatrix
+import com.eignex.kumulant.schema.spec.Count
+import com.eignex.kumulant.schema.spec.CountMinSketch
+import com.eignex.kumulant.schema.spec.Crossing
+import com.eignex.kumulant.schema.spec.Cusum
+import com.eignex.kumulant.schema.spec.DDSketch
+import com.eignex.kumulant.schema.spec.DiscreteGroupStatSpec
+import com.eignex.kumulant.schema.spec.DiscreteStatSpec
+import com.eignex.kumulant.schema.spec.FrugalQuantile
+import com.eignex.kumulant.schema.spec.GroupStatSpec
+import com.eignex.kumulant.schema.spec.HyperLogLog
+import com.eignex.kumulant.schema.spec.Mad
+import com.eignex.kumulant.schema.spec.Max
+import com.eignex.kumulant.schema.spec.Mean
+import com.eignex.kumulant.schema.spec.Min
+import com.eignex.kumulant.schema.spec.Moments
+import com.eignex.kumulant.schema.spec.PageHinkley
+import com.eignex.kumulant.schema.spec.PairedGroupStatSpec
+import com.eignex.kumulant.schema.spec.PairedStatSpec
+import com.eignex.kumulant.schema.spec.PairedSum
+import com.eignex.kumulant.schema.spec.PitHistogram
+import com.eignex.kumulant.schema.spec.Range
+import com.eignex.kumulant.schema.spec.Recency
+import com.eignex.kumulant.schema.spec.Reliability
+import com.eignex.kumulant.schema.spec.RunLength
+import com.eignex.kumulant.schema.spec.SeriesStatSpec
+import com.eignex.kumulant.schema.spec.Sum
+import com.eignex.kumulant.schema.spec.TDigest
+import com.eignex.kumulant.schema.spec.Variance
+import com.eignex.kumulant.schema.spec.VectorGroupStatSpec
+import com.eignex.kumulant.schema.spec.VectorStatSpec
+import com.eignex.kumulant.schema.statStateModule
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.cbor.Cbor
+import kotlinx.serialization.json.Json
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+@OptIn(ExperimentalSerializationApi::class)
+class RestorableTest {
+
+    private val seriesSpecs: List<Pair<String, SeriesStatSpec<*>>> = listOf(
+        "Sum" to Sum,
+        "Count" to Count,
+        "Mean" to Mean,
+        "Min" to Min,
+        "Max" to Max,
+        "ArgMin" to ArgMin,
+        "ArgMax" to ArgMax,
+        "Range" to Range,
+        "RunLength" to RunLength,
+        "Recency" to Recency,
+        "Crossing" to Crossing(level = 1.0),
+        "Cusum" to Cusum(),
+        "PageHinkley" to PageHinkley(),
+        "Moments" to Moments,
+        "BernoulliSum" to BernoulliSum,
+        "BucketHistogram" to BucketHistogram(edges = listOf(0.0, 1.0, 2.5)),
+        "PitHistogram" to PitHistogram(numBins = 8),
+        "FrugalQuantile" to FrugalQuantile(q = 0.5),
+        "DDSketch" to DDSketch(),
+        "TDigest" to TDigest(compression = 20.0),
+        "Mad" to Mad(compression = 20.0),
+        "ClassCounts" to ClassCounts(numClasses = 3),
+        "Band" to Moments.band(2.0),
+        "Transform" to Sum.transform(X * 2.0),
+        "Filter" to Mean.filter(X gt 0.5),
+        "WithWeight" to Moments.withWeight(2.0),
+        "WeightBy" to Mean.weightBy(X * X),
+        "WithFixedX" to PairedSum.withFixedX(1.0),
+        "Feedback" to Moments.withFeedback(Moments, Standardize),
+        "AsSeries" to HyperLogLog(precision = 6).asSeries(),
+        "Group" to GroupStatSpec(mapOf("sum" to Sum, "moments" to Moments, "range" to Range)),
+    )
+
+    private val pairedSpecs: List<Pair<String, PairedStatSpec<*>>> = listOf(
+        "PairedSum" to PairedSum,
+        "Auc" to Auc(),
+        "ConfusionMatrix" to ConfusionMatrix(numClasses = 3),
+        "Reliability" to Reliability(numBins = 8),
+        "Accuracy" to Accuracy(numClasses = 3),
+        "FoldPaired" to Moments.foldPaired(X - Y),
+        "Feedback" to PairedSum.withFeedback(Moments, Moments, Standardize),
+        "Group" to PairedGroupStatSpec(mapOf("sum" to PairedSum, "auc" to Auc(numBins = 16))),
+    )
+
+    private val vectorSpecs: List<Pair<String, VectorStatSpec<*>>> = listOf(
+        "Vectorized" to Moments.vectorized(3),
+        "AtIndex" to Mean.atIndex(1),
+        "Feedback" to Sum.vectorized(3).withFeedback(Moments.vectorized(3), Standardize),
+        "Group" to VectorGroupStatSpec(mapOf("sums" to Sum.vectorized(3), "max" to Max.atIndex(2))),
+    )
+
+    private val discreteSpecs: List<Pair<String, DiscreteStatSpec<*>>> = listOf(
+        "HyperLogLog" to HyperLogLog(precision = 8),
+        "BloomFilter" to BloomFilter(bits = 1024, hashes = 3),
+        "CountMinSketch" to CountMinSketch(depth = 3, width = 64),
+        "Group" to DiscreteGroupStatSpec(
+            mapOf("hll" to HyperLogLog(precision = 6), "bloom" to BloomFilter(bits = 256)),
+        ),
+    )
+
+    private val json = Json {
+        serializersModule = statStateModule
+        allowSpecialFloatingPointValues = true
+    }
+    private val cbor = Cbor { serializersModule = statStateModule }
+    private val stateSerializer = PolymorphicSerializer(StatState::class)
+
+    private fun throughJson(state: StatState): StatState =
+        json.decodeFromString(stateSerializer, json.encodeToString(stateSerializer, state))
+
+    private fun throughCbor(state: StatState): StatState =
+        cbor.decodeFromByteArray(stateSerializer, cbor.encodeToByteArray(stateSerializer, state))
+
+    private fun stateBytes(stat: Stat<*>): List<Byte> =
+        cbor.encodeToByteArray(stateSerializer, stat.exportState()).asList()
+
+    private fun nextValue(random: Random): Double = when (random.nextInt(4)) {
+        0 -> random.nextInt(0, 3).toDouble()
+        1 -> 0.0
+        else -> random.nextDouble(-2.0, 5.0)
+    }
+
+    private fun nextWeight(random: Random): Double = if (random.nextInt(5) == 0) random.nextDouble(0.1, 3.0) else 1.0
+
+    // Drives the original and the restored copy with the same continuation, comparing reads and states.
+    // Formats alternate across concurrency modes so every spec crosses both a text and a binary format.
+    private fun <S : Stat<*>> restoreViolations(
+        name: String,
+        build: (Concurrency) -> S,
+        feed: S.(Random, Long) -> Unit,
+    ): List<String> {
+        val violations = mutableListOf<String>()
+        val transfers = listOf("json" to ::throughJson, "cbor" to ::throughCbor)
+        for ((index, concurrency) in Concurrency.entries.withIndex()) {
+            val (format, transfer) = transfers[index % transfers.size]
+            val label = "$name/$concurrency/$format"
+            val original = build(concurrency)
+            val prefix = Random(7)
+            var time = 1_000_000_000L
+            repeat(PREFIX) {
+                time += prefix.nextLong(1L, 1_000_000_000L)
+                original.feed(prefix, time)
+            }
+            val restored = build(concurrency)
+            restored.restoreState(transfer(original.exportState()))
+            val left = Random(11)
+            val right = Random(11)
+            for (step in 1..CONTINUATION) {
+                time += left.nextLong(1L, 1_000_000_000L)
+                right.nextLong(1L, 1_000_000_000L)
+                original.feed(left, time)
+                restored.feed(right, time)
+                if (step % READ_EVERY == 0 && original.read(time) != restored.read(time)) {
+                    violations += "$label read diverged at step $step"
+                    break
+                }
+            }
+            if (stateBytes(original) != stateBytes(restored)) violations += "$label state diverged"
+        }
+        return violations
+    }
+
+    @Test
+    fun `restored series stats continue bit-identically`() {
+        val violations = seriesSpecs.flatMap { (name, spec) ->
+            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+                update(nextValue(random), time, nextWeight(random))
+            }
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `restored paired stats continue bit-identically`() {
+        val violations = pairedSpecs.flatMap { (name, spec) ->
+            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+                val x = if (random.nextBoolean()) random.nextInt(0, 3).toDouble() else random.nextDouble()
+                update(x, random.nextInt(0, 3).toDouble(), time, nextWeight(random))
+            }
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `restored vector stats continue bit-identically`() {
+        val violations = vectorSpecs.flatMap { (name, spec) ->
+            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+                update(DoubleArray(3) { nextValue(random) }, time, nextWeight(random))
+            }
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `restored discrete stats continue bit-identically`() {
+        val violations = discreteSpecs.flatMap { (name, spec) ->
+            restoreViolations(name, { spec.materialize(it) }) { random, time ->
+                update(random.nextLong(0L, 200L), time, nextWeight(random))
+            }
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    private fun fedSeries(spec: SeriesStatSpec<*>, scale: Double): Stat<*> = spec.materialize().apply {
+        for (x in doubleArrayOf(0.5, 3.0, 1.5)) update(x * scale, 0L)
+    }
+
+    private fun fedVector(spec: VectorStatSpec<*>, dimensions: Int): Stat<*> = spec.materialize().apply {
+        for (x in doubleArrayOf(0.5, 3.0, 1.5)) update(DoubleArray(dimensions) { x }, 0L)
+    }
+
+    @Test
+    fun `a mismatched state is rejected without changing the target`() {
+        val mismatches: List<Triple<String, Stat<*>, Stat<*>>> = listOf(
+            Triple("stat type", fedSeries(Min, 2.0), fedSeries(Max, 1.0)),
+            Triple("configuration", fedSeries(Crossing(level = 1.0), 2.0), fedSeries(Crossing(level = 2.0), 1.0)),
+            Triple(
+                "group entry type",
+                fedSeries(GroupStatSpec(mapOf("a" to Sum, "b" to Min)), 2.0),
+                fedSeries(GroupStatSpec(mapOf("a" to Sum, "b" to Mean)), 1.0),
+            ),
+            Triple(
+                "group entries",
+                fedSeries(GroupStatSpec(mapOf("a" to Sum)), 2.0),
+                fedSeries(GroupStatSpec(mapOf("a" to Sum, "b" to Sum)), 1.0),
+            ),
+            Triple(
+                "vector width",
+                fedVector(Sum.vectorized(2), 2),
+                fedVector(Sum.vectorized(3), 3),
+            ),
+        )
+        val violations = mutableListOf<String>()
+        for ((name, source, target) in mismatches) {
+            val before = target.read(0L)
+
+            val rejected = runCatching { target.restoreState(source.exportState()) }.exceptionOrNull()
+
+            if (rejected !is IllegalArgumentException) violations += "$name was not rejected: $rejected"
+            if (target.read(0L) != before) violations += "$name changed the target"
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `stats without exact restore refuse to export`() {
+        val unsupported: List<Pair<String, SeriesStatSpec<*>>> = listOf(
+            "Variance" to Variance,
+            "Hysteresis" to Sum.hysteresis(0.0, 1.0),
+            "Throttle" to Sum.throttle(2),
+            "Derivative" to Sum.derivative(),
+            "Lag" to Sum.lag(1),
+            "Windowed" to Sum.windowed(1_000L, 4),
+            "Group" to GroupStatSpec(mapOf("sum" to Sum, "variance" to Variance)),
+        )
+
+        for ((name, spec) in unsupported) {
+            assertFailsWith<UnsupportedOperationException>(name) { spec.materialize().exportState() }
+        }
+    }
+
+    private companion object {
+        const val PREFIX = 200
+        const val CONTINUATION = 200
+        const val READ_EVERY = 50
+    }
+}

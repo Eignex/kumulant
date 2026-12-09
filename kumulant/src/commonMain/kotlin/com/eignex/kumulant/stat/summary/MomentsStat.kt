@@ -6,8 +6,10 @@ import com.eignex.kumulant.core.HasSampleVariance
 import com.eignex.kumulant.core.HasShapeMoments
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireLiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.guarded
@@ -27,7 +29,8 @@ data class MomentsResult(
 ) : Result,
     HasSampleVariance,
     HasShapeMoments,
-    HasCenterScale {
+    HasCenterScale,
+    StatState {
     override val sst: Double get() = m2
     override val center: Double get() = mean
     override val scale: Double get() = stdDev
@@ -135,6 +138,23 @@ class MomentsStat(override val concurrency: Concurrency = Concurrency.None) : Se
         m2.store(0.0)
         m3.store(0.0)
         m4.store(0.0)
+    }
+
+    override fun exportState(): MomentsResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<MomentsResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<MomentsResult>(this)
+        lock.guarded {
+            totalWeights.store(restored.totalWeights)
+            mean.store(restored.mean)
+            m2.store(restored.m2)
+            m3.store(restored.m3)
+            m4.store(restored.m4)
+        }
     }
 
     override fun read(timestampNanos: Long): MomentsResult = lock.guarded {

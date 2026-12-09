@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.resettableMode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -14,7 +16,8 @@ import kotlinx.serialization.Serializable
 data class SumResult(
     /** Weighted running sum. */
     val sum: Double,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Weighted sum `Sum value*weight` over the stream.
@@ -52,6 +55,16 @@ class SumStat(override val concurrency: Concurrency = Concurrency.None) : Series
 
     override fun reset() {
         value.reset()
+    }
+
+    override fun exportState(): SumResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<SumResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        value.restore(state.requireState<SumResult>(this).sum)
     }
 
     override fun create(concurrency: Concurrency?) = SumStat(concurrency ?: this.concurrency)

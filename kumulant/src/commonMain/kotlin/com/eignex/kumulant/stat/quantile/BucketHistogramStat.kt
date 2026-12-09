@@ -2,7 +2,9 @@ package com.eignex.kumulant.stat.quantile
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.collections.IntArrayList
 import kotlin.math.nextUp
@@ -97,6 +99,39 @@ class BucketHistogramStat(
 
     override fun reset() {
         for (i in 0..edges.size) counts.store(i, 0.0)
+    }
+
+    override fun exportState(): SparseHistogramResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<SparseHistogramResult>(this)
+        val size = restored.weights.size
+        require(restored.lowerBounds.size == size && restored.upperBounds.size == size) {
+            "BucketHistogramStat state bounds and weights differ in length"
+        }
+        var previous = -1
+        for (i in restored.weights.indices) {
+            val bucket = bucketOf(restored.lowerBounds[i], restored.upperBounds[i])
+            require(bucket > previous) {
+                "BucketHistogramStat state bucket [${restored.lowerBounds[i]}, ${restored.upperBounds[i]}] " +
+                    "is not one of this histogram's buckets in ascending order"
+            }
+            previous = bucket
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as SparseHistogramResult
+        reset()
+        for (i in restored.weights.indices) {
+            counts.store(bucketOf(restored.lowerBounds[i], restored.upperBounds[i]), restored.weights[i])
+        }
+    }
+
+    private fun bucketOf(lower: Double, upper: Double): Int {
+        val bucket = if (upper == Double.POSITIVE_INFINITY) edges.size else bucketFor(upper)
+        return if (lowerEdge(bucket) == lower && upperEdge(bucket) == upper) bucket else NO_BIN
     }
 
     override fun read(timestampNanos: Long): SparseHistogramResult {

@@ -5,9 +5,11 @@ import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.asClassLabel
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireAtLeastTwoClasses
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.ResettableDoubleCounter
 import com.eignex.kumulant.stream.resettableMode
 import kotlinx.serialization.SerialName
@@ -30,7 +32,8 @@ data class ConfusionMatrixResult(
     val numClasses: Int,
     /** Row-major `numClasses * numClasses` weights: `counts[pred * numClasses + truth]`. */
     val counts: DoubleArray,
-) : Result {
+) : Result,
+    StatState {
 
     init {
         requireConfusionMatrixClasses(numClasses)
@@ -179,6 +182,18 @@ class ConfusionMatrixStat(
 
     override fun reset() {
         for (c in cells) c.reset()
+    }
+
+    override fun exportState(): ConfusionMatrixResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<ConfusionMatrixResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as ConfusionMatrixResult
+        for (i in cells.indices) cells[i].restore(restored.counts[i])
     }
 
     override fun create(concurrency: Concurrency?) = ConfusionMatrixStat(numClasses, concurrency ?: this.concurrency)

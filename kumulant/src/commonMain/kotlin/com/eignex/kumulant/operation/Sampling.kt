@@ -7,8 +7,10 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.unsupportedRestore
 import kotlin.time.Duration
 
 // Inert weights are dropped before advancing a gate, preserving the phase of later updates.
@@ -59,6 +61,12 @@ internal class GatedSeriesStat<R : Result>(private val delegate: SeriesStat<R>, 
         delegate.reset()
     }
 
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<R> =
         GatedSeriesStat(delegate.windowed(duration, slices, concurrency), policy)
 
@@ -81,6 +89,12 @@ internal class GatedPairedStat<R : Result>(private val delegate: PairedStat<R>, 
         gate.reset()
         delegate.reset()
     }
+
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): PairedStat<R> =
         GatedPairedStat(delegate.windowed(duration, slices, concurrency), policy)
@@ -105,6 +119,12 @@ internal class GatedVectorStat<R : Result>(private val delegate: VectorStat<R>, 
         delegate.reset()
     }
 
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
+
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): VectorStat<R> =
         GatedVectorStat(delegate.windowed(duration, slices, concurrency), policy)
 
@@ -127,6 +147,12 @@ internal class GatedDiscreteStat<R : Result>(private val delegate: DiscreteStat<
         gate.reset()
         delegate.reset()
     }
+
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): DiscreteStat<R> =
         GatedDiscreteStat(delegate.windowed(duration, slices, concurrency), policy)

@@ -3,8 +3,10 @@ package com.eignex.kumulant.stat.cardinality
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.HasObservationCount
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.HasherRef
 import com.eignex.kumulant.math.LongHasher
 import com.eignex.kumulant.math.SplitMix64
@@ -42,7 +44,8 @@ data class HyperLogLogResult(
      * payload encoded before the field existed still decodes.
      */
     val hasher: HasherRef = HasherRef.SplitMix64,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
 
     override val totalWeights: Double get() = totalSeen.toDouble()
     override fun equals(other: Any?): Boolean = other is HyperLogLogResult &&
@@ -153,6 +156,19 @@ class HyperLogLogStat(
     override fun reset() {
         for (i in 0 until m) registers.store(i, 0L)
         totalSeen.store(0L)
+    }
+
+    override fun exportState(): HyperLogLogResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<HyperLogLogResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as HyperLogLogResult
+        for (i in 0 until m) registers.store(i, restored.registers[i].toLong())
+        totalSeen.store(restored.totalSeen)
     }
 
     override fun read(timestampNanos: Long): HyperLogLogResult {

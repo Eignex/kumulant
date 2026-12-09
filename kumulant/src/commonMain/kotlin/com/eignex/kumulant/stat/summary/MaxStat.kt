@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.concurrent.casMax
 import kotlinx.serialization.SerialName
@@ -15,7 +17,8 @@ import kotlinx.serialization.Serializable
 data class MaxResult(
     /** Running maximum value. */
     val max: Double,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Tracks the maximum value seen across a stream.
@@ -49,6 +52,16 @@ class MaxStat(override val concurrency: Concurrency = Concurrency.None) : Series
 
     override fun reset() {
         value.store(Double.NEGATIVE_INFINITY)
+    }
+
+    override fun exportState(): MaxResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<MaxResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        value.store(state.requireState<MaxResult>(this).max)
     }
 
     override fun read(timestampNanos: Long) = MaxResult(value.load())

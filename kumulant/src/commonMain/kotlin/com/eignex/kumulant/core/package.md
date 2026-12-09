@@ -52,6 +52,26 @@ being evaluated. Per-coordinate feedback wrappers in the schema layer
 pass this to the projection AST so it can branch on `VIndex` and still
 address primary-snapshot fields (`Center`, `Scale`, `Low`, `High`).
 
+### Exact restore
+
+[Stat.merge] may approximate, so it is not a way to persist a stat. [Restorable]
+is: `exportState()` returns a [StatState] holding exactly what the next update and
+read depend on, and `restoreState(state)` replaces the state of a fresh instance
+built from the same spec. Every later update and read on the restored instance is
+then bit-identical to the original's.
+
+Stats whose [Result] already holds their complete state, such as sums, means,
+moments, extrema and most sketches, export that result as their state. Containers
+export their children's states, nested like the stats ([StateList] for positional
+children), and stateless wrappers export their inner stat's state. A state that does
+not match the target's structure or configuration is rejected before anything
+changes. Stats without exact restore, such as windows, decaying and SGD-based stats,
+throw [UnsupportedOperationException] from these methods.
+
+States use typed fields, so any kotlinx.serialization format can persist them;
+install [com.eignex.kumulant.schema.statStateModule] to decode one through
+[StatState]. [Restorable] links a compile-checked example.
+
 ## Cross-cutting result traits
 
 Traits in `StatTraits.kt` surface on multiple stat families. A consumer

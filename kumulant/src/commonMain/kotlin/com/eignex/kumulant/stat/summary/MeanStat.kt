@@ -3,8 +3,10 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireLiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.guarded
@@ -18,7 +20,8 @@ data class WeightedMeanResult(
     override val totalWeights: Double,
     /** Weighted running mean. */
     val mean: Double,
-) : HasObservationCount
+) : HasObservationCount,
+    StatState
 
 /**
  * Weighted arithmetic mean via Welford-style online update.
@@ -79,6 +82,20 @@ class MeanStat(override val concurrency: Concurrency = Concurrency.None) : Serie
     override fun reset() = lock.guarded {
         totalWeights.store(0.0)
         mean.store(0.0)
+    }
+
+    override fun exportState(): WeightedMeanResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<WeightedMeanResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<WeightedMeanResult>(this)
+        lock.guarded {
+            totalWeights.store(restored.totalWeights)
+            mean.store(restored.mean)
+        }
     }
 
     override fun create(concurrency: Concurrency?) = MeanStat(concurrency ?: this.concurrency)

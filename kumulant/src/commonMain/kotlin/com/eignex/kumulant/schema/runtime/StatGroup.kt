@@ -7,8 +7,10 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.combinedConcurrency
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.schema.*
 import com.eignex.kumulant.schema.spec.*
 
@@ -47,6 +49,25 @@ sealed class AbstractStatGroup<S : Stat<*>>(
 
     final override fun reset() {
         for ((_, stat) in stats) stat.reset()
+    }
+
+    final override fun exportState(): GroupState =
+        GroupState(stats.associate { (key, stat) -> key.name to stat.exportState() })
+
+    final override fun validateState(state: StatState) {
+        val states = state.requireState<GroupState>(this).states
+        val names = stats.map { (key, _) -> key.name }
+        require(states.keys == names.toSet()) {
+            "${this::class.simpleName} state has entries ${states.keys}, expected $names"
+        }
+        for ((key, stat) in stats) stat.validateState(states.getValue(key.name))
+    }
+
+    // Every entry is validated before any is restored, so a mismatch leaves all of them unchanged.
+    final override fun restoreState(state: StatState) {
+        validateState(state)
+        val states = (state as GroupState).states
+        for ((key, stat) in stats) stat.restoreState(states.getValue(key.name))
     }
 }
 

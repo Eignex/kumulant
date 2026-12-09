@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.change
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
@@ -37,7 +39,8 @@ data class PageHinkleyResult(
     val alarmUp: Boolean,
     /** True when `maxNegative - cumulativeNegative > threshold`. */
     val alarmDown: Boolean,
-) : Result {
+) : Result,
+    StatState {
     /** True when either drift test has fired. */
     val alarm: Boolean get() = alarmUp || alarmDown
 }
@@ -142,6 +145,28 @@ class PageHinkleyStat(
         cumNeg.store(0.0)
         minPos.store(0.0)
         maxNeg.store(0.0)
+    }
+
+    override fun exportState(): PageHinkleyResult = read()
+
+    override fun validateState(state: StatState) {
+        val restored = state.requireState<PageHinkleyResult>(this)
+        require(restored.delta == delta && restored.threshold == threshold) {
+            "PageHinkleyStat state for (${restored.delta}, ${restored.threshold}) does not match ($delta, $threshold)"
+        }
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as PageHinkleyResult
+        lock.guarded {
+            count.store(restored.count)
+            mean.store(restored.mean)
+            cumPos.store(restored.cumulativePositive)
+            cumNeg.store(restored.cumulativeNegative)
+            minPos.store(restored.minPositive)
+            maxNeg.store(restored.maxNegative)
+        }
     }
 
     override fun read(timestampNanos: Long) = lock.guarded {

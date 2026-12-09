@@ -7,9 +7,11 @@ import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.kumulant.core.unsupportedRestore
 
 internal fun <R : Result> RegressionStat<R>.filter(predicate: (Vector, Double) -> Boolean): RegressionStat<R> =
     FilterRegressionStat(this, predicate)
@@ -115,6 +117,12 @@ internal class GatedRegressionStat<R : Result>(
         gate.reset()
         delegate.reset()
     }
+
+    override fun exportState(): StatState = unsupportedRestore()
+
+    override fun validateState(state: StatState): Unit = unsupportedRestore()
+
+    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 
     override fun create(concurrency: Concurrency?): RegressionStat<R> =
         GatedRegressionStat(delegate.create(concurrency), gate.childPolicy())

@@ -24,9 +24,11 @@ internal class ArgExtremum(
         }
     }
 
-    fun reset() = lock.guarded {
-        value.store(identity)
-        at.store(0L)
+    fun reset() = restore(identity, 0L)
+
+    fun restore(extremum: Double, timestampNanos: Long) = lock.guarded {
+        value.store(extremum)
+        at.store(timestampNanos)
     }
 
     fun <R> read(result: (Double, Long) -> R): R = lock.guarded { result(value.load(), at.load()) }

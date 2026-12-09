@@ -3,8 +3,10 @@ package com.eignex.kumulant.stat.score
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requirePositiveBins
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.ResettableDoubleCounter
 import com.eignex.kumulant.stream.resettableMode
@@ -38,7 +40,8 @@ data class AucResult(
     val lowerBound: Double,
     /** Inclusive upper bound on the score range. */
     val upperBound: Double,
-) : Result {
+) : Result,
+    StatState {
 
     /** Number of histogram bins (same length as [positives] / [negatives]). */
     val numBins: Int get() = positives.size
@@ -189,6 +192,21 @@ class AucStat(
         for (i in 0 until numBins) {
             pos[i].reset()
             neg[i].reset()
+        }
+    }
+
+    override fun exportState(): AucResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<AucResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as AucResult
+        for (i in 0 until numBins) {
+            pos[i].restore(restored.positives[i])
+            neg[i].restore(restored.negatives[i])
         }
     }
 

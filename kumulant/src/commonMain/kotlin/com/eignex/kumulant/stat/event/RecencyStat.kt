@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.event
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.concurrent.casMax
 import kotlinx.serialization.SerialName
@@ -19,7 +21,8 @@ data class RecencyResult(
     val timestampNanos: Long,
     /** False until the first [SeriesStat.update] has been recorded. */
     val hasObservation: Boolean,
-) : Result {
+) : Result,
+    StatState {
     /**
      * Nanoseconds elapsed between the last observation and [timestampNanos]; `-1L` when
      * no observation has been recorded.
@@ -65,6 +68,19 @@ class RecencyStat(override val concurrency: Concurrency = Concurrency.None) : Se
     override fun reset() {
         lastObserved.store(Long.MIN_VALUE)
         seen.store(0L)
+    }
+
+    // The read stamp is not state; a fixed one keeps the export independent of the clock.
+    override fun exportState(): RecencyResult = read(0L)
+
+    override fun validateState(state: StatState) {
+        state.requireState<RecencyResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<RecencyResult>(this)
+        lastObserved.store(restored.lastObservedTimestampNanos)
+        seen.store(if (restored.hasObservation) 1L else 0L)
     }
 
     override fun read(timestampNanos: Long) = RecencyResult(

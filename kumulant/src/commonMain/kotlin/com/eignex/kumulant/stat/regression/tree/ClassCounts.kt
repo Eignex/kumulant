@@ -5,9 +5,11 @@ import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.asClassLabel
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireAtLeastTwoClasses
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.arrays.argMaxOf
 import com.eignex.util.concurrent.DoubleCellArray
@@ -28,7 +30,8 @@ data class ClassCountsResult(
     val numClasses: Int,
     /** Per-class accumulated weight; length [numClasses]. */
     val counts: DoubleArray,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
 
     init {
         requireAtLeastTwoClasses(numClasses)
@@ -147,6 +150,18 @@ class ClassCountsStat(
 
     override fun reset() {
         for (k in 0 until numClasses) cells.store(k, 0.0)
+    }
+
+    override fun exportState(): ClassCountsResult = read()
+
+    override fun validateState(state: StatState) {
+        validateMerge(state.requireState<ClassCountsResult>(this))
+    }
+
+    override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as ClassCountsResult
+        for (k in 0 until numClasses) cells.store(k, restored.counts[k])
     }
 
     override fun create(concurrency: Concurrency?) = ClassCountsStat(numClasses, concurrency ?: this.concurrency)

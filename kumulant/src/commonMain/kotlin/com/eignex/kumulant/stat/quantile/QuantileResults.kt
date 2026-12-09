@@ -4,6 +4,7 @@ import com.eignex.koblas.DenseVector
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.preview
 import com.eignex.util.arrays.argsortByIntKey
 import com.eignex.util.collections.MutableIntDoubleMap
@@ -21,7 +22,8 @@ data class QuantileResult(
     val quantile: Double,
     /** False for an estimator that has seen no observation; its [quantile] is only the seed. */
     val hasObservation: Boolean = true,
-) : Result
+) : Result,
+    StatState
 
 /** DDSketch snapshot: logarithmic bins plus precomputed [quantiles] for [probabilities]. */
 @Serializable
@@ -46,7 +48,8 @@ data class SketchResult(
     val positiveBins: Map<Int, Double>,
     /** Negative-side bin counts keyed by signed log-bucket index. */
     val negativeBins: Map<Int, Double>,
-) : HasObservationCount {
+) : HasObservationCount,
+    StatState {
     override fun equals(other: Any?): Boolean = other is SketchResult &&
         probabilities.contentEquals(other.probabilities) &&
         quantiles.contentEquals(other.quantiles) &&
@@ -87,7 +90,8 @@ data class SparseHistogramResult(
     val upperBounds: DoubleArray,
     /** Observed weight per bucket; parallel to [lowerBounds] / [upperBounds]. */
     val weights: DoubleArray,
-) : Result {
+) : Result,
+    StatState {
     override fun equals(other: Any?): Boolean = other is SparseHistogramResult &&
         lowerBounds.contentEquals(other.lowerBounds) &&
         upperBounds.contentEquals(other.upperBounds) &&

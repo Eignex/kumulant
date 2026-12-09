@@ -3,7 +3,9 @@ package com.eignex.kumulant.stat.summary
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -15,7 +17,8 @@ data class ArgMaxResult(
     val max: Double,
     /** Timestamp (nanoseconds) at which [max] was observed. */
     val atTimestampNanos: Long,
-) : Result
+) : Result,
+    StatState
 
 /**
  * Tracks the maximum value seen across a stream together with the timestamp
@@ -49,6 +52,17 @@ class ArgMaxStat(override val concurrency: Concurrency = Concurrency.None) : Ser
     override fun merge(values: ArgMaxResult, timestampNanos: Long) = extremum.offer(values.max, values.atTimestampNanos)
 
     override fun reset() = extremum.reset()
+
+    override fun exportState(): ArgMaxResult = read()
+
+    override fun validateState(state: StatState) {
+        state.requireState<ArgMaxResult>(this)
+    }
+
+    override fun restoreState(state: StatState) {
+        val restored = state.requireState<ArgMaxResult>(this)
+        extremum.restore(restored.max, restored.atTimestampNanos)
+    }
 
     override fun read(timestampNanos: Long) = extremum.read(::ArgMaxResult)
 

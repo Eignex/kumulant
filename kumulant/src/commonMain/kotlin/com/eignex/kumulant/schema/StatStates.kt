@@ -1,0 +1,73 @@
+package com.eignex.kumulant.schema
+
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
+import com.eignex.kumulant.stat.calibration.ReliabilityResult
+import com.eignex.kumulant.stat.cardinality.HyperLogLogResult
+import com.eignex.kumulant.stat.change.CusumResult
+import com.eignex.kumulant.stat.change.PageHinkleyResult
+import com.eignex.kumulant.stat.event.CrossingResult
+import com.eignex.kumulant.stat.event.RecencyResult
+import com.eignex.kumulant.stat.event.RunLengthResult
+import com.eignex.kumulant.stat.quantile.QuantileResult
+import com.eignex.kumulant.stat.quantile.SketchResult
+import com.eignex.kumulant.stat.quantile.SparseHistogramResult
+import com.eignex.kumulant.stat.quantile.TDigestResult
+import com.eignex.kumulant.stat.regression.tree.ClassCountsResult
+import com.eignex.kumulant.stat.score.AucResult
+import com.eignex.kumulant.stat.score.ConfusionMatrixResult
+import com.eignex.kumulant.stat.sketch.BloomFilterResult
+import com.eignex.kumulant.stat.sketch.CountMinSketchResult
+import com.eignex.kumulant.stat.summary.ArgMaxResult
+import com.eignex.kumulant.stat.summary.ArgMinResult
+import com.eignex.kumulant.stat.summary.BernoulliSumResult
+import com.eignex.kumulant.stat.summary.MaxResult
+import com.eignex.kumulant.stat.summary.MinResult
+import com.eignex.kumulant.stat.summary.MomentsResult
+import com.eignex.kumulant.stat.summary.PairedSumResult
+import com.eignex.kumulant.stat.summary.RangeResult
+import com.eignex.kumulant.stat.summary.SumResult
+import com.eignex.kumulant.stat.summary.WeightedMeanResult
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
+
+/**
+ * Polymorphic serializers for every [StatState] the library exports. Install it in any
+ * kotlinx.serialization format to encode and decode states through [StatState], such as
+ * `Json { serializersModule = statStateModule }` or `Cbor { serializersModule = statStateModule }`.
+ * JSON needs `allowSpecialFloatingPointValues`, since empty extrema and sketches hold
+ * infinities and `NaN`.
+ */
+val statStateModule: SerializersModule = SerializersModule {
+    polymorphic(StatState::class) {
+        subclass(StateList::class)
+        subclass(GroupState::class)
+        subclass(SumResult::class)
+        subclass(WeightedMeanResult::class)
+        subclass(MinResult::class)
+        subclass(MaxResult::class)
+        subclass(RangeResult::class)
+        subclass(ArgMinResult::class)
+        subclass(ArgMaxResult::class)
+        subclass(MomentsResult::class)
+        subclass(BernoulliSumResult::class)
+        subclass(PairedSumResult::class)
+        subclass(CrossingResult::class)
+        subclass(RecencyResult::class)
+        subclass(RunLengthResult::class)
+        subclass(CusumResult::class)
+        subclass(PageHinkleyResult::class)
+        subclass(QuantileResult::class)
+        subclass(SketchResult::class)
+        subclass(SparseHistogramResult::class)
+        subclass(TDigestResult::class)
+        subclass(ClassCountsResult::class)
+        subclass(HyperLogLogResult::class)
+        subclass(BloomFilterResult::class)
+        subclass(CountMinSketchResult::class)
+        subclass(AucResult::class)
+        subclass(ConfusionMatrixResult::class)
+        subclass(ReliabilityResult::class)
+    }
+}
