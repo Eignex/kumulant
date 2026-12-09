@@ -61,14 +61,16 @@ from the same spec. Later updates and reads on the restored instance then behave
 like the original's up to floating-point rounding. Random number streams are not
 part of the state, so a restored instance draws from a fresh stream.
 
-Stats whose [Result] carries enough to continue export that result as their
-state, even when restoring rebuilds internals from it with rounding, such as a
-variance accumulator rebuilt from its variance and weight. Other stats export a
-small state class of their own. Containers export their children's states, nested
-like the stats ([StateList] for positional children), and stateless wrappers
-export their inner stat's state. A state that does not match the target's
-structure or configuration is rejected before anything changes. Stats without
-restore throw [UnsupportedOperationException] from these methods.
+Every stat implements it. Stats whose [Result] carries enough to continue export
+that result as their state, even when restoring rebuilds internals from it with
+rounding, such as a variance accumulator rebuilt from its variance and weight.
+The others export a small state class of their own: window slices, decay
+landmarks, tree split evidence, optimizer moments, ADWIN buckets, counter-rate
+samples and the position of a throttle, lag or resampler. Containers export
+their children's states, nested like the stats ([StateList] for positional
+children), and stateless wrappers export their inner stat's state. Timestamps in
+a state are on the clock the stat was fed. A state that does not match the
+target's structure or configuration is rejected before anything changes.
 
 States use typed fields, so any kotlinx.serialization format can persist them;
 install [com.eignex.kumulant.schema.statStateModule] to decode one through
