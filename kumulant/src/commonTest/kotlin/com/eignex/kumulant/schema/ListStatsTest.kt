@@ -5,6 +5,8 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.schema.expr.*
 import com.eignex.kumulant.schema.ops.*
 import com.eignex.kumulant.schema.optimizer.*
@@ -97,6 +99,9 @@ class ListStatsTest {
             override fun update(value: Double, timestampNanos: Long, weight: Double) = Unit
             override fun merge(values: SumResult, timestampNanos: Long) = Unit
             override fun reset() = Unit
+            override fun exportState(): StatState = StateList(emptyList())
+            override fun validateState(state: StatState) = Unit
+            override fun restoreState(state: StatState) = Unit
             override fun read(timestampNanos: Long) = SumResult(0.0)
             override fun create(concurrency: Concurrency?): SeriesStat<SumResult> {
                 childCreateConcurrency = concurrency

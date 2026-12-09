@@ -35,8 +35,7 @@ import com.eignex.kumulant.stream.currentTimeNanos
  * sufficient state is available; implementations document approximations and any
  * state omitted from snapshots. Thread safety follows [concurrency].
  *
- * Stats that support state transfer implement the [Restorable] members; the others throw
- * [UnsupportedOperationException] from them.
+ * Every stat exports and restores its state through the [Restorable] members.
  *
  * @param R Snapshot type returned by [read].
  * @sample com.eignex.kumulant.samples.basicMeanLifecycle
@@ -89,15 +88,6 @@ interface Stat<R : Result> : Restorable {
      * Modality subtypes narrow the return type to preserve the input shape.
      */
     fun create(concurrency: Concurrency? = null): Stat<R>
-
-    /** Throws [UnsupportedOperationException] unless the implementation supports restore. */
-    override fun exportState(): StatState = unsupportedRestore()
-
-    /** Throws [UnsupportedOperationException] unless the implementation supports restore. */
-    override fun validateState(state: StatState): Unit = unsupportedRestore()
-
-    /** Throws [UnsupportedOperationException] unless the implementation supports restore. */
-    override fun restoreState(state: StatState): Unit = unsupportedRestore()
 }
 
 /**

@@ -2,6 +2,7 @@ package com.eignex.kumulant.stat.regression.tree
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.feat
 import com.eignex.kumulant.stat.summary.VarianceStat
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
@@ -26,6 +27,12 @@ class DecisionTreeRegressionStatTest {
         }
 
         override fun reset() = delegate.reset()
+
+        override fun exportState(): StatState = delegate.exportState()
+
+        override fun validateState(state: StatState) = delegate.validateState(state)
+
+        override fun restoreState(state: StatState) = delegate.restoreState(state)
 
         override fun read(timestampNanos: Long) = delegate.read(timestampNanos)
 

@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
  * persist them. Decode one polymorphically with
  * [statStateModule][com.eignex.kumulant.schema.statStateModule], which registers every state the
  * library exports. A [Result] that carries enough to continue implements this interface and is
- * its stat's state, even when restoring rebuilds internals from it with rounding.
+ * its stat's state, even when restoring rebuilds internals from it with rounding. Timestamps in
+ * a state are on the clock the stat was fed.
  */
 interface StatState
 
@@ -61,9 +62,6 @@ data class StateList(
     /** Child states, in the order of the container's children. */
     val states: List<StatState>,
 ) : StatState
-
-internal fun Any.unsupportedRestore(): Nothing =
-    throw UnsupportedOperationException("${this::class.simpleName} does not support state restore")
 
 internal inline fun <reified S : StatState> StatState.requireState(owner: Any): S {
     require(this is S) {

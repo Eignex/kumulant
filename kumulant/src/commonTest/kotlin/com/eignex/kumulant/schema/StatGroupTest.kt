@@ -8,6 +8,8 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.feat
 import com.eignex.kumulant.operation.VectorizedStat
@@ -53,6 +55,9 @@ class StatGroupTest {
         override fun merge(values: SumResult, timestampNanos: Long) = Unit
 
         override fun reset() = Unit
+        override fun exportState(): StatState = StateList(emptyList())
+        override fun validateState(state: StatState) = Unit
+        override fun restoreState(state: StatState) = Unit
 
         override fun read(timestampNanos: Long) = SumResult(0.0)
 
@@ -220,6 +225,9 @@ class StatGroupTest {
             override fun update(value: Double, timestampNanos: Long, weight: Double) = Unit
             override fun merge(values: SumResult, timestampNanos: Long) = Unit
             override fun reset() = Unit
+            override fun exportState(): StatState = StateList(emptyList())
+            override fun validateState(state: StatState) = Unit
+            override fun restoreState(state: StatState) = Unit
             override fun read(timestampNanos: Long) = SumResult(0.0)
             override fun create(concurrency: Concurrency?): SeriesStat<SumResult> {
                 childCreateConcurrency = concurrency
@@ -412,6 +420,9 @@ class PairedStatGroupTest {
             override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) = Unit
             override fun merge(values: UnivariateRegressionResult, timestampNanos: Long) = Unit
             override fun reset() = Unit
+            override fun exportState(): StatState = StateList(emptyList())
+            override fun validateState(state: StatState) = Unit
+            override fun restoreState(state: StatState) = Unit
             override fun read(timestampNanos: Long) = UnivariateRegressionResult(
                 Penalty.None,
                 0.0,
@@ -528,6 +539,9 @@ class VectorStatGroupTest {
             override fun update(vector: Vector, timestampNanos: Long, weight: Double) = Unit
             override fun merge(values: ResultList<SumResult>, timestampNanos: Long) = Unit
             override fun reset() = Unit
+            override fun exportState(): StatState = StateList(emptyList())
+            override fun validateState(state: StatState) = Unit
+            override fun restoreState(state: StatState) = Unit
             override fun read(timestampNanos: Long) = ResultList<SumResult>(emptyList())
             override fun create(concurrency: Concurrency?): VectorStat<ResultList<SumResult>> {
                 childCreateConcurrency = concurrency
@@ -626,6 +640,9 @@ class DiscreteStatGroupTest {
             override fun update(value: Long, timestampNanos: Long, weight: Double) = Unit
             override fun merge(values: HyperLogLogResult, timestampNanos: Long) = Unit
             override fun reset() = Unit
+            override fun exportState(): StatState = StateList(emptyList())
+            override fun validateState(state: StatState) = Unit
+            override fun restoreState(state: StatState) = Unit
             override fun read(timestampNanos: Long) = HyperLogLogResult(0.0, 10, IntArray(0), 0L)
             override fun create(concurrency: Concurrency?): DiscreteStat<HyperLogLogResult> {
                 childCreateConcurrency = concurrency

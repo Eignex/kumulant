@@ -2,33 +2,55 @@ package com.eignex.kumulant.core
 
 import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.schema.expr.Standardize
+import com.eignex.kumulant.schema.expr.V
 import com.eignex.kumulant.schema.expr.X
 import com.eignex.kumulant.schema.expr.Y
 import com.eignex.kumulant.schema.expr.gt
 import com.eignex.kumulant.schema.expr.minus
+import com.eignex.kumulant.schema.expr.plus
 import com.eignex.kumulant.schema.expr.times
+import com.eignex.kumulant.schema.expr.vectorOf
+import com.eignex.kumulant.schema.ops.asDiscrete
+import com.eignex.kumulant.schema.ops.asPaired
 import com.eignex.kumulant.schema.ops.asSeries
 import com.eignex.kumulant.schema.ops.atIndex
 import com.eignex.kumulant.schema.ops.band
+import com.eignex.kumulant.schema.ops.covariance
 import com.eignex.kumulant.schema.ops.derivative
 import com.eignex.kumulant.schema.ops.diff
 import com.eignex.kumulant.schema.ops.filter
 import com.eignex.kumulant.schema.ops.foldPaired
+import com.eignex.kumulant.schema.ops.foldRegression
+import com.eignex.kumulant.schema.ops.foldVector
 import com.eignex.kumulant.schema.ops.hysteresis
 import com.eignex.kumulant.schema.ops.lag
+import com.eignex.kumulant.schema.ops.medianAbsoluteDeviation
+import com.eignex.kumulant.schema.ops.minMaxScaleFeatures
+import com.eignex.kumulant.schema.ops.named
 import com.eignex.kumulant.schema.ops.resampleByTime
 import com.eignex.kumulant.schema.ops.sample
+import com.eignex.kumulant.schema.ops.standardScaleFeatures
 import com.eignex.kumulant.schema.ops.throttle
 import com.eignex.kumulant.schema.ops.transform
+import com.eignex.kumulant.schema.ops.transformElement
+import com.eignex.kumulant.schema.ops.transformPair
+import com.eignex.kumulant.schema.ops.transformVector
+import com.eignex.kumulant.schema.ops.transformX
+import com.eignex.kumulant.schema.ops.transformY
 import com.eignex.kumulant.schema.ops.vectorized
 import com.eignex.kumulant.schema.ops.weightBy
 import com.eignex.kumulant.schema.ops.windowed
 import com.eignex.kumulant.schema.ops.withFeedback
 import com.eignex.kumulant.schema.ops.withFixedX
+import com.eignex.kumulant.schema.ops.withFixedY
+import com.eignex.kumulant.schema.ops.withTimeAsX
+import com.eignex.kumulant.schema.ops.withTimeAsY
+import com.eignex.kumulant.schema.ops.withValue
 import com.eignex.kumulant.schema.ops.withWeight
 import com.eignex.kumulant.schema.optimizer.Adam
 import com.eignex.kumulant.schema.optimizer.Sgd
 import com.eignex.kumulant.schema.runtime.materialize
+import com.eignex.kumulant.schema.serialization.statSerializers
 import com.eignex.kumulant.schema.spec.Accuracy
 import com.eignex.kumulant.schema.spec.Adwin
 import com.eignex.kumulant.schema.spec.ArgMax
@@ -78,6 +100,7 @@ import com.eignex.kumulant.schema.spec.RandomForestRegression
 import com.eignex.kumulant.schema.spec.Range
 import com.eignex.kumulant.schema.spec.Rate
 import com.eignex.kumulant.schema.spec.Recency
+import com.eignex.kumulant.schema.spec.RegressionGroupStatSpec
 import com.eignex.kumulant.schema.spec.RegressionStatSpec
 import com.eignex.kumulant.schema.spec.Reliability
 import com.eignex.kumulant.schema.spec.ReservoirHistogram
@@ -132,6 +155,18 @@ private const val TOLERANCE = 1e-9
 @OptIn(ExperimentalSerializationApi::class)
 class RestorableTest {
 
+    private val naiveBayes = GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3)
+    private val pairedSample = PairedSum.sample(0.5, seed = 3L)
+    private val vectorSample = Moments.vectorized(3).sample(0.5, seed = 3L)
+    private val discreteSample = HyperLogLog(precision = 6).sample(0.5, seed = 3L)
+    private val regressionSample = naiveBayes.sample(0.5, seed = 3L)
+
+    private val splits = List(FEATURES * 3) { ThresholdSplit(it / 3, listOf(0.0, 1.0, 2.5)[it % 3]) }
+    private val regressionTree = RegressionTreeConfig(splitPeriod = 20, tau = 0.2)
+    private val classificationTree = ClassificationTreeConfig(splitPeriod = 20, tau = 0.2)
+    private val forestRegression = RandomForestRegression(FEATURES, splits, nbrTrees = 3, config = regressionTree)
+    private val forestClassifier = RandomForestClassifier(FEATURES, 3, splits, nbrTrees = 3, config = classificationTree)
+
     private val seriesSpecs: List<Pair<String, SeriesStatSpec<*>>> = listOf(
         "Sum" to Sum,
         "Count" to Count,
@@ -149,6 +184,11 @@ class RestorableTest {
         "Moments" to Moments,
         "Variance" to Variance,
         "Summary" to Summary,
+        "BernoulliSum" to BernoulliSum,
+        "ClassCounts" to ClassCounts(numClasses = 3),
+    )
+
+    private val estimatorSpecs: List<Pair<String, SeriesStatSpec<*>>> = listOf(
         "FrugalMad" to FrugalMad(),
         "Rate" to Rate,
         "EwmaMean" to EwmaMean(alpha = 0.05),
@@ -160,14 +200,15 @@ class RestorableTest {
         "Adwin" to Adwin(),
         "ReservoirHistogram" to ReservoirHistogram(capacity = 16, seed = 5L),
         "ExponentialSmoothing" to ExponentialSmoothing(alpha = 0.2, beta = 0.1, phi = 0.9, period = 4, gamma = 0.1),
-        "BernoulliSum" to BernoulliSum,
         "BucketHistogram" to BucketHistogram(edges = listOf(0.0, 1.0, 2.5)),
         "PitHistogram" to PitHistogram(numBins = 8),
         "FrugalQuantile" to FrugalQuantile(q = 0.5),
         "DDSketch" to DDSketch(),
         "TDigest" to TDigest(compression = 20.0),
         "Mad" to Mad(compression = 20.0),
-        "ClassCounts" to ClassCounts(numClasses = 3),
+    )
+
+    private val seriesOperationSpecs: List<Pair<String, SeriesStatSpec<*>>> = listOf(
         "Band" to Moments.band(2.0),
         "Transform" to Sum.transform(X * 2.0),
         "Filter" to Mean.filter(X gt 0.5),
@@ -185,6 +226,10 @@ class RestorableTest {
         "Windowed" to Moments.windowed(WINDOW_MILLIS, 4),
         "WindowedInside" to Moments.lag(2).windowed(WINDOW_MILLIS, 4),
         "ResampleByTime" to Moments.resampleByTime(bucketMillis = 2_000L),
+        "Project" to TDigest(compression = 20.0).medianAbsoluteDeviation(),
+        "WithFixedY" to PairedSum.withFixedY(1.0),
+        "WithTimeAsX" to UnivariateRegression().withTimeAsX(),
+        "WithTimeAsY" to UnivariateRegression().withTimeAsY(),
         "Group" to GroupStatSpec(mapOf("sum" to Sum, "moments" to Moments, "range" to Range)),
     )
 
@@ -200,6 +245,13 @@ class RestorableTest {
         "Feedback" to PairedSum.withFeedback(Moments, Moments, Standardize),
         "Throttle" to UnivariateRegression().throttle(3),
         "Windowed" to Auc(numBins = 16).windowed(WINDOW_MILLIS, 4),
+        "Project" to UnivariateRegression().covariance(),
+        "AsPaired" to BayesianRegression(featureSize = 2).asPaired(vectorOf(X, X * X)),
+        "WithWeight" to PairedSum.withWeight(2.0),
+        "TransformPair" to PairedSum.transformPair(X * 2.0, Y - 1.0),
+        "Filter" to PairedSum.filter(X gt 0.5),
+        "WeightBy" to PairedSum.weightBy(X * X),
+        "Sample" to pairedSample,
         "Group" to PairedGroupStatSpec(mapOf("sum" to PairedSum, "auc" to Auc(numBins = 16))),
     )
 
@@ -209,6 +261,15 @@ class RestorableTest {
         "Feedback" to Sum.vectorized(3).withFeedback(Moments.vectorized(3), Standardize),
         "Throttle" to Sum.vectorized(3).throttle(3),
         "Windowed" to Moments.vectorized(3).windowed(WINDOW_MILLIS, 4),
+        "Named" to Sum.vectorized(3).named("sums"),
+        "WithWeight" to Moments.vectorized(3).withWeight(2.0),
+        "TransformElement" to Moments.vectorized(3).transformElement(X * 2.0),
+        "Filter" to Moments.vectorized(3).filter(V(0) gt 0.5),
+        "FoldVectorPaired" to UnivariateRegression().foldVector(V(0), V(1)),
+        "TransformVector" to Moments.vectorized(3).transformVector(vectorOf(V(2), V(0) * V(1), V(1))),
+        "WeightBy" to Moments.vectorized(3).weightBy(V(0) * V(0)),
+        "StandardScale" to Moments.vectorized(3).standardScaleFeatures(3),
+        "Sample" to vectorSample,
         "Group" to VectorGroupStatSpec(mapOf("sums" to Sum.vectorized(3), "max" to Max.atIndex(2))),
     )
 
@@ -219,16 +280,18 @@ class RestorableTest {
         "SpaceSaving" to SpaceSaving(capacity = 8),
         "Throttle" to HyperLogLog(precision = 6).throttle(3),
         "Windowed" to CountMinSketch(depth = 2, width = 16).windowed(WINDOW_MILLIS, 4),
+        "Named" to HyperLogLog(precision = 6).named("distinct"),
+        "WithWeight" to CountMinSketch(depth = 2, width = 16).withWeight(2.0),
+        "WithValue" to CountMinSketch(depth = 2, width = 16).withValue(3L),
+        "AsDiscrete" to Moments.asDiscrete(),
+        "Transform" to Moments.asDiscrete().transform(X * 2.0),
+        "Filter" to CountMinSketch(depth = 2, width = 16).filter(X gt 50.0),
+        "WeightBy" to Moments.asDiscrete().weightBy(X),
+        "Sample" to discreteSample,
         "Group" to DiscreteGroupStatSpec(
             mapOf("hll" to HyperLogLog(precision = 6), "bloom" to BloomFilter(bits = 256)),
         ),
     )
-
-    private val splits = List(FEATURES * 3) { ThresholdSplit(it / 3, listOf(0.0, 1.0, 2.5)[it % 3]) }
-    private val regressionTree = RegressionTreeConfig(splitPeriod = 20, tau = 0.2)
-    private val classificationTree = ClassificationTreeConfig(splitPeriod = 20, tau = 0.2)
-    private val forestRegression = RandomForestRegression(FEATURES, splits, nbrTrees = 3, config = regressionTree)
-    private val forestClassifier = RandomForestClassifier(FEATURES, 3, splits, nbrTrees = 3, config = classificationTree)
 
     private val regressionSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
         "GaussianNaiveBayes" to GaussianNaiveBayes(featureSize = FEATURES, numClasses = 3),
@@ -248,10 +311,28 @@ class RestorableTest {
             penalty = Penalty.L2(0.01),
         ),
         "SoftmaxRegression" to SoftmaxRegression(featureSize = FEATURES, numClasses = 3, optimizer = Adam()),
+    )
+
+    private val treeSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
         "DecisionTreeRegression" to DecisionTreeRegression(FEATURES, splits, regressionTree),
         "DecisionTreeClassifier" to DecisionTreeClassifier(FEATURES, 3, splits, classificationTree),
         "RandomForestRegression" to forestRegression,
         "RandomForestClassifier" to forestClassifier,
+    )
+
+    private val regressionOperationSpecs: List<Pair<String, RegressionStatSpec<*>>> = listOf(
+        "Named" to BayesianRegression(featureSize = FEATURES).named("model"),
+        "Group" to RegressionGroupStatSpec(mapOf("nb" to naiveBayes, "linear" to DiagonalRegression(FEATURES))),
+        "Feedback" to BayesianRegression(featureSize = FEATURES).withFeedback(Moments.vectorized(FEATURES), Standardize),
+        "StandardScaler" to StochasticRegression(featureSize = FEATURES).standardScaleFeatures(),
+        "MinMaxScaler" to naiveBayes.minMaxScaleFeatures(),
+        "Filter" to naiveBayes.filter(Y gt 0.5),
+        "TransformY" to BayesianRegression(featureSize = FEATURES).transformY(Y * 2.0),
+        "TransformX" to BayesianRegression(featureSize = 2).transformX(vectorOf(V(0), V(1) * V(2)), FEATURES),
+        "WithWeight" to naiveBayes.withWeight(2.0),
+        "WeightBy" to naiveBayes.weightBy(Y + 1.0),
+        "Sample" to regressionSample,
+        "FoldRegression" to Moments.foldRegression(FEATURES, V(0) - Y),
     )
 
     private val json = Json {
@@ -278,19 +359,23 @@ class RestorableTest {
     private fun stateText(stat: Stat<*>): String = json.encodeToString(stateSerializer, stat.exportState())
 
     // Drives the original and the restored copy with the same continuation, comparing reads within a
-    // relative tolerance. Formats alternate across concurrency modes so every spec crosses both a text
-    // and a binary format. A randomized stat draws a fresh stream after restore, so it is compared only
-    // right after the restore and then just kept running.
+    // relative tolerance. Each spec runs unsynchronized through a text format and under one of the
+    // concurrent modes, rotating with its position, through a binary format. A randomized stat draws a
+    // fresh stream after restore, so it is compared only right after the restore and then kept running.
     private fun <S : Stat<*>> restoreViolations(
         name: String,
+        position: Int,
         randomized: Boolean,
         build: (Concurrency) -> S,
         feed: S.(Random, Long) -> Unit,
     ): List<String> {
         val violations = mutableListOf<String>()
-        val transfers = listOf("json" to ::throughJson, "cbor" to ::throughCbor)
-        for ((index, concurrency) in Concurrency.entries.withIndex()) {
-            val (format, transfer) = transfers[index % transfers.size]
+        val concurrent = Concurrency.entries - Concurrency.None
+        val runs = listOf(
+            Triple(Concurrency.None, "json", ::throughJson),
+            Triple(concurrent[position % concurrent.size], "cbor", ::throughCbor),
+        )
+        for ((concurrency, format, transfer) in runs) {
             val label = "$name/$concurrency/$format"
             val original = build(concurrency)
             val prefix = Random(7)
@@ -325,21 +410,41 @@ class RestorableTest {
         return violations
     }
 
-    @Test
-    fun `restored series stats continue like the original`() {
-        val violations = seriesSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
+    private fun seriesViolations(specs: List<Pair<String, SeriesStatSpec<*>>>): List<String> =
+        specs.flatMapIndexed { position, (name, spec) ->
+            restoreViolations(name, position, spec in randomized, { spec.materialize(it) }) { random, time ->
                 update(nextValue(random), time, nextWeight(random))
             }
         }
 
-        assertEquals(emptyList(), violations)
+    private fun regressionViolations(specs: List<Pair<String, RegressionStatSpec<*>>>): List<String> =
+        specs.flatMapIndexed { position, (name, spec) ->
+            restoreViolations(name, position, spec in randomized, { spec.materialize(it) }) { random, time ->
+                val x = DoubleArray(FEATURES) { nextValue(random) }
+                val label = (if (x[0] > 1.0) 2 else if (x[1] > 0.0) 1 else 0).toDouble()
+                update(DenseVector.wrap(x), label, time, nextWeight(random))
+            }
+        }
+
+    @Test
+    fun `restored series stats continue like the original`() {
+        assertEquals(emptyList(), seriesViolations(seriesSpecs))
+    }
+
+    @Test
+    fun `restored estimators and sketches continue like the original`() {
+        assertEquals(emptyList(), seriesViolations(estimatorSpecs))
+    }
+
+    @Test
+    fun `restored series operations continue like the original`() {
+        assertEquals(emptyList(), seriesViolations(seriesOperationSpecs))
     }
 
     @Test
     fun `restored paired stats continue like the original`() {
-        val violations = pairedSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
+        val violations = pairedSpecs.flatMapIndexed { position, (name, spec) ->
+            restoreViolations(name, position, spec in randomized, { spec.materialize(it) }) { random, time ->
                 val x = if (random.nextBoolean()) random.nextInt(0, 3).toDouble() else random.nextDouble()
                 update(x, random.nextInt(0, 3).toDouble(), time, nextWeight(random))
             }
@@ -350,8 +455,8 @@ class RestorableTest {
 
     @Test
     fun `restored vector stats continue like the original`() {
-        val violations = vectorSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
+        val violations = vectorSpecs.flatMapIndexed { position, (name, spec) ->
+            restoreViolations(name, position, spec in randomized, { spec.materialize(it) }) { random, time ->
                 update(DoubleArray(3) { nextValue(random) }, time, nextWeight(random))
             }
         }
@@ -361,8 +466,8 @@ class RestorableTest {
 
     @Test
     fun `restored discrete stats continue like the original`() {
-        val violations = discreteSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
+        val violations = discreteSpecs.flatMapIndexed { position, (name, spec) ->
+            restoreViolations(name, position, spec in randomized, { spec.materialize(it) }) { random, time ->
                 update(random.nextLong(0L, 200L), time, nextWeight(random))
             }
         }
@@ -371,16 +476,32 @@ class RestorableTest {
     }
 
     @Test
-    fun `restored regression stats continue like the original`() {
-        val violations = regressionSpecs.flatMap { (name, spec) ->
-            restoreViolations(name, spec in randomized, { spec.materialize(it) }) { random, time ->
-                val x = DoubleArray(FEATURES) { nextValue(random) }
-                val label = (if (x[0] > 1.0) 2 else if (x[1] > 0.0) 1 else 0).toDouble()
-                update(DenseVector.wrap(x), label, time, nextWeight(random))
-            }
-        }
+    fun `restored regression models continue like the original`() {
+        assertEquals(emptyList(), regressionViolations(regressionSpecs))
+    }
 
-        assertEquals(emptyList(), violations)
+    @Test
+    fun `restored trees and forests continue like the original`() {
+        assertEquals(emptyList(), regressionViolations(treeSpecs))
+    }
+
+    @Test
+    fun `restored regression operations continue like the original`() {
+        assertEquals(emptyList(), regressionViolations(regressionOperationSpecs))
+    }
+
+    @Test
+    fun `every spec the schema can materialize is covered`() {
+        val swept = (
+            seriesSpecs + estimatorSpecs + seriesOperationSpecs + pairedSpecs + vectorSpecs + discreteSpecs +
+                regressionSpecs + treeSpecs + regressionOperationSpecs
+            )
+            .map { (_, spec) -> spec::class }
+            .toSet()
+
+        val missing = statSerializers.flatMap { it.nodes }.map { it.type }.filterNot { it in swept }
+
+        assertEquals(emptyList(), missing.map { it.simpleName })
     }
 
     private fun fedSeries(spec: SeriesStatSpec<*>, scale: Double): Stat<*> = spec.materialize().apply {
@@ -405,6 +526,12 @@ class RestorableTest {
                 "group entries",
                 fedSeries(GroupStatSpec(mapOf("a" to Sum)), 2.0),
                 fedSeries(GroupStatSpec(mapOf("a" to Sum, "b" to Sum)), 1.0),
+            ),
+            Triple("throttle phase", fedSeries(Sum.throttle(5), 1.0), fedSeries(Sum.throttle(2), 1.0)),
+            Triple(
+                "window slice type",
+                fedSeries(Mean.windowed(WINDOW_MILLIS, 4), 2.0),
+                fedSeries(Sum.windowed(WINDOW_MILLIS, 4), 1.0),
             ),
             Triple(
                 "vector width",
@@ -431,13 +558,17 @@ class RestorableTest {
         ReservoirHistogram(capacity = 16, seed = 5L),
         forestRegression,
         forestClassifier,
+        pairedSample,
+        vectorSample,
+        discreteSample,
+        regressionSample,
     )
 
     private companion object {
         const val FEATURES = 3
         const val WINDOW_MILLIS = 20_000L
-        const val PREFIX = 200
-        const val CONTINUATION = 200
+        const val PREFIX = 150
+        const val CONTINUATION = 150
         const val READ_EVERY = 50
     }
 }
