@@ -9,7 +9,6 @@ import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
 import com.eignex.kumulant.core.Concurrency
-import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.StatState
@@ -70,8 +69,7 @@ class MultiArmedBandit<R : Result>(
     val concurrency: Concurrency = Concurrency.None,
 ) : UnivariateBandit,
     PerArmBandit<R>,
-    Scorable,
-    Restorable {
+    Scorable {
 
     init {
         requireNbrArms(nbrArms)

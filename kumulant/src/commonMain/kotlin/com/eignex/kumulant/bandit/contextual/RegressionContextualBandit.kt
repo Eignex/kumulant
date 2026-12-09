@@ -8,7 +8,6 @@ import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
 import com.eignex.kumulant.core.RegressionStat
-import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.requireState
@@ -102,8 +101,7 @@ class RegressionContextualBandit<R : Result>(
     override val random: Random = Random.Default,
 ) : ContextualBandit,
     PerArmBandit<R>,
-    ContextualScorable,
-    Restorable {
+    ContextualScorable {
 
     init {
         requireNbrArms(nbrArms)

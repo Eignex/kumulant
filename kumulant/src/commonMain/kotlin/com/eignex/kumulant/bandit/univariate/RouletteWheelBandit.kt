@@ -6,7 +6,6 @@ import com.eignex.kumulant.bandit.UnivariateBandit
 import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
-import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
@@ -93,8 +92,7 @@ class RouletteWheelBandit(
     override val random: Random = Random.Default,
 ) : UnivariateBandit,
     PerArmBandit<RouletteWheelArmResult>,
-    Scorable,
-    Restorable {
+    Scorable {
 
     init {
         requireNbrArms(nbrArms)

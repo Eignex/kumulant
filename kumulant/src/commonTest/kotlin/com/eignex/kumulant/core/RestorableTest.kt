@@ -1,6 +1,43 @@
 package com.eignex.kumulant.core
 
 import com.eignex.koblas.DenseVector
+import com.eignex.kumulant.bandit.Bandit
+import com.eignex.kumulant.bandit.ContextualBandit
+import com.eignex.kumulant.bandit.Snapshotable
+import com.eignex.kumulant.bandit.TrackedContextualBandit
+import com.eignex.kumulant.bandit.TrackedUnivariateBandit
+import com.eignex.kumulant.bandit.UnivariateBandit
+import com.eignex.kumulant.bandit.contextual.ContextualBanditSpec
+import com.eignex.kumulant.bandit.contextual.RegressionContextualSpec
+import com.eignex.kumulant.bandit.contextual.TrackedContextualSpec
+import com.eignex.kumulant.bandit.materialize
+import com.eignex.kumulant.bandit.univariate.BernoulliArm
+import com.eignex.kumulant.bandit.univariate.BetaPosterior
+import com.eignex.kumulant.bandit.univariate.BoltzmannSpec
+import com.eignex.kumulant.bandit.univariate.CompositeArm
+import com.eignex.kumulant.bandit.univariate.CompositePosterior
+import com.eignex.kumulant.bandit.univariate.CompositeSubArm
+import com.eignex.kumulant.bandit.univariate.EpsilonGreedySpec
+import com.eignex.kumulant.bandit.univariate.Exp3Spec
+import com.eignex.kumulant.bandit.univariate.ExponentialGammaPosterior
+import com.eignex.kumulant.bandit.univariate.KlUcbSpec
+import com.eignex.kumulant.bandit.univariate.LogNormalArm
+import com.eignex.kumulant.bandit.univariate.LogNormalGammaPosterior
+import com.eignex.kumulant.bandit.univariate.MeanArm
+import com.eignex.kumulant.bandit.univariate.MossSpec
+import com.eignex.kumulant.bandit.univariate.MultiArmedSpec
+import com.eignex.kumulant.bandit.univariate.NormalArm
+import com.eignex.kumulant.bandit.univariate.NormalGammaPosterior
+import com.eignex.kumulant.bandit.univariate.PoissonGammaPosterior
+import com.eignex.kumulant.bandit.univariate.RouletteWheelSpec
+import com.eignex.kumulant.bandit.univariate.ThompsonSamplingSpec
+import com.eignex.kumulant.bandit.univariate.TopTwoThompsonSpec
+import com.eignex.kumulant.bandit.univariate.TrackedUnivariateSpec
+import com.eignex.kumulant.bandit.univariate.Ucb1Spec
+import com.eignex.kumulant.bandit.univariate.UcbVSpec
+import com.eignex.kumulant.bandit.univariate.UnivariateBanditSpec
+import com.eignex.kumulant.schema.expr.Const
+import com.eignex.kumulant.schema.expr.IfExpr
 import com.eignex.kumulant.schema.expr.Standardize
 import com.eignex.kumulant.schema.expr.V
 import com.eignex.kumulant.schema.expr.X
@@ -50,6 +87,12 @@ import com.eignex.kumulant.schema.ops.withWeight
 import com.eignex.kumulant.schema.optimizer.Adam
 import com.eignex.kumulant.schema.optimizer.Sgd
 import com.eignex.kumulant.schema.runtime.materialize
+import com.eignex.kumulant.schema.serialization.ArmSerializer
+import com.eignex.kumulant.schema.serialization.BanditPolicySpecSerializer
+import com.eignex.kumulant.schema.serialization.CanonicalRegressionPosteriorSerializer
+import com.eignex.kumulant.schema.serialization.ContextualBanditSpecSerializer
+import com.eignex.kumulant.schema.serialization.PosteriorSerializer
+import com.eignex.kumulant.schema.serialization.UnivariateBanditSpecSerializer
 import com.eignex.kumulant.schema.serialization.statSerializers
 import com.eignex.kumulant.schema.spec.Accuracy
 import com.eignex.kumulant.schema.spec.Adwin
@@ -119,16 +162,24 @@ import com.eignex.kumulant.schema.spec.VectorGroupStatSpec
 import com.eignex.kumulant.schema.spec.VectorStatSpec
 import com.eignex.kumulant.schema.statStateModule
 import com.eignex.kumulant.stat.regression.glm.ConstantRate
+import com.eignex.kumulant.stat.regression.glm.FactorisedGaussian
+import com.eignex.kumulant.stat.regression.glm.LinUcb
+import com.eignex.kumulant.stat.regression.glm.MultivariateGaussian
 import com.eignex.kumulant.stat.regression.glm.Penalty
+import com.eignex.kumulant.stat.regression.glm.PointPosterior
 import com.eignex.kumulant.stat.regression.tree.ClassificationTreeConfig
+import com.eignex.kumulant.stat.regression.tree.MeanTreePosterior
 import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
+import com.eignex.kumulant.stat.regression.tree.ThompsonTreePosterior
 import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
+import com.eignex.kumulant.stat.regression.tree.UcbTreePosterior
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.json.Json
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -554,6 +605,326 @@ class RestorableTest {
         assertEquals(emptyList(), violations)
     }
 
+    private val univariateBanditSpecs: List<Pair<String, UnivariateBanditSpec>> = listOf(
+        "UCB1" to MultiArmedSpec(ARMS, Ucb1Spec()),
+        "KlUcb" to MultiArmedSpec(ARMS, KlUcbSpec()),
+        "Moss" to MultiArmedSpec(ARMS, MossSpec()),
+        "UcbV" to MultiArmedSpec(ARMS, UcbVSpec()),
+        "Greedy" to MultiArmedSpec(ARMS, EpsilonGreedySpec(epsilon = 0.0)),
+        "AnnealedEpsilonGreedy" to MultiArmedSpec(ARMS, EpsilonGreedySpec(epsilon = 2.0, decay = 0.5)),
+        "Boltzmann" to MultiArmedSpec(ARMS, BoltzmannSpec(initialTau = 2.0, decay = 1.0)),
+        "BetaBernoulliTS" to MultiArmedSpec(ARMS, ThompsonSamplingSpec(BernoulliArm(), BetaPosterior)),
+        "PoissonTS" to MultiArmedSpec(ARMS, ThompsonSamplingSpec(MeanArm(), PoissonGammaPosterior)),
+        "ExponentialTS" to MultiArmedSpec(ARMS, ThompsonSamplingSpec(MeanArm(), ExponentialGammaPosterior)),
+        "NormalTS" to MultiArmedSpec(ARMS, ThompsonSamplingSpec(NormalArm(), NormalGammaPosterior)),
+        "LogNormalTS" to MultiArmedSpec(ARMS, ThompsonSamplingSpec(LogNormalArm(), LogNormalGammaPosterior)),
+        "CompositeTS" to MultiArmedSpec(
+            ARMS,
+            ThompsonSamplingSpec(
+                CompositeArm(
+                    listOf(
+                        CompositeSubArm(BernoulliArm(), valueExpr = IfExpr(X gt 0.5, Const(1.0), Const(0.0))),
+                        CompositeSubArm(LogNormalArm(), filter = X gt 0.5),
+                    ),
+                ),
+                CompositePosterior(listOf(BetaPosterior, LogNormalGammaPosterior), V(0) * V(1)),
+            ),
+        ),
+        "RouletteWheel" to RouletteWheelSpec(ARMS, segmentLength = 7),
+        "Exp3" to Exp3Spec(ARMS),
+        "TopTwoThompson" to TopTwoThompsonSpec(ARMS, ThompsonSamplingSpec(NormalArm(), NormalGammaPosterior)),
+        "Tracked" to TrackedUnivariateSpec(
+            MultiArmedSpec(ARMS, BoltzmannSpec()),
+            chooseTemplate = ClassCounts(numClasses = ARMS),
+            updateArmRewardTemplate = UnivariateRegression(),
+        ),
+        "TrackedPartially" to TrackedUnivariateSpec(Exp3Spec(ARMS), updateArmRewardTemplate = PairedSum),
+    )
+
+    private val contextualBanditSpecs: List<Pair<String, ContextualBanditSpec>> = listOf(
+        "LinUcb" to RegressionContextualSpec(ARMS, BayesianRegression(FEATURES), LinUcb),
+        "LinearThompson" to RegressionContextualSpec(ARMS, BayesianRegression(FEATURES), MultivariateGaussian),
+        "FactorisedThompson" to RegressionContextualSpec(ARMS, DiagonalRegression(FEATURES), FactorisedGaussian),
+        "GreedySgd" to RegressionContextualSpec(
+            ARMS,
+            StochasticRegression(FEATURES, optimizer = Adam(ConstantRate(0.05))),
+            PointPosterior,
+        ),
+        "Pooled" to RegressionContextualSpec(
+            ARMS,
+            BayesianRegression(FEATURES),
+            LinUcb,
+            globalRegression = BayesianRegression(FEATURES),
+        ),
+        "MeanTree" to RegressionContextualSpec(
+            ARMS,
+            DecisionTreeRegression(FEATURES, splits, regressionTree),
+            MeanTreePosterior,
+        ),
+        "UcbTree" to RegressionContextualSpec(
+            ARMS,
+            DecisionTreeRegression(FEATURES, splits, regressionTree),
+            UcbTreePosterior(),
+        ),
+        "ThompsonTree" to RegressionContextualSpec(
+            ARMS,
+            DecisionTreeRegression(FEATURES, splits, regressionTree),
+            ThompsonTreePosterior(),
+        ),
+        "Forest" to RegressionContextualSpec(ARMS, forestRegression, UcbTreePosterior()),
+        "Tracked" to TrackedContextualSpec(
+            RegressionContextualSpec(ARMS, DiagonalRegression(FEATURES), FactorisedGaussian),
+            contextFeatureSize = FEATURES,
+            chooseTemplate = DiagonalRegression(FEATURES),
+            updateJointTemplate = BayesianRegression(FEATURES + 1),
+            updateMarginalTemplate = StochasticRegression(FEATURES),
+            updateArmRewardTemplate = Covariance,
+        ),
+    )
+
+    // Policies whose choice is a function of the state alone, so choices are compared too.
+    private val deterministicBandits =
+        setOf("UCB1", "KlUcb", "Moss", "UcbV", "Greedy", "LinUcb", "GreedySgd", "Pooled", "MeanTree", "UcbTree")
+
+    // Bandits whose arm models draw their own random numbers, which a restore restarts.
+    private val randomizedBandits = setOf("Forest")
+
+    // A bandit's random source that the test can reseed, so the original and its restored copy draw the
+    // same stream after the restore without the stream being part of the state.
+    private class ReseedableRandom(seed: Int) : Random() {
+        private var source = Random(seed)
+
+        fun reseed(seed: Int) {
+            source = Random(seed)
+        }
+
+        override fun nextBits(bitCount: Int): Int = source.nextBits(bitCount)
+    }
+
+    private fun nextReward(random: Random): Double = if (random.nextBoolean()) 1.0 else random.nextDouble(0.05, 1.0)
+
+    private fun banditRead(bandit: Bandit): String = when (bandit) {
+        is Snapshotable<*> -> bandit.snapshot().toString()
+
+        is TrackedUnivariateBandit<*> ->
+            listOf(banditRead(bandit.inner), bandit.chooseResult(), bandit.updateArmRewardResult()).toString()
+
+        is TrackedContextualBandit<*> -> listOf(
+            banditRead(bandit.inner),
+            bandit.chooseResult(),
+            bandit.updateJointResult(),
+            bandit.updateMarginalResult(),
+            bandit.updateArmRewardResult(),
+        ).toString()
+
+        else -> error("no read for ${bandit::class.simpleName}")
+    }
+
+    // One round: usually choose and reward the chosen arm, sometimes reward another arm, reward an arm
+    // without choosing or choose without feedback. A feedback-only round rewards an arm without choosing.
+    // The stream is drawn the same way whatever the bandit chooses, so two bandits fed from equal streams
+    // receive equal inputs.
+    private fun <B : Bandit> B.playRound(
+        random: Random,
+        feedbackOnly: Boolean,
+        choose: B.() -> Int,
+        reward: B.(Int, Double) -> Unit,
+    ): Int? {
+        val roll = if (feedbackOnly) 0 else random.nextInt(6)
+        val chosen = if (roll == 0) null else choose()
+        if (roll == 1) return chosen
+        val arm = if (chosen == null || roll == 2) random.nextInt(ARMS) else chosen
+        reward(arm, nextWeight(random))
+        return chosen
+    }
+
+    private fun Bandit.playUnivariate(random: Random, feedbackOnly: Boolean = false): Int? {
+        val bandit = this as UnivariateBandit
+        return bandit.playRound(random, feedbackOnly, { choose() }) { arm, weight ->
+            update(arm, nextReward(random), weight)
+        }
+    }
+
+    private fun Bandit.playContextual(random: Random, feedbackOnly: Boolean = false): Int? {
+        val bandit = this as ContextualBandit
+        val x = DenseVector.wrap(DoubleArray(FEATURES) { nextValue(random) })
+        return bandit.playRound(random, feedbackOnly, { choose(x) }) { arm, weight ->
+            update(arm, x, 0.5 * x[arm % FEATURES] + nextReward(random), weight)
+        }
+    }
+
+    // The bandit counterpart of restoreViolations. Both copies draw the same random stream after the
+    // restore, so their states can be compared; choices are compared only where the state alone decides
+    // them. The continuation opens with feedback-only rounds, so pulls chosen before the restore are
+    // answered by the restored copy. A bandit whose arm models draw their own random numbers is compared
+    // right after the restore.
+    private fun banditViolations(
+        name: String,
+        position: Int,
+        build: (Random, Concurrency) -> Bandit,
+        play: Bandit.(Random, Boolean) -> Int?,
+    ): List<String> {
+        val violations = mutableListOf<String>()
+        val concurrent = Concurrency.entries - Concurrency.None
+        val runs = listOf(
+            Triple(Concurrency.None, "json", ::throughJson),
+            Triple(concurrent[position % concurrent.size], "cbor", ::throughCbor),
+        )
+        for ((concurrency, format, transfer) in runs) {
+            val label = "$name/$concurrency/$format"
+            val originalRandom = ReseedableRandom(3)
+            val original = build(originalRandom, concurrency)
+            val prefix = Random(7)
+            repeat(PREFIX) { original.play(prefix, false) }
+            val restoredRandom = ReseedableRandom(5)
+            val restored = build(restoredRandom, concurrency)
+            restored.restoreState(transfer(original.exportState()))
+            if (!sameWithin(banditRead(original), banditRead(restored))) {
+                violations += "$label read diverged on restore"
+                continue
+            }
+            if (name in randomizedBandits) continue
+            originalRandom.reseed(13)
+            restoredRandom.reseed(13)
+            val left = Random(11)
+            val right = Random(11)
+            for (step in 1..CONTINUATION) {
+                val feedbackOnly = step <= FEEDBACK_ROUNDS
+                val expected = original.play(left, feedbackOnly)
+                val actual = restored.play(right, feedbackOnly)
+                if (name in deterministicBandits && expected != actual) {
+                    violations += "$label chose $actual instead of $expected at step $step"
+                    break
+                }
+                if (step % READ_EVERY == 0 && !sameWithin(banditRead(original), banditRead(restored))) {
+                    violations += "$label read diverged at step $step"
+                    break
+                }
+            }
+            val originalState = json.encodeToString(stateSerializer, original.exportState())
+            if (!sameWithin(originalState, json.encodeToString(stateSerializer, restored.exportState()))) {
+                violations += "$label state diverged"
+            }
+        }
+        return violations
+    }
+
+    @Test
+    fun `restored univariate bandits continue like the original`() {
+        val violations = univariateBanditSpecs.flatMapIndexed { position, (name, spec) ->
+            banditViolations(
+                name,
+                position,
+                build = { random, concurrency -> spec.materialize(random, concurrency) },
+                play = { random, feedbackOnly -> playUnivariate(random, feedbackOnly) },
+            )
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `restored contextual bandits continue like the original`() {
+        val violations = contextualBanditSpecs.flatMapIndexed { position, (name, spec) ->
+            banditViolations(
+                name,
+                position,
+                build = { random, concurrency -> spec.materialize(random, concurrency) },
+                play = { random, feedbackOnly -> playContextual(random, feedbackOnly) },
+            )
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    private fun sweptTypes(spec: Any): List<KClass<*>> = when (spec) {
+        is MultiArmedSpec<*> -> listOf(spec::class) + sweptTypes(spec.policy)
+        is TopTwoThompsonSpec<*> -> listOf(spec::class) + sweptTypes(spec.policy)
+        is ThompsonSamplingSpec<*> -> listOf(spec::class, spec.arm::class, spec.posterior::class)
+        is TrackedUnivariateSpec -> listOf(spec::class) + sweptTypes(spec.inner)
+        is RegressionContextualSpec<*> -> listOf(spec::class, spec.posterior::class)
+        is TrackedContextualSpec -> listOf(spec::class) + sweptTypes(spec.inner)
+        else -> listOf(spec::class)
+    }
+
+    @Test
+    fun `every bandit spec the schema can materialize is covered`() {
+        val swept = (univariateBanditSpecs + contextualBanditSpecs).flatMap { (_, spec) -> sweptTypes(spec) }.toSet()
+        val roots = listOf(
+            UnivariateBanditSpecSerializer,
+            ContextualBanditSpecSerializer,
+            BanditPolicySpecSerializer,
+            ArmSerializer,
+            PosteriorSerializer,
+            CanonicalRegressionPosteriorSerializer,
+        )
+
+        val missing = roots.flatMap { it.nodes }.map { it.type }.filterNot { it in swept }
+
+        assertEquals(emptyList(), missing.map { it.simpleName })
+    }
+
+    private fun fedBandit(spec: UnivariateBanditSpec, rounds: Int): Bandit = spec.materialize(Random(1)).apply {
+        val stream = Random(2)
+        repeat(rounds) { playUnivariate(stream) }
+    }
+
+    private fun fedBandit(spec: ContextualBanditSpec, rounds: Int): Bandit = spec.materialize(Random(1)).apply {
+        val stream = Random(2)
+        repeat(rounds) { playContextual(stream) }
+    }
+
+    @Test
+    fun `a mismatched bandit state is rejected without changing the target`() {
+        val linear = RegressionContextualSpec(ARMS, BayesianRegression(FEATURES), LinUcb)
+        val mismatches: List<Triple<String, Bandit, Bandit>> = listOf(
+            Triple("bandit type", fedBandit(Exp3Spec(ARMS), 20), fedBandit(RouletteWheelSpec(ARMS), 5)),
+            Triple(
+                "arm count",
+                fedBandit(MultiArmedSpec(ARMS + 1, Ucb1Spec()), 20),
+                fedBandit(MultiArmedSpec(ARMS, Ucb1Spec()), 5),
+            ),
+            Triple(
+                "arm accumulator",
+                fedBandit(MultiArmedSpec(ARMS, Ucb1Spec()), 20),
+                fedBandit(MultiArmedSpec(ARMS, BoltzmannSpec()), 5),
+            ),
+            Triple(
+                "segment position",
+                fedBandit(RouletteWheelSpec(ARMS, segmentLength = 50), 20),
+                fedBandit(RouletteWheelSpec(ARMS, segmentLength = 5), 3),
+            ),
+            Triple(
+                "arm model",
+                fedBandit(RegressionContextualSpec(ARMS, DiagonalRegression(FEATURES), FactorisedGaussian), 20),
+                fedBandit(linear, 5),
+            ),
+            Triple(
+                "pooling",
+                fedBandit(linear.copy(globalRegression = BayesianRegression(FEATURES)), 20),
+                fedBandit(linear, 5),
+            ),
+            Triple(
+                "tracker",
+                fedBandit(TrackedUnivariateSpec(Exp3Spec(ARMS), chooseTemplate = Count), 20),
+                fedBandit(TrackedUnivariateSpec(Exp3Spec(ARMS)), 5),
+            ),
+        )
+        val violations = mutableListOf<String>()
+        for ((name, source, target) in mismatches) {
+            val before = json.encodeToString(stateSerializer, target.exportState())
+
+            val rejected = runCatching { target.restoreState(source.exportState()) }.exceptionOrNull()
+
+            if (rejected !is IllegalArgumentException) violations += "$name was not rejected: $rejected"
+            if (json.encodeToString(stateSerializer, target.exportState()) != before) {
+                violations += "$name changed the target"
+            }
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
     // Stats whose updates draw random numbers; a restore starts them on a fresh stream.
     private val randomized: Set<StatSpec> = setOf(
         Moments.sample(0.5, seed = 3L),
@@ -567,10 +938,12 @@ class RestorableTest {
     )
 
     private companion object {
+        const val ARMS = 3
         const val FEATURES = 3
         const val WINDOW_MILLIS = 20_000L
         const val PREFIX = 150
         const val CONTINUATION = 150
         const val READ_EVERY = 50
+        const val FEEDBACK_ROUNDS = 6
     }
 }

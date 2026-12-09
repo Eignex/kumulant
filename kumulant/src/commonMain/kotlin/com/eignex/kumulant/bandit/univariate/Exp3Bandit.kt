@@ -11,7 +11,6 @@ import com.eignex.kumulant.bandit.requireArmIndex
 import com.eignex.kumulant.bandit.requireMergeSize
 import com.eignex.kumulant.bandit.requireNbrArms
 import com.eignex.kumulant.bandit.sampleFromDistribution
-import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
@@ -90,8 +89,7 @@ class Exp3Bandit(
     val gamma: Double = defaultGamma(eta),
     override val random: Random = Random.Default,
 ) : UnivariateBandit,
-    PerArmBandit<Exp3ArmResult>,
-    Restorable {
+    PerArmBandit<Exp3ArmResult> {
     init {
         requireNbrArms(nbrArms)
         require(eta > 0.0) { "eta must be positive, got $eta" }
