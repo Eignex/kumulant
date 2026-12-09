@@ -4,28 +4,31 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Complete state of a [Restorable], as returned by [Restorable.exportState].
+ * State of a [Restorable], as returned by [Restorable.exportState]: the least a fresh instance
+ * needs to continue the stream.
  *
  * Implementations are `@Serializable` classes with typed fields, so any serialization format can
  * persist them. Decode one polymorphically with
  * [statStateModule][com.eignex.kumulant.schema.statStateModule], which registers every state the
- * library exports. A [Result] that already holds everything its stat's next update reads
- * implements this interface and is that stat's state.
+ * library exports. A [Result] that carries enough to continue implements this interface and is
+ * its stat's state, even when restoring rebuilds internals from it with rounding.
  */
 interface StatState
 
 /**
- * Exact state transfer between instances built from the same configuration.
+ * State transfer between instances built from the same configuration, for persisting a live
+ * stat and continuing it later.
  *
  * After `restored.restoreState(original.exportState())`, where `restored` is a fresh instance built
- * from the same spec, every later update and read on `restored` is bit-identical to the same
- * sequence on `original`. Unlike [Stat.merge], which may approximate, a restore replaces the state
- * and never combines it.
+ * from the same spec, later updates and reads on `restored` behave like the same sequence on
+ * `original` up to floating-point rounding. Unlike [Stat.merge], which may approximate, a restore
+ * replaces the state and never combines it. Random number streams are not part of the state;
+ * a restored instance draws from a fresh stream.
  *
  * States nest like the stats: a container exports its own state together with its children's,
  * and a stateless wrapper exports its inner stat's state.
  *
- * @sample com.eignex.kumulant.samples.exactRestore
+ * @sample com.eignex.kumulant.samples.persistAndRestore
  */
 interface Restorable {
     /**
@@ -60,7 +63,7 @@ data class StateList(
 ) : StatState
 
 internal fun Any.unsupportedRestore(): Nothing =
-    throw UnsupportedOperationException("${this::class.simpleName} does not support exact state restore")
+    throw UnsupportedOperationException("${this::class.simpleName} does not support state restore")
 
 internal inline fun <reified S : StatState> StatState.requireState(owner: Any): S {
     require(this is S) {
