@@ -7,10 +7,13 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.DEFAULT_WINDOW_SLICES
 import com.eignex.kumulant.stream.SliceRing
+import com.eignex.kumulant.stream.WindowState
 import kotlin.time.Duration
 
 // Reads merge active slices; finer slices improve expiry granularity at a memory and merge cost.
@@ -77,6 +80,12 @@ internal abstract class WindowedStat<R : Result, S : Stat<R>> : Stat<R> {
     }
 
     final override fun reset() = ring.reset()
+
+    final override fun exportState(): WindowState = ring.export()
+
+    final override fun validateState(state: StatState) = ring.validate(state.requireState<WindowState>(this))
+
+    final override fun restoreState(state: StatState) = ring.restore(state.requireState<WindowState>(this))
 }
 
 internal class WindowedSeriesStat<R : Result>(

@@ -28,6 +28,7 @@ import com.eignex.kumulant.schema.ops.withFixedX
 import com.eignex.kumulant.schema.ops.withWeight
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.schema.spec.Accuracy
+import com.eignex.kumulant.schema.spec.Adwin
 import com.eignex.kumulant.schema.spec.ArgMax
 import com.eignex.kumulant.schema.spec.ArgMin
 import com.eignex.kumulant.schema.spec.Auc
@@ -155,6 +156,8 @@ class RestorableTest {
         "Derivative" to Moments.derivative(),
         "Lag" to Moments.lag(3),
         "Diff" to Moments.diff(),
+        "Windowed" to Moments.windowed(WINDOW_MILLIS, 4),
+        "WindowedInside" to Moments.lag(2).windowed(WINDOW_MILLIS, 4),
         "ResampleByTime" to Moments.resampleByTime(bucketMillis = 2_000L),
         "Group" to GroupStatSpec(mapOf("sum" to Sum, "moments" to Moments, "range" to Range)),
     )
@@ -170,6 +173,7 @@ class RestorableTest {
         "FoldPaired" to Moments.foldPaired(X - Y),
         "Feedback" to PairedSum.withFeedback(Moments, Moments, Standardize),
         "Throttle" to UnivariateRegression().throttle(3),
+        "Windowed" to Auc(numBins = 16).windowed(WINDOW_MILLIS, 4),
         "Group" to PairedGroupStatSpec(mapOf("sum" to PairedSum, "auc" to Auc(numBins = 16))),
     )
 
@@ -178,6 +182,7 @@ class RestorableTest {
         "AtIndex" to Mean.atIndex(1),
         "Feedback" to Sum.vectorized(3).withFeedback(Moments.vectorized(3), Standardize),
         "Throttle" to Sum.vectorized(3).throttle(3),
+        "Windowed" to Moments.vectorized(3).windowed(WINDOW_MILLIS, 4),
         "Group" to VectorGroupStatSpec(mapOf("sums" to Sum.vectorized(3), "max" to Max.atIndex(2))),
     )
 
@@ -186,6 +191,7 @@ class RestorableTest {
         "BloomFilter" to BloomFilter(bits = 1024, hashes = 3),
         "CountMinSketch" to CountMinSketch(depth = 3, width = 64),
         "Throttle" to HyperLogLog(precision = 6).throttle(3),
+        "Windowed" to CountMinSketch(depth = 2, width = 16).windowed(WINDOW_MILLIS, 4),
         "Group" to DiscreteGroupStatSpec(
             mapOf("hll" to HyperLogLog(precision = 6), "bloom" to BloomFilter(bits = 256)),
         ),
@@ -370,8 +376,8 @@ class RestorableTest {
     @Test
     fun `stats without exact restore refuse to export`() {
         val unsupported: List<Pair<String, SeriesStatSpec<*>>> = listOf(
-            "Windowed" to Sum.windowed(1_000L, 4),
-            "Group" to GroupStatSpec(mapOf("sum" to Sum, "window" to Sum.windowed(1_000L, 4))),
+            "Adwin" to Adwin(),
+            "Group" to GroupStatSpec(mapOf("sum" to Sum, "adwin" to Adwin())),
         )
 
         for ((name, spec) in unsupported) {
@@ -384,6 +390,7 @@ class RestorableTest {
 
     private companion object {
         const val FEATURES = 3
+        const val WINDOW_MILLIS = 20_000L
         const val PREFIX = 200
         const val CONTINUATION = 200
         const val READ_EVERY = 50

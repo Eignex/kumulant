@@ -40,6 +40,7 @@ import com.eignex.kumulant.stat.summary.SumResult
 import com.eignex.kumulant.stat.summary.SummaryResult
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import com.eignex.kumulant.stream.WindowState
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
@@ -93,5 +94,6 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(LagState::class)
         subclass(DerivativeState::class)
         subclass(ResampleState::class)
+        subclass(WindowState::class)
     }
 }
