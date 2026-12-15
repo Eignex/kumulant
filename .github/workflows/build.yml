@@ -70,15 +70,20 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-konan-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-konan-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}-konan-
       - name: Cache encrypted configuration state
         if: env.HAS_CONFIGURATION_CACHE == 'true'
         uses: actions/cache@v6
         with:
           path: .gradle/configuration-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties') }}-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties') }}-
+          key: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}-
+      - name: Test snapshot publication verification
+        if: runner.os == 'Linux'
+        run: |
+          javac -d "$RUNNER_TEMP/snapshot-tests" .github/scripts/VerifySnapshot*.java
+          java -cp "$RUNNER_TEMP/snapshot-tests" VerifySnapshotTest
       - name: Build and test
         run: |
           case "$RUNNER_OS" in
@@ -92,6 +97,13 @@ jobs:
             args+=(--max-workers=2 -Pkotlin.native.parallelThreads=2)
           fi
           ./gradlew "${tasks[@]}" "${args[@]}"
+      - name: Require committed JavaScript and Wasm lockfiles
+        if: runner.os == 'Linux' && inputs.fullTargets
+        run: |
+          git diff --exit-code -- kotlin-js-store
+          test -z "$(git ls-files --others --exclude-standard -- kotlin-js-store)"
+      - name: Verify Kotlin sources are unchanged
+        run: git diff --exit-code -- '*.kt' '*.kts'
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
