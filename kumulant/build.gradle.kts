@@ -21,8 +21,8 @@ repositories {
     }
 }
 
-val utilPin = "0.0.1-ci.48545366173.1-20261210.122547-1"
-val skemaPin = "0.4.1-20261116.152019-3"
+val utilPin = "0.0.1-ci.49519077438.1-20261215.103019-1"
+val skemaPin = "0.4.1-20261215.102552-4"
 
 // Routine checks cover JVM + Linux x64; release validation opts into all desktop and cloud targets.
 val fullTargets = providers.gradleProperty("targets.full").isPresent
@@ -74,8 +74,8 @@ kotlin {
             implementation("com.eignex:util:$utilPin") {
                 version { strictly(utilPin) }
             }
-            api("com.eignex:koblas:0.1.1-20261210.125626-363") {
-                version { strictly("0.1.1-20261210.125626-363") }
+            api("com.eignex:koblas:0.1.1-20261215.104547-366") {
+                version { strictly("0.1.1-20261215.104547-366") }
             }
             api("com.eignex:skema:$skemaPin") {
                 version { strictly(skemaPin) }
@@ -127,11 +127,11 @@ dependencies {
                 "mingwx64" to skemaPin,
             ),
             "koblas" to mapOf(
-                "jvm" to "0.1.1-20261210.125626-366",
-                "linuxx64" to "0.1.1-20261210.125626-361",
-                "linuxarm64" to "0.1.1-20261210.125626-363",
-                "macosarm64" to "0.1.1-20261210.125626-385",
-                "mingwx64" to "0.1.1-20261210.125626-189",
+                "jvm" to "0.1.1-20261215.104547-369",
+                "linuxx64" to "0.1.1-20261215.104547-364",
+                "linuxarm64" to "0.1.1-20261215.104547-366",
+                "macosarm64" to "0.1.1-20261215.104547-388",
+                "mingwx64" to "0.1.1-20261215.104547-192",
             ),
         )) {
             for ((module, pinned) in platforms) {
