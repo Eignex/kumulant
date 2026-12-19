@@ -1,12 +1,12 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.schema.expr.ScalarExpr
 import com.eignex.kumulant.schema.expr.VectorExpr
+import com.eignex.util.linalg.DenseVector
 
 internal class RegressionAsPairedStat<R : Result>(
     private val delegate: RegressionStat<R>,

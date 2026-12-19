@@ -1,7 +1,5 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.kumulant.schema.expr.ScalarExpr
@@ -127,12 +125,12 @@ class AdamOptimizer(
     private val m: DoubleCellArray = mode.newDoubleArray(featureSize)
     private val v: DoubleCellArray = mode.newDoubleArray(featureSize)
 
-    internal fun moments(): List<DenseVector> = listOf(
-        DenseVector.wrap(DoubleArray(featureSize) { m.load(it) }),
-        DenseVector.wrap(DoubleArray(featureSize) { v.load(it) }),
+    internal fun moments(): List<DoubleArray> = listOf(
+        DoubleArray(featureSize) { m.load(it) },
+        DoubleArray(featureSize) { v.load(it) },
     )
 
-    internal fun restoreMoments(first: Vector, second: Vector) {
+    internal fun restoreMoments(first: DoubleArray, second: DoubleArray) {
         for (i in 0 until featureSize) {
             m.store(i, first[i])
             v.store(i, second[i])
@@ -176,12 +174,12 @@ class AdamOptimizer(
 
 // The moment estimates an optimizer carries between steps: none for SGD, Adam's first and second
 // moments. The step itself is restored through resumeAt, as after a merge.
-internal fun Optimizer.exportMoments(): List<DenseVector> = when (this) {
+internal fun Optimizer.exportMoments(): List<DoubleArray> = when (this) {
     is SgdOptimizer -> emptyList()
     is AdamOptimizer -> moments()
 }
 
-internal fun Optimizer.validateMoments(moments: List<Vector>) {
+internal fun Optimizer.validateMoments(moments: List<DoubleArray>) {
     val expected = if (this is AdamOptimizer) 2 else 0
     require(moments.size == expected && moments.all { it.size == featureSize }) {
         val sizes = moments.map { it.size }
@@ -189,7 +187,7 @@ internal fun Optimizer.validateMoments(moments: List<Vector>) {
     }
 }
 
-internal fun Optimizer.restoreMoments(moments: List<Vector>, step: Long) {
+internal fun Optimizer.restoreMoments(moments: List<DoubleArray>, step: Long) {
     validateMoments(moments)
     if (this is AdamOptimizer) restoreMoments(moments[0], moments[1])
     resumeAt(step)

@@ -1,8 +1,8 @@
 package com.eignex.kumulant.stat.summary
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.math.factorCholesky
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

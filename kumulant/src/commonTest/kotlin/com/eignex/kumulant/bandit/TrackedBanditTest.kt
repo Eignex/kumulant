@@ -1,6 +1,5 @@
 package com.eignex.kumulant.bandit
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.bandit.contextual.ContextualBanditSpec
 import com.eignex.kumulant.bandit.contextual.RegressionContextualBandit
@@ -23,6 +22,7 @@ import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionStat
 import com.eignex.kumulant.stat.summary.CountStat
 import com.eignex.kumulant.stat.summary.SumResult
+import com.eignex.util.linalg.DenseVector
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

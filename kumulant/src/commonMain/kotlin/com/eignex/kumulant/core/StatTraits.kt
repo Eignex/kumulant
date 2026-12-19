@@ -1,8 +1,8 @@
 package com.eignex.kumulant.core
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
+import com.eignex.kumulant.core.dot
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.time.Duration

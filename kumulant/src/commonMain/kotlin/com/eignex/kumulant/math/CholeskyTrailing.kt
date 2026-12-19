@@ -1,14 +1,17 @@
 package com.eignex.kumulant.math
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
 import com.eignex.koblas.koblas
+import com.eignex.util.linalg.DenseMatrix
 
-internal fun updateCholeskyTrailing(out: DenseMatrix, start: Int, width: Int, workspace: Scratch?) {
+internal fun updateCholeskyTrailing(out: DenseMatrix, start: Int, width: Int) {
     val first = start + width
     val height = out.rows - first
     if (height == 0) return
-    val panel = out.view(first, start, height, width)
-    val trailing = out.view(first, first, height, height)
-    koblas.syrk(-1.0, panel, transpose = false, 1.0, trailing, lower = true, scratch = workspace)
+    val lda = out.leadingDimension
+    koblas.syrk(
+        height, width, -1.0, out.values, transpose = false, 1.0, out.values,
+        lower = true,
+        aOffset = out.offset + first + start * lda, lda = lda,
+        cOffset = out.offset + first + first * lda, ldc = lda,
+    )
 }

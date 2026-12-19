@@ -21,7 +21,8 @@ repositories {
     }
 }
 
-val utilPin = "0.0.1-ci.49519077438.1-20261215.103019-1"
+val utilPin = "0.0.1-ci.50544410255.1-20261219.215402-1"
+val koblasPin = "0.1.1-ci.50547083846.1-20261219.222040-1"
 val skemaPin = "0.4.1-20261215.102552-4"
 
 // Routine checks cover JVM + Linux x64; release validation opts into all desktop and cloud targets.
@@ -71,11 +72,11 @@ kotlin {
     sourceSets {
         commonTest.get().kotlin.srcDir(generateConformanceFixture.flatMap { it.outputDirectory })
         commonMain.dependencies {
-            implementation("com.eignex:util:$utilPin") {
+            api("com.eignex:util:$utilPin") {
                 version { strictly(utilPin) }
             }
-            api("com.eignex:koblas:0.1.1-20261215.104547-366") {
-                version { strictly("0.1.1-20261215.104547-366") }
+            implementation("com.eignex:koblas:$koblasPin") {
+                version { strictly(koblasPin) }
             }
             api("com.eignex:skema:$skemaPin") {
                 version { strictly(skemaPin) }
@@ -107,34 +108,13 @@ kover {
 // Gradle consumers resolve the same binaries as this build.
 dependencies {
     constraints {
-        for ((module, pinned) in mapOf(
-            "jvm" to utilPin,
-            "linuxx64" to utilPin,
-            "linuxarm64" to utilPin,
-            "macosarm64" to utilPin,
-            "mingwx64" to utilPin,
-        )) {
-            add("commonMainImplementation", "com.eignex:util-$module:$pinned") {
-                version { strictly(pinned) }
+        for (module in listOf("jvm", "linuxx64", "linuxarm64", "macosarm64", "mingwx64")) {
+            add("commonMainImplementation", "com.eignex:koblas-$module:$koblasPin") {
+                version { strictly(koblasPin) }
             }
         }
-        for ((library, platforms) in mapOf(
-            "skema" to mapOf(
-                "jvm" to skemaPin,
-                "linuxx64" to skemaPin,
-                "linuxarm64" to skemaPin,
-                "macosarm64" to skemaPin,
-                "mingwx64" to skemaPin,
-            ),
-            "koblas" to mapOf(
-                "jvm" to "0.1.1-20261215.104547-369",
-                "linuxx64" to "0.1.1-20261215.104547-364",
-                "linuxarm64" to "0.1.1-20261215.104547-366",
-                "macosarm64" to "0.1.1-20261215.104547-388",
-                "mingwx64" to "0.1.1-20261215.104547-192",
-            ),
-        )) {
-            for ((module, pinned) in platforms) {
+        for ((library, pinned) in mapOf("util" to utilPin, "skema" to skemaPin)) {
+            for (module in listOf("jvm", "linuxx64", "linuxarm64", "macosarm64", "mingwx64")) {
                 add("commonMainApi", "com.eignex:$library-$module:$pinned") {
                     version { strictly(pinned) }
                 }

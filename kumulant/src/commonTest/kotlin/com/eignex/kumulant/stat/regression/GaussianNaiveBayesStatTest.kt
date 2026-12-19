@@ -1,9 +1,9 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.DELTA
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
@@ -15,9 +15,9 @@ class GaussianNaiveBayesStatTest {
 
     private class CustomVector(private val values: DoubleArray) : Vector {
         override val size: Int get() = values.size
-        override fun get(i: Int): Double = values[i]
-        override fun set(i: Int, v: Double) {
-            values[i] = v
+        override fun get(index: Int): Double = values[index]
+        override fun set(index: Int, value: Double) {
+            values[index] = value
         }
         override fun toDoubleArray(): DoubleArray = values.copyOf()
     }

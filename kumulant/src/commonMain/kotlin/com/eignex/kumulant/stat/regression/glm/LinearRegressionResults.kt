@@ -1,16 +1,16 @@
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
 import com.eignex.kumulant.core.HasLinearModel
 import com.eignex.kumulant.core.HasRegression
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.dot
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.math.choleskyInverse
 import com.eignex.kumulant.math.choleskyInvertInto
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -22,18 +22,13 @@ import kotlinx.serialization.Serializable
  *  - [DiagonalRegressionResult]: per-coefficient precision (factorised posterior).
  *  - [PrecisionRegressionResult]: full posterior as the Cholesky factor of its precision.
  *
- * Sealed + `@Serializable`. Concrete weights round-trip as [DenseVector];
- * the public field is typed [Vector] so a sparse variant can swap in without
- * breaking callers. Regression error metrics from [HasRegression] become
- * meaningful once [sse] is tracked; implementations that don't accumulate it
- * return `0.0`.
+ * Regression error metrics from [HasRegression] become meaningful once [sse] is tracked;
+ * implementations that don't accumulate it return `0.0`.
  */
-@Serializable
 sealed interface LinearRegressionResult :
     Result,
     HasLinearModel,
-    HasRegression,
-    StatState {
+    HasRegression {
     override val weights: Vector
 
     override val bias: Double
@@ -64,8 +59,6 @@ sealed interface LinearRegressionResult :
  *  classical SSE, for [Link.Logit] / [Link.Log] it is the negative
  *  log-likelihood up to response-only constants. [HasRegression.mse] / [HasRegression.rmse] / [HasRegression.rSquared]
  *  are only natural under Identity. */
-@Serializable
-@SerialName("StochasticRegressionResult")
 data class StochasticRegressionResult(
     override val weights: DenseVector,
     override val bias: Double,
@@ -73,8 +66,6 @@ data class StochasticRegressionResult(
     override val step: Long,
     override val link: Link = Link.Identity,
     override val sse: Double = 0.0,
-    /** Per-optimiser auxiliary state (e.g. Adam's `m`/`v`); empty for plain SGD. */
-    val updaterState: List<Vector> = emptyList(),
 ) : LinearRegressionResult
 
 /**
@@ -82,8 +73,6 @@ data class StochasticRegressionResult(
  * coefficients are assumed independent. Cheap to maintain and sample from; ignores
  * correlations between features.
  */
-@Serializable
-@SerialName("DiagonalRegressionResult")
 data class DiagonalRegressionResult(
     override val weights: DenseVector,
     override val bias: Double,
@@ -106,8 +95,6 @@ data class DiagonalRegressionResult(
  * a predictive standard deviation `sqrt(xᵀ S x)` is the 2-norm of `L⁻¹ x`. Both are O(n²), the same
  * cost the covariance form paid, and neither needs the n×n inverse materialised.
  */
-@Serializable
-@SerialName("PrecisionRegressionResult")
 data class PrecisionRegressionResult(
     override val weights: DenseVector,
     override val bias: Double,
@@ -142,4 +129,107 @@ data class PrecisionRegressionResult(
      * rather than the work. [out] must not be [precisionL] itself.
      */
     fun covarianceInto(out: DenseMatrix): DenseMatrix = precisionL.choleskyInvertInto(out)
+}
+
+@Serializable
+@SerialName("StochasticRegressionState")
+internal data class StochasticRegressionState(
+    val weights: DoubleArray,
+    val bias: Double,
+    val totalWeights: Double,
+    val step: Long,
+    val link: Link = Link.Identity,
+    val sse: Double = 0.0,
+    val updaterState: List<DoubleArray> = emptyList(),
+) : StatState {
+    override fun equals(other: Any?): Boolean = other is StochasticRegressionState &&
+        weights.contentEquals(other.weights) &&
+        bias == other.bias &&
+        totalWeights == other.totalWeights &&
+        step == other.step &&
+        link == other.link &&
+        sse == other.sse &&
+        updaterState.size == other.updaterState.size &&
+        updaterState.indices.all { updaterState[it].contentEquals(other.updaterState[it]) }
+
+    override fun hashCode(): Int {
+        var result = weights.contentHashCode()
+        result = 31 * result + bias.hashCode()
+        result = 31 * result + totalWeights.hashCode()
+        result = 31 * result + step.hashCode()
+        result = 31 * result + link.hashCode()
+        result = 31 * result + sse.hashCode()
+        for (moment in updaterState) result = 31 * result + moment.contentHashCode()
+        return result
+    }
+}
+
+@Serializable
+@SerialName("DiagonalRegressionState")
+internal data class DiagonalRegressionState(
+    val weights: DoubleArray,
+    val bias: Double,
+    val biasPrecision: Double,
+    val totalWeights: Double,
+    val step: Long,
+    val precision: DoubleArray,
+    val link: Link = Link.Identity,
+    val sse: Double = 0.0,
+) : StatState {
+    override fun equals(other: Any?): Boolean = other is DiagonalRegressionState &&
+        weights.contentEquals(other.weights) &&
+        bias == other.bias &&
+        biasPrecision == other.biasPrecision &&
+        totalWeights == other.totalWeights &&
+        step == other.step &&
+        precision.contentEquals(other.precision) &&
+        link == other.link &&
+        sse == other.sse
+
+    override fun hashCode(): Int {
+        var result = weights.contentHashCode()
+        result = 31 * result + bias.hashCode()
+        result = 31 * result + biasPrecision.hashCode()
+        result = 31 * result + totalWeights.hashCode()
+        result = 31 * result + step.hashCode()
+        result = 31 * result + precision.contentHashCode()
+        result = 31 * result + link.hashCode()
+        result = 31 * result + sse.hashCode()
+        return result
+    }
+}
+
+@Serializable
+@SerialName("PrecisionRegressionState")
+internal data class PrecisionRegressionState(
+    val weights: DoubleArray,
+    val bias: Double,
+    val biasPrecision: Double,
+    val totalWeights: Double,
+    val step: Long,
+    val precisionL: DoubleArray,
+    val link: Link = Link.Identity,
+    val sse: Double = 0.0,
+) : StatState {
+    override fun equals(other: Any?): Boolean = other is PrecisionRegressionState &&
+        weights.contentEquals(other.weights) &&
+        bias == other.bias &&
+        biasPrecision == other.biasPrecision &&
+        totalWeights == other.totalWeights &&
+        step == other.step &&
+        precisionL.contentEquals(other.precisionL) &&
+        link == other.link &&
+        sse == other.sse
+
+    override fun hashCode(): Int {
+        var result = weights.contentHashCode()
+        result = 31 * result + bias.hashCode()
+        result = 31 * result + biasPrecision.hashCode()
+        result = 31 * result + totalWeights.hashCode()
+        result = 31 * result + step.hashCode()
+        result = 31 * result + precisionL.contentHashCode()
+        result = 31 * result + link.hashCode()
+        result = 31 * result + sse.hashCode()
+        return result
+    }
 }

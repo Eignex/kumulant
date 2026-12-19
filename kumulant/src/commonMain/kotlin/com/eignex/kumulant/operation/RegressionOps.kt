@@ -1,7 +1,5 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
@@ -10,6 +8,8 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 
 internal fun <R : Result> RegressionStat<R>.filter(predicate: (Vector, Double) -> Boolean): RegressionStat<R> =
     FilterRegressionStat(this, predicate)

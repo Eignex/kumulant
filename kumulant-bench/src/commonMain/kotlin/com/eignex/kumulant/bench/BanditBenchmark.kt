@@ -1,6 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseVector
 import com.eignex.kumulant.bandit.ContextualBandit
 import com.eignex.kumulant.bandit.UnivariateBandit
 import kotlinx.benchmark.Benchmark

@@ -1,10 +1,10 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.schema.expr.BoolExpr
 import com.eignex.kumulant.schema.expr.eval
 import com.eignex.kumulant.schema.expr.requireBound
 import com.eignex.kumulant.schema.serialization.SerializableSplitSerializer
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

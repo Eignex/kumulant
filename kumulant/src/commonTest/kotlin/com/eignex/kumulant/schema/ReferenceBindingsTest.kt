@@ -2,7 +2,6 @@
 
 package com.eignex.kumulant.schema
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.core.IndexedResult
 import com.eignex.kumulant.schema.expr.*
 import com.eignex.kumulant.schema.ops.transform
@@ -10,6 +9,7 @@ import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.schema.spec.Sum
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
 import com.eignex.skema.SchemaJson
+import com.eignex.util.linalg.DenseVector
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.decodeFromByteArray

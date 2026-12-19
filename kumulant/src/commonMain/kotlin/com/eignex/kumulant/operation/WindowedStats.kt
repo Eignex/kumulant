@@ -1,6 +1,5 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.PairedStat
@@ -14,6 +13,7 @@ import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.DEFAULT_WINDOW_SLICES
 import com.eignex.kumulant.stream.SliceRing
 import com.eignex.kumulant.stream.WindowState
+import com.eignex.util.linalg.Vector
 import kotlin.time.Duration
 
 // Reads merge active slices; finer slices improve expiry granularity at a memory and merge cost.

@@ -1,11 +1,5 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Scratch
-import com.eignex.koblas.Vector
-import com.eignex.koblas.borrow
-import com.eignex.koblas.forEachStored
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
@@ -28,6 +22,10 @@ import com.eignex.util.concurrent.DoubleCell
 import com.eignex.util.concurrent.DoubleCellArray
 import com.eignex.util.concurrent.getValue
 import com.eignex.util.concurrent.guarded
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.ln
@@ -38,8 +36,6 @@ import kotlin.math.ln
  * define the linear predictors `eta[k] = biases[k] + weights[k] . x`; the predicted
  * class probability is the softmax over the K logits.
  */
-@Serializable
-@SerialName("SoftmaxRegressionResult")
 data class SoftmaxRegressionResult(
     /** Number of input features (columns of [weights]). */
     val featureSize: Int,
@@ -80,18 +76,25 @@ data class SoftmaxRegressionResult(
             "destination size ${destination.size} must match numClasses $numClasses"
         }
         if (x is DenseVector) {
-            koblas.gemv(1.0, weights, x, 0.0, DenseVector.wrap(destination))
+            koblas.gemv(
+                numClasses, featureSize, 1.0, weights.values, x.values, 0.0, destination,
+                aOffset = weights.offset, lda = weights.leadingDimension,
+                xOffset = x.offset, xStride = x.stride,
+            )
         } else {
             // A sparse or custom x has no increment to hand a library, and walking what it stores beats
             // materialising a dense copy of it per call.
             destination.fill(0.0)
             x.forEachStored { column, value ->
                 if (value != 0.0) {
-                    koblas.axpy(value, weights.columnView(column), DenseVector.wrap(destination))
+                    koblas.axpy(
+                        numClasses, value, weights.values, destination,
+                        xOffset = weights.offset + column * weights.leadingDimension,
+                    )
                 }
             }
         }
-        koblas.axpy(1.0, biases, DenseVector.wrap(destination))
+        koblas.axpy(numClasses, 1.0, biases.values, destination, xOffset = biases.offset, xStride = biases.stride)
     }
 
     /** Softmax probabilities across all classes for [x]; length [numClasses]. */
@@ -122,10 +125,39 @@ data class SoftmaxRegressionResult(
 @Serializable
 @SerialName("SoftmaxRegressionState")
 internal data class SoftmaxRegressionState(
-    val model: SoftmaxRegressionResult,
+    val featureSize: Int,
+    val numClasses: Int,
+    val weights: DoubleArray,
+    val biases: DoubleArray,
+    val totalWeights: Double,
+    val step: Long,
+    val crossEntropy: Double,
     /** Each class's weight optimizer moments in class order, then the bias optimizer's. */
-    val updaterState: List<DenseVector>,
-) : StatState
+    val updaterState: List<DoubleArray>,
+) : StatState {
+    override fun equals(other: Any?): Boolean = other is SoftmaxRegressionState &&
+        featureSize == other.featureSize &&
+        numClasses == other.numClasses &&
+        weights.contentEquals(other.weights) &&
+        biases.contentEquals(other.biases) &&
+        totalWeights == other.totalWeights &&
+        step == other.step &&
+        crossEntropy == other.crossEntropy &&
+        updaterState.size == other.updaterState.size &&
+        updaterState.indices.all { updaterState[it].contentEquals(other.updaterState[it]) }
+
+    override fun hashCode(): Int {
+        var result = featureSize
+        result = 31 * result + numClasses
+        result = 31 * result + weights.contentHashCode()
+        result = 31 * result + biases.contentHashCode()
+        result = 31 * result + totalWeights.hashCode()
+        result = 31 * result + step.hashCode()
+        result = 31 * result + crossEntropy.hashCode()
+        for (moment in updaterState) result = 31 * result + moment.contentHashCode()
+        return result
+    }
+}
 
 /**
  * Online multinomial logistic regression by stochastic gradient descent on the
@@ -147,16 +179,16 @@ internal data class SoftmaxRegressionState(
  * discriminative counterpart to [GaussianNaiveBayesStat].
  *
  * **Memory:** O([numClasses] * [featureSize]) for weights + per-optimizer aux
- * state, plus a pooled length-[numClasses] logit buffer held for the life of the
- * stat under every level but [Concurrency.Relaxed].
+ * state, plus a reusable length-[numClasses] logit buffer held for the life of
+ * the stat under every level but [Concurrency.Relaxed].
  *
  * **Update:** O([numClasses] * nnz(x)) per observation.
  *
  * **Concurrency:** Welford-locked; the optimizer aux state honours the same
- * [Concurrency] passed in. The per-observation logit scratch is owned per stat
+ * [Concurrency] passed in. The per-observation logit buffer is owned per stat
  * and guarded by that lock, so a [Concurrency.None] stat updated from two
  * threads can fail inside the linear-algebra layer rather than only drift.
- * [Concurrency.Relaxed] holds no scratch and allocates per update, because its
+ * [Concurrency.Relaxed] holds no buffer and allocates per update, because its
  * lock is a no-op and racing writers there must drift rather than throw.
  */
 class SoftmaxRegressionStat(
@@ -178,8 +210,8 @@ class SoftmaxRegressionStat(
     private val mode = concurrency.welfordMode()
     private val lock = concurrency.welfordLock()
 
-    // Scratch is shared only under serial use or a real update lock; racing writers allocate per call.
-    private val workspace = if (concurrency != Concurrency.Relaxed) Scratch() else null
+    // Buffer is shared only under serial use or a real update lock; racing writers allocate per call.
+    private val logitBuffer: DoubleArray? = if (concurrency != Concurrency.Relaxed) DoubleArray(numClasses) else null
 
     // Flat row-major K x p layout: weightsCell[k * p + i].
     private val weightsCell: DoubleCellArray = mode.newDoubleArray(numClasses * featureSize)
@@ -212,33 +244,32 @@ class SoftmaxRegressionStat(
             stepCell.addAndGet(1L)
 
             // Softmax over current logits.
-            workspace.borrow(numClasses) { etas ->
-                for (k in 0 until numClasses) {
-                    var dot = biasCell.load(k)
-                    x.forEachStored { i, v -> dot += weightsCell.load(k * featureSize + i) * v }
-                    etas[k] = dot
-                }
-                // Probabilities live in etas[] from here on. A false return means every exponential
-                // underflowed, so there is no distribution to take a gradient against.
-                if (!etas.softmaxInPlace()) return@guarded
-                val logProbC = ln(etas[c].coerceAtLeast(PROBABILITY_FLOOR))
-                crossEntropyCell.add(-logProbC * weight)
-
-                biasOpt.advance()
-                for (k in 0 until numClasses) weightOptimizers[k].advance()
-
-                for (k in 0 until numClasses) {
-                    val target = if (k == c) 1.0 else 0.0
-                    val dEta = etas[k] - target
-                    val opt = weightOptimizers[k]
-                    x.forEachStored { i, v ->
-                        val grad = dEta * v
-                        weightsCell.add(k * featureSize + i, opt.computeDelta(i, grad, weight))
-                    }
-                    biasCell.add(k, biasOpt.computeDelta(k, dEta, weight))
-                }
-                totalWeightsCell.add(weight)
+            val etas = logitBuffer ?: DoubleArray(numClasses)
+            for (k in 0 until numClasses) {
+                var dot = biasCell.load(k)
+                x.forEachStored { i, v -> dot += weightsCell.load(k * featureSize + i) * v }
+                etas[k] = dot
             }
+            // Probabilities live in etas[] from here on. A false return means every exponential
+            // underflowed, so there is no distribution to take a gradient against.
+            if (!etas.softmaxInPlace()) return@guarded
+            val logProbC = ln(etas[c].coerceAtLeast(PROBABILITY_FLOOR))
+            crossEntropyCell.add(-logProbC * weight)
+
+            biasOpt.advance()
+            for (k in 0 until numClasses) weightOptimizers[k].advance()
+
+            for (k in 0 until numClasses) {
+                val target = if (k == c) 1.0 else 0.0
+                val dEta = etas[k] - target
+                val opt = weightOptimizers[k]
+                x.forEachStored { i, v ->
+                    val grad = dEta * v
+                    weightsCell.add(k * featureSize + i, opt.computeDelta(i, grad, weight))
+                }
+                biasCell.add(k, biasOpt.computeDelta(k, dEta, weight))
+            }
+            totalWeightsCell.add(weight)
         }
     }
 
@@ -292,12 +323,31 @@ class SoftmaxRegressionStat(
 
     private val optimizers: List<Optimizer> get() = weightOptimizers.asList() + biasOpt
 
-    override fun exportState(): StatState =
-        SoftmaxRegressionState(read(), optimizers.flatMap { it.exportMoments() })
+    override fun exportState(): StatState = lock.guarded {
+        SoftmaxRegressionState(
+            featureSize = featureSize,
+            numClasses = numClasses,
+            weights = DoubleArray(numClasses * featureSize) { weightsCell.load(it) },
+            biases = DoubleArray(numClasses) { biasCell.load(it) },
+            totalWeights = totalWeightsCell.load(),
+            step = stepCell.load(),
+            crossEntropy = crossEntropyCell.load(),
+            updaterState = optimizers.flatMap { it.exportMoments() },
+        )
+    }
 
     override fun validateState(state: StatState) {
         val restored = state.requireState<SoftmaxRegressionState>(this)
-        validateMerge(restored.model)
+        require(restored.featureSize == featureSize && restored.numClasses == numClasses) {
+            "merge: shape mismatch (${restored.numClasses}x${restored.featureSize}) vs (${numClasses}x$featureSize)"
+        }
+        require(restored.weights.size == numClasses * featureSize) {
+            "SoftmaxRegressionStat state weights has ${restored.weights.size} entries, " +
+                "expected ${numClasses * featureSize}"
+        }
+        require(restored.biases.size == numClasses) {
+            "SoftmaxRegressionStat state biases has ${restored.biases.size} entries, expected $numClasses"
+        }
         val perOptimizer = optimizers.map { it.exportMoments().size }
         require(restored.updaterState.size == perOptimizer.sum()) {
             "SoftmaxRegressionStat state holds ${restored.updaterState.size} optimizer moments, " +
@@ -313,19 +363,16 @@ class SoftmaxRegressionStat(
     override fun restoreState(state: StatState) {
         validateState(state)
         val restored = state as SoftmaxRegressionState
-        val model = restored.model
         lock.guarded {
-            for (k in 0 until numClasses) {
-                for (i in 0 until featureSize) weightsCell.store(k * featureSize + i, model.weights[k, i])
-                biasCell.store(k, model.biases[k])
-            }
-            totalWeightsCell.store(model.totalWeights)
-            stepCell.store(model.step)
-            crossEntropyCell.store(model.crossEntropy)
+            for (i in restored.weights.indices) weightsCell.store(i, restored.weights[i])
+            for (k in 0 until numClasses) biasCell.store(k, restored.biases[k])
+            totalWeightsCell.store(restored.totalWeights)
+            stepCell.store(restored.step)
+            crossEntropyCell.store(restored.crossEntropy)
             var offset = 0
             for (opt in optimizers) {
                 val size = opt.exportMoments().size
-                opt.restoreMoments(restored.updaterState.subList(offset, offset + size), model.step)
+                opt.restoreMoments(restored.updaterState.subList(offset, offset + size), restored.step)
                 offset += size
             }
         }

@@ -1,6 +1,6 @@
 package com.eignex.kumulant.math
 
-import com.eignex.koblas.DenseMatrix
+import com.eignex.util.linalg.DenseMatrix
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt

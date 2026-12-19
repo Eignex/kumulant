@@ -1,15 +1,17 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.schema.expr.ScalarExpr
+import com.eignex.kumulant.schema.statStateModule
 import com.eignex.kumulant.stat.regression.glm.BayesianRegressionStat
 import com.eignex.kumulant.stat.regression.glm.ConstantRate
 import com.eignex.kumulant.stat.regression.glm.DiagonalRegressionStat
 import com.eignex.kumulant.stat.regression.glm.ExponentialDecay
-import com.eignex.kumulant.stat.regression.glm.LinearRegressionResult
 import com.eignex.kumulant.stat.regression.glm.StepDecay
 import com.eignex.kumulant.stat.regression.glm.StochasticRegressionStat
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import kotlin.math.abs
 import kotlin.random.Random
@@ -19,7 +21,10 @@ import kotlin.test.assertTrue
 
 class VectorSerializationTest {
 
-    private val json = Json { encodeDefaults = false }
+    private val json = Json {
+        encodeDefaults = false
+        serializersModule = statStateModule
+    }
 
     @Test
     fun `sparse and dense updates produce the same fit`() {
@@ -67,18 +72,19 @@ class VectorSerializationTest {
     }
 
     @Test
-    fun `LinearRegressionResult round-trips polymorphically through sealed root`() {
+    fun `linear regression states round-trip polymorphically through StatState`() {
         val sgd = StochasticRegressionStat(featureSize = 2).also { it.update(doubleArrayOf(1.0, 2.0), 0.5) }
         val diag = DiagonalRegressionStat(featureSize = 2, priorPrecision = 0.1)
             .also { it.update(doubleArrayOf(1.0, 2.0), 0.5) }
         val bayes = BayesianRegressionStat(featureSize = 2, priorVariance = 0.5)
             .also { it.update(doubleArrayOf(1.0, 2.0), 0.5) }
+        val serializer = PolymorphicSerializer(StatState::class)
 
-        for (snap in listOf<LinearRegressionResult>(sgd.read(), diag.read(), bayes.read())) {
-            val wire = json.encodeToString(LinearRegressionResult.serializer(), snap)
-            val decoded = json.decodeFromString(LinearRegressionResult.serializer(), wire)
-            assertEquals(snap, decoded, "round-trip failed for ${snap::class.simpleName}")
-            assertEquals(snap::class, decoded::class, "subtype changed on round-trip")
+        for (state in listOf(sgd.exportState(), diag.exportState(), bayes.exportState())) {
+            val wire = json.encodeToString(serializer, state)
+            val decoded = json.decodeFromString(serializer, wire)
+            assertEquals(state, decoded, "round-trip failed for ${state::class.simpleName}")
+            assertEquals(state::class, decoded::class, "subtype changed on round-trip")
         }
     }
 }

@@ -1,7 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.factorCholesky
 import kotlinx.benchmark.Benchmark
@@ -19,7 +18,6 @@ open class CholeskyExtensionBenchmark {
     private lateinit var cross: DenseMatrix
     private lateinit var diagonal: DenseMatrix
     private lateinit var full: DenseMatrix
-    private val workspace = Scratch()
 
     @Setup
     fun setup() {
@@ -36,10 +34,7 @@ open class CholeskyExtensionBenchmark {
     fun extend(): CholeskyFactor = factor.extended(cross, diagonal)
 
     @Benchmark
-    fun extendWithWorkspace(): CholeskyFactor = factor.extended(cross, diagonal, workspace)
-
-    @Benchmark
-    fun refactor(): CholeskyFactor = full.factorCholesky(workspace)
+    fun refactor(): CholeskyFactor = full.factorCholesky()
 
     @Benchmark
     fun factorCopy(): DenseMatrix = factor.lowerFactor()

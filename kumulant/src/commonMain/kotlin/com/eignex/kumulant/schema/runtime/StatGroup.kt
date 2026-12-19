@@ -1,6 +1,5 @@
 package com.eignex.kumulant.schema.runtime
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.PairedStat
@@ -13,6 +12,7 @@ import com.eignex.kumulant.core.combinedConcurrency
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.schema.*
 import com.eignex.kumulant.schema.spec.*
+import com.eignex.util.linalg.Vector
 
 /**
  * Internal base shared by [StatGroup], [PairedStatGroup], and [VectorStatGroup]. Holds the

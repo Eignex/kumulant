@@ -1,7 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.NotPositiveDefinite
 import com.eignex.kumulant.math.factorCholesky
@@ -18,7 +17,6 @@ open class CholeskyRetryBenchmark {
     lateinit var scenario: String
 
     private lateinit var matrix: DenseMatrix
-    private val workspace = Scratch()
 
     @Setup
     fun setup() {
@@ -28,7 +26,7 @@ open class CholeskyRetryBenchmark {
 
     @Benchmark
     fun callerRetry(blackhole: Blackhole) {
-        val result = retryFactor(matrix, workspace)
+        val result = retryFactor(matrix)
         blackhole.consume(result.factor)
         blackhole.consume(result.attempts)
         blackhole.consume(result.shift)
@@ -48,12 +46,12 @@ internal fun retryMatrix(scenario: String): DenseMatrix = DenseMatrix.diagonal(6
     }
 }
 
-internal fun retryFactor(matrix: DenseMatrix, workspace: Scratch): CholeskyRetryResult {
+internal fun retryFactor(matrix: DenseMatrix): CholeskyRetryResult {
     for ((attempt, shift) in RETRY_SHIFTS.withIndex()) {
         val shifted = DenseMatrix.wrap(matrix.rows, matrix.cols, matrix.values.copyOf())
         for (i in 0 until matrix.rows) shifted[i, i] += shift
         try {
-            return CholeskyRetryResult(shifted.factorCholesky(workspace), attempt + 1, shift)
+            return CholeskyRetryResult(shifted.factorCholesky(), attempt + 1, shift)
         } catch (_: NotPositiveDefinite) {
             if (attempt == RETRY_SHIFTS.lastIndex) return CholeskyRetryResult(null, RETRY_SHIFTS.size, shift)
         }

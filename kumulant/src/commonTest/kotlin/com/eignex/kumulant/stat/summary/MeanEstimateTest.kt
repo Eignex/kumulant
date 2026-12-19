@@ -1,8 +1,8 @@
 package com.eignex.kumulant.stat.summary
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

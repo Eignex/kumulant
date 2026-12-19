@@ -1,7 +1,7 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.stat.summary.VarianceStat
+import com.eignex.util.linalg.Vector
 
 /**
  * Ensemble distribution over the mean response at a query point.

@@ -1,7 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import com.eignex.kumulant.math.NotPositiveDefinite
 import com.eignex.kumulant.math.factorCholesky
 import kotlin.math.abs
@@ -35,12 +34,11 @@ class CholeskyFixturesTest {
 
     @Test
     fun `reusable factorization reconstructs benchmark matrices across block boundaries`() {
-        val workspace = Scratch()
         for (size in listOf(63, 64, 65, 127, 128, 129)) {
             for (kind in listOf("precision", "rbf", "matern")) {
                 val matrix = CholeskyFixtures.matrix("$kind:$size")
 
-                val lower = matrix.factorCholesky(workspace).lowerFactor()
+                val lower = matrix.factorCholesky().lowerFactor()
 
                 var error = 0.0
                 var scale = 0.0
@@ -59,17 +57,16 @@ class CholeskyFixturesTest {
 
     @Test
     fun `rank updates agree with full factorization across scales`() {
-        val workspace = Scratch()
         for (size in listOf(8, 32, 65)) {
             for (scale in listOf(1e-100, 1.0, 1e100)) {
                 val matrix = CholeskyFixtures.precision(size)
                 for (i in matrix.values.indices) matrix.values[i] *= scale
-                var factor = matrix.factorCholesky(workspace)
+                var factor = matrix.factorCholesky()
                 val updates = CholeskyFixtures.right(size, 4)
 
                 for (j in 0 until updates.cols) {
                     val update = DoubleArray(size) { updates[it, j] * sqrt(scale) }
-                    factor = factor.rankUpdated(update, workspace)
+                    factor = factor.rankUpdated(update)
                     CholeskyFixtures.addOuterProduct(matrix, update)
                 }
 
@@ -88,14 +85,13 @@ class CholeskyFixturesTest {
 
     @Test
     fun `covariance extensions agree across scales and block boundaries`() {
-        val workspace = Scratch()
         for (kind in listOf("rbf", "matern")) {
             for (size in listOf(63, 65)) {
                 for (scale in listOf(1e-100, 1.0, 1e100)) {
                     val fixture = CholeskyFixtures.extension(size, 4, kind, scale)
-                    val factor = fixture.base.factorCholesky(workspace)
+                    val factor = fixture.base.factorCholesky()
 
-                    val actual = factor.extended(fixture.cross, fixture.diagonal, workspace).lowerFactor().values
+                    val actual = factor.extended(fixture.cross, fixture.diagonal).lowerFactor().values
 
                     val expected = fixture.full.factorCholesky().lowerFactor().values
                     var error = 0.0

@@ -1,6 +1,5 @@
 package com.eignex.kumulant.bandit
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.bandit.contextual.RegressionContextualBandit
 import com.eignex.kumulant.bandit.univariate.BernoulliArm
 import com.eignex.kumulant.bandit.univariate.BetaPosterior
@@ -12,6 +11,7 @@ import com.eignex.kumulant.bandit.univariate.TopTwoThompsonBandit
 import com.eignex.kumulant.feat
 import com.eignex.kumulant.stat.regression.tree.DecisionTreeRegressionStat
 import com.eignex.kumulant.stat.regression.tree.MeanTreePosterior
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,7 +1,5 @@
 package com.eignex.kumulant.schema.spec
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.core.requireAtLeastTwoClasses
 import com.eignex.kumulant.math.HasherRef
 import com.eignex.kumulant.schema.expr.*
@@ -402,9 +400,9 @@ data class BayesianRegression(
     /** GLM link function; `Link.Identity` keeps the strict closed-form Gaussian posterior. */
     val link: Link = StatDefaults.regressionLink,
     /** Prior coefficient mean; null uses the zero vector. */
-    val priorMean: DenseVector? = null,
-    /** Prior coefficient covariance; null uses [priorVariance] times the identity. */
-    val priorCovariance: DenseMatrix? = null,
+    val priorMean: List<Double>? = null,
+    /** Prior coefficient covariance in row-major order; null uses [priorVariance] times the identity. */
+    val priorCovariance: List<List<Double>>? = null,
 ) : RegressionStatSpec<PrecisionRegressionResult>
 
 /** Spec for `StochasticRegressionStat`: online GLM with a configurable optimizer. */

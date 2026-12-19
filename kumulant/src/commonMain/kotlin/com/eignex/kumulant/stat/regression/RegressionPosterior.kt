@@ -1,7 +1,7 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Result
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 

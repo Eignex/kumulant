@@ -1,6 +1,5 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.fitLine
 import com.eignex.kumulant.schema.expr.Const
 import com.eignex.kumulant.schema.optimizer.Adam
@@ -8,6 +7,7 @@ import com.eignex.kumulant.schema.optimizer.Sgd
 import com.eignex.kumulant.stat.regression.glm.ConstantRate
 import com.eignex.kumulant.stat.regression.glm.Penalty
 import com.eignex.kumulant.stat.regression.glm.StochasticRegressionStat
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test

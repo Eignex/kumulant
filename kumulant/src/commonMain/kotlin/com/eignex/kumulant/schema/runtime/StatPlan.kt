@@ -834,7 +834,16 @@ internal fun RegressionStatSpec<*>.compileRegression(path: String): StatPlan<Reg
 
     is BayesianRegression ->
         StatPlan(path) { concurrency ->
-            BayesianRegressionStat(featureSize, priorVariance, link, concurrency, priorMean, priorCovariance)
+            BayesianRegressionStat(
+                featureSize,
+                priorVariance,
+                link,
+                concurrency,
+                priorMean?.let { com.eignex.util.linalg.DenseVector.wrap(it.toDoubleArray()) },
+                priorCovariance?.let { rows ->
+                    com.eignex.util.linalg.DenseMatrix.ofRows(Array(rows.size) { rows[it].toDoubleArray() })
+                },
+            )
         }
 
     is StochasticRegression ->

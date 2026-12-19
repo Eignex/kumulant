@@ -1,23 +1,23 @@
 package com.eignex.kumulant.schema.expr
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
-import com.eignex.koblas.forEachStored
 import com.eignex.koblas.koblas
-import com.eignex.koblas.norm
-import com.eignex.koblas.sum
 import com.eignex.kumulant.core.HasCenterScale
 import com.eignex.kumulant.core.HasMinMax
 import com.eignex.kumulant.core.IndexedResult
 import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.dot
+import com.eignex.kumulant.core.norm
+import com.eignex.kumulant.core.sum
 import com.eignex.kumulant.schema.serialization.BoolExprSerializer
 import com.eignex.kumulant.schema.serialization.ScalarExprSerializer
 import com.eignex.kumulant.schema.serialization.VectorExprSerializer
 import com.eignex.kumulant.stream.DEFAULT_TARGET_HIGH
 import com.eignex.kumulant.stream.DEFAULT_TARGET_LOW
 import com.eignex.util.arrays.emptyDoubleArray
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
@@ -615,7 +615,7 @@ private object ArrayInput : ExprInput<DoubleArray> {
     override fun get(v: DoubleArray, index: Int): Double = v[index]
 
     override fun fold(v: DoubleArray, op: VFoldOp): Double = when (op) {
-        VFoldOp.Sum -> koblas.sum(DenseVector.wrap(v))
+        VFoldOp.Sum -> koblas.sum(v.size, v)
 
         VFoldOp.Product -> {
             var p = 1.0
@@ -625,7 +625,7 @@ private object ArrayInput : ExprInput<DoubleArray> {
 
         VFoldOp.Mean -> {
             require(v.isNotEmpty()) { "VFold.Mean on empty vector" }
-            koblas.sum(DenseVector.wrap(v)) / v.size
+            koblas.sum(v.size, v) / v.size
         }
 
         VFoldOp.Min -> {
@@ -642,12 +642,12 @@ private object ArrayInput : ExprInput<DoubleArray> {
             m
         }
 
-        VFoldOp.Norm2 -> koblas.nrm2(DenseVector.wrap(v))
+        VFoldOp.Norm2 -> koblas.nrm2(v.size, v)
     }
 
     override fun dot(v: DoubleArray, expression: VDot): Double {
         expression.requireSize(v.size)
-        return koblas.dot(DenseVector.wrap(expression.coefficients, 0, v.size), DenseVector.wrap(v))
+        return koblas.dot(v.size, expression.coefficients, v)
     }
 
     override fun allFinite(v: DoubleArray): Boolean = v.all { it.isFinite() }
@@ -705,10 +705,7 @@ private object VectorInput : ExprInput<Vector> {
         expression.requireSize(v.size)
         val weights = expression.coefficients
         return when {
-            v is DenseVector -> koblas.dot(
-                DenseVector.wrap(weights, 0, v.size),
-                DenseVector.wrap(v.values, v.offset, v.size, v.stride),
-            )
+            v is DenseVector -> koblas.dot(v.size, weights, v.values, yOffset = v.offset, yStride = v.stride)
 
             // Implicit zeros must still multiply nonfinite coefficients to produce NaN.
             v is SparseVector && expression.finiteCoefficients ->

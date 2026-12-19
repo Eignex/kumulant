@@ -1,6 +1,5 @@
 package com.eignex.kumulant.bandit.contextual
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.bandit.ContextualBandit
 import com.eignex.kumulant.bandit.ContextualScorable
 import com.eignex.kumulant.bandit.PerArmBandit
@@ -13,6 +12,7 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.regression.RegressionPosterior
 import com.eignex.util.arrays.argMaxOf
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random

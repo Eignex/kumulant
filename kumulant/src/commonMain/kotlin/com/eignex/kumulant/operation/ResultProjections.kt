@@ -1,6 +1,5 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
@@ -17,6 +16,7 @@ import com.eignex.kumulant.stat.summary.MadResult
 import com.eignex.kumulant.stat.summary.VarianceResult
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
 import com.eignex.kumulant.stat.summary.medianAbsoluteDeviation
+import com.eignex.util.linalg.DenseVector
 
 internal fun SeriesStat<Result>.project(projection: ResultProjection): SeriesStat<Result> {
     val baseline = read(0L)

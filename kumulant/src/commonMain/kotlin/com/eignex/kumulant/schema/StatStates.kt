@@ -1,7 +1,5 @@
 package com.eignex.kumulant.schema
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.bandit.TrackedContextualState
 import com.eignex.kumulant.bandit.TrackedUnivariateState
 import com.eignex.kumulant.bandit.contextual.RegressionContextualState
@@ -33,11 +31,11 @@ import com.eignex.kumulant.stat.quantile.SparseHistogramResult
 import com.eignex.kumulant.stat.quantile.TDigestResult
 import com.eignex.kumulant.stat.rate.CounterRateState
 import com.eignex.kumulant.stat.rate.RateResult
-import com.eignex.kumulant.stat.regression.GaussianNaiveBayesResult
+import com.eignex.kumulant.stat.regression.GaussianNaiveBayesState
 import com.eignex.kumulant.stat.regression.SoftmaxRegressionState
-import com.eignex.kumulant.stat.regression.glm.DiagonalRegressionResult
-import com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult
-import com.eignex.kumulant.stat.regression.glm.StochasticRegressionResult
+import com.eignex.kumulant.stat.regression.glm.DiagonalRegressionState
+import com.eignex.kumulant.stat.regression.glm.PrecisionRegressionState
+import com.eignex.kumulant.stat.regression.glm.StochasticRegressionState
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.regression.tree.ClassCountsResult
 import com.eignex.kumulant.stat.regression.tree.TreeState
@@ -106,7 +104,7 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(MadResult::class)
         subclass(RateResult::class)
         subclass(UnivariateRegressionResult::class)
-        subclass(GaussianNaiveBayesResult::class)
+        subclass(GaussianNaiveBayesState::class)
         subclass(ExponentialSmoothingResult::class)
         subclass(GateState::class)
         subclass(HysteresisState::class)
@@ -120,9 +118,9 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(SpaceSavingState::class)
         subclass(ReservoirResult::class)
         subclass(CounterRateState::class)
-        subclass(StochasticRegressionResult::class)
-        subclass(DiagonalRegressionResult::class)
-        subclass(PrecisionRegressionResult::class)
+        subclass(StochasticRegressionState::class)
+        subclass(DiagonalRegressionState::class)
+        subclass(PrecisionRegressionState::class)
         subclass(SoftmaxRegressionState::class)
         subclass(TreeState::class)
         subclass(MultiArmedState::class)
@@ -131,9 +129,5 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(RegressionContextualState::class)
         subclass(TrackedUnivariateState::class)
         subclass(TrackedContextualState::class)
-    }
-    // Optimizer moments are typed as vectors; states only ever hold dense ones.
-    polymorphic(Vector::class) {
-        subclass(DenseVector::class)
     }
 }

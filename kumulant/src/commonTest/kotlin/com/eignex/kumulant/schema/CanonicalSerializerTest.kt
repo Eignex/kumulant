@@ -2,8 +2,6 @@
 
 package com.eignex.kumulant.schema
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.bandit.contextual.ContextualBanditSpec
 import com.eignex.kumulant.bandit.contextual.RegressionContextualSpec
 import com.eignex.kumulant.bandit.contextual.TrackedContextualSpec
@@ -285,8 +283,8 @@ class CanonicalSerializerTest {
             BayesianRegression(2).withFeedback(Variance.vectorized(2), Center),
             BayesianRegression(
                 2,
-                priorMean = DenseVector.of(doubleArrayOf(1.0, 2.0)),
-                priorCovariance = DenseMatrix.ofRows(arrayOf(doubleArrayOf(2.0, 0.5), doubleArrayOf(0.5, 1.0))),
+                priorMean = listOf(1.0, 2.0),
+                priorCovariance = listOf(listOf(2.0, 0.5), listOf(0.5, 1.0)),
             ),
             DecisionTreeRegression(1, emptyList(), leafArm = Variance.withWeight(2.0)),
             RandomForestRegression(1, emptyList(), leafArm = Variance.withWeight(2.0)),

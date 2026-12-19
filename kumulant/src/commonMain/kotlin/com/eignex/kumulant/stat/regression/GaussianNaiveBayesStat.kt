@@ -1,8 +1,5 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.RegressionStat
@@ -21,6 +18,9 @@ import com.eignex.util.arrays.argMaxOf
 import com.eignex.util.concurrent.DoubleCell
 import com.eignex.util.concurrent.DoubleCellArray
 import com.eignex.util.concurrent.guarded
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.ln
@@ -38,8 +38,6 @@ private const val SMALL_PROB: Double = 1e-300
  * `log p(c | x)  proportional to  log prior[c] - 0.5 * Sum_i [log(2 pi var) + (x_i - mu)^2 / var]`
  * with [varianceFloor] applied to each per-class variance to keep the log term finite.
  */
-@Serializable
-@SerialName("GaussianNaiveBayesResult")
 data class GaussianNaiveBayesResult(
     /** Number of input features. */
     val featureSize: Int,
@@ -55,8 +53,7 @@ data class GaussianNaiveBayesResult(
     override val totalWeights: Double,
     /** Lower bound applied to per-class variances at predict time. */
     val varianceFloor: Double,
-) : HasObservationCount,
-    StatState {
+) : HasObservationCount {
 
     init {
         require(means.rows == numClasses && means.cols == featureSize) {
@@ -107,6 +104,40 @@ data class GaussianNaiveBayesResult(
 
     /** Argmax class index for [x]. */
     fun predict(x: Vector): Int = argMaxOf(numClasses) { k -> logPosterior(x, k) }
+}
+
+@Serializable
+@SerialName("GaussianNaiveBayesState")
+internal class GaussianNaiveBayesState(
+    val featureSize: Int,
+    val numClasses: Int,
+    val means: DoubleArray,
+    val m2: DoubleArray,
+    val classWeights: DoubleArray,
+    val totalWeights: Double,
+    val varianceFloor: Double,
+) : StatState {
+    override fun equals(other: Any?): Boolean = this === other || (
+        other is GaussianNaiveBayesState &&
+            featureSize == other.featureSize &&
+            numClasses == other.numClasses &&
+            means.contentEquals(other.means) &&
+            m2.contentEquals(other.m2) &&
+            classWeights.contentEquals(other.classWeights) &&
+            totalWeights == other.totalWeights &&
+            varianceFloor == other.varianceFloor
+        )
+
+    override fun hashCode(): Int {
+        var result = featureSize
+        result = 31 * result + numClasses
+        result = 31 * result + means.contentHashCode()
+        result = 31 * result + m2.contentHashCode()
+        result = 31 * result + classWeights.contentHashCode()
+        result = 31 * result + totalWeights.hashCode()
+        result = 31 * result + varianceFloor.hashCode()
+        return result
+    }
 }
 
 /**
@@ -235,23 +266,43 @@ class GaussianNaiveBayesStat(
         }
     }
 
-    override fun exportState(): GaussianNaiveBayesResult = read()
+    override fun exportState(): StatState = lock.guarded {
+        val total = numClasses * featureSize
+        GaussianNaiveBayesState(
+            featureSize = featureSize,
+            numClasses = numClasses,
+            means = DoubleArray(total) { meanCell.load(it) },
+            m2 = DoubleArray(total) { m2Cell.load(it) },
+            classWeights = DoubleArray(numClasses) { classWeightCell.load(it) },
+            totalWeights = totalWeightCell.load(),
+            varianceFloor = varianceFloor,
+        )
+    }
 
     override fun validateState(state: StatState) {
-        validateMerge(state.requireState<GaussianNaiveBayesResult>(this))
+        val restored = state.requireState<GaussianNaiveBayesState>(this)
+        require(restored.featureSize == featureSize && restored.numClasses == numClasses) {
+            "restoreState: shape mismatch " +
+                "(${restored.numClasses}x${restored.featureSize}) vs (${numClasses}x$featureSize)"
+        }
+        val expected = numClasses * featureSize
+        require(restored.means.size == expected && restored.m2.size == expected) {
+            "restoreState: expected $expected feature entries"
+        }
+        require(restored.classWeights.size == numClasses) {
+            "restoreState: classWeights length ${restored.classWeights.size} must match $numClasses"
+        }
+        require(restored.varianceFloor > 0.0) { "varianceFloor must be positive; got ${restored.varianceFloor}" }
     }
 
     override fun restoreState(state: StatState) {
         validateState(state)
-        val restored = state as GaussianNaiveBayesResult
+        val restored = state as GaussianNaiveBayesState
         lock.guarded {
-            for (c in 0 until numClasses) {
-                val w = restored.classWeights[c]
-                classWeightCell.store(c, w)
-                for (i in 0 until featureSize) {
-                    meanCell.store(c * featureSize + i, restored.means[c, i])
-                    m2Cell.store(c * featureSize + i, restored.variances[c, i] * w)
-                }
+            for (c in 0 until numClasses) classWeightCell.store(c, restored.classWeights[c])
+            for (i in 0 until numClasses * featureSize) {
+                meanCell.store(i, restored.means[i])
+                m2Cell.store(i, restored.m2[i])
             }
             totalWeightCell.store(restored.totalWeights)
         }

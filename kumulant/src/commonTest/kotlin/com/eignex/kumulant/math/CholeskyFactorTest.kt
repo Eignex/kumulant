@@ -1,7 +1,6 @@
 package com.eignex.kumulant.math
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.test.Test
@@ -62,7 +61,7 @@ class CholeskyFactorTest {
             val right = doubleArrayOf(8.0, 12.0)
             val out = if (inPlace) right else DoubleArray(2) { Double.NaN }
 
-            val result = factor.solveInto(right, out, Scratch())
+            val result = factor.solveInto(right, out)
 
             assertSame(out, result)
             assertContentEquals(doubleArrayOf(1.0, 2.0), result)
@@ -76,7 +75,7 @@ class CholeskyFactorTest {
             val right = DenseMatrix.wrap(2, 2, doubleArrayOf(8.0, 12.0, -8.0, -12.0))
             val out = if (inPlace) DenseMatrix.wrap(2, 2, right.values) else DenseMatrix.zero(2, 2)
 
-            val result = factor.solveInto(right, out, Scratch())
+            val result = factor.solveInto(right, out)
 
             assertSame(out, result)
             assertContentEquals(doubleArrayOf(1.0, 2.0, -1.0, -2.0), result.values)
@@ -86,12 +85,11 @@ class CholeskyFactorTest {
     @Test
     fun `reusable triangular destinations support both orientations`() {
         val factor = DenseMatrix.wrap(2, 2, doubleArrayOf(4.0, 2.0, 2.0, 5.0)).factorCholesky()
-        val workspace = Scratch()
         val out = DenseMatrix.zero(2, 1)
         for (transpose in listOf(false, true)) {
             val right = DenseMatrix.wrap(2, 1, if (transpose) doubleArrayOf(4.0, 4.0) else doubleArrayOf(2.0, 5.0))
 
-            factor.solveLowerInto(right, out, transpose, workspace)
+            factor.solveLowerInto(right, out, transpose)
 
             assertContentEquals(doubleArrayOf(1.0, 2.0), out.values)
         }
@@ -116,7 +114,7 @@ class CholeskyFactorTest {
     fun `rank update factors the outer product added to the original matrix`() {
         val factor = DenseMatrix.wrap(2, 2, doubleArrayOf(4.0, 2.0, 2.0, 5.0)).factorCholesky()
 
-        val updated = factor.rankUpdated(doubleArrayOf(1.0, -2.0), Scratch())
+        val updated = factor.rankUpdated(doubleArrayOf(1.0, -2.0))
 
         val solution = updated.solve(doubleArrayOf(5.0, 18.0))
         assertEquals(1.0, solution[0], 1e-13)
@@ -143,7 +141,6 @@ class CholeskyFactorTest {
 
     @Test
     fun `extension recovers a known factor across block boundaries`() {
-        val workspaces = listOf(Scratch(), null)
         for ((size, added) in listOf(
             0 to 0,
             0 to 4,
@@ -182,20 +179,18 @@ class CholeskyFactorTest {
             )
             val order = size + added
 
-            for (workspace in workspaces) {
-                val actual = factor.extended(cross, diagonal, workspace).lowerFactor().values
+            val actual = factor.extended(cross, diagonal).lowerFactor().values
 
-                var error = 0.0
-                for (i in actual.indices) {
-                    val expected = when {
-                        i % order < i / order -> 0.0
-                        i % order == i / order -> 2.0
-                        else -> tail
-                    }
-                    error = maxOf(error, abs(actual[i] - expected))
+            var error = 0.0
+            for (i in actual.indices) {
+                val expected = when {
+                    i % order < i / order -> 0.0
+                    i % order == i / order -> 2.0
+                    else -> tail
                 }
-                assertTrue(error < 1e-12, "size=$size added=$added pooled=${workspace != null} error=$error")
+                error = maxOf(error, abs(actual[i] - expected))
             }
+            assertTrue(error < 1e-12, "size=$size added=$added error=$error")
         }
     }
 
@@ -220,7 +215,7 @@ class CholeskyFactorTest {
         val cross = DenseMatrix.wrap(2, 1, doubleArrayOf(0.5, 0.25))
         val diagonal = DenseMatrix.diagonal(1, 2.0)
 
-        factor.extended(cross, diagonal, Scratch())
+        factor.extended(cross, diagonal)
 
         assertContentEquals(doubleArrayOf(0.5, 0.25), cross.values)
         assertContentEquals(doubleArrayOf(2.0), diagonal.values)
@@ -239,13 +234,12 @@ class CholeskyFactorTest {
     }
 
     @Test
-    fun `workspace remains reusable after a rejected extension`() {
-        val workspace = Scratch()
+    fun `factor remains reusable after a rejected extension`() {
         val factor = DenseMatrix.diagonal(2, 1.0).factorCholesky()
         val cross = DenseMatrix.zero(2, 1)
-        assertFailsWith<NotPositiveDefinite> { factor.extended(cross, DenseMatrix.diagonal(1, -1.0), workspace) }
+        assertFailsWith<NotPositiveDefinite> { factor.extended(cross, DenseMatrix.diagonal(1, -1.0)) }
 
-        val result = factor.extended(cross, DenseMatrix.diagonal(1, 1.0), workspace)
+        val result = factor.extended(cross, DenseMatrix.diagonal(1, 1.0))
 
         assertContentEquals(DenseMatrix.diagonal(3, 1.0).values, result.lowerFactor().values)
     }
@@ -298,12 +292,11 @@ class CholeskyFactorTest {
     }
 
     @Test
-    fun `workspace factorization preserves its input and returns an owned factor`() {
+    fun `repeated factorization preserves its input and returns an owned factor`() {
         val matrix = DenseMatrix.wrap(2, 2, doubleArrayOf(4.0, 2.0, Double.NaN, 5.0))
-        val workspace = Scratch()
 
-        val factor = matrix.factorCholesky(workspace)
-        matrix.factorCholesky(workspace)
+        val factor = matrix.factorCholesky()
+        matrix.factorCholesky()
 
         assertContentEquals(doubleArrayOf(4.0, 2.0, Double.NaN, 5.0), matrix.values)
         matrix.values.fill(0.0)
@@ -384,9 +377,9 @@ class CholeskyFactorTest {
                 factor.solveLower(right, transpose = true).values,
             )
             val destinations = listOf(
-                factor.solveInto(right, out, Scratch()).values.copyOf(),
-                factor.solveLowerInto(right, out, workspace = Scratch()).values.copyOf(),
-                factor.solveLowerInto(right, out, true, Scratch()).values.copyOf(),
+                factor.solveInto(right, out).values.copyOf(),
+                factor.solveLowerInto(right, out).values.copyOf(),
+                factor.solveLowerInto(right, out, true).values.copyOf(),
             )
 
             var error = 0.0
@@ -407,10 +400,10 @@ class CholeskyFactorTest {
         assertTrue(factor.solve(doubleArrayOf()).isEmpty())
         assertEquals(3, factor.solve(DenseMatrix.zero(0, 3)).cols)
         val destination = DenseMatrix.zero(0, 3)
-        assertSame(destination, factor.solveInto(DenseMatrix.zero(0, 3), destination, Scratch()))
-        assertSame(destination, factor.solveLowerInto(destination, destination, workspace = Scratch()))
-        assertTrue(factor.solveInto(doubleArrayOf(), doubleArrayOf(), Scratch()).isEmpty())
-        assertEquals(0, factor.rankUpdated(doubleArrayOf(), Scratch()).size)
+        assertSame(destination, factor.solveInto(DenseMatrix.zero(0, 3), destination))
+        assertSame(destination, factor.solveLowerInto(destination, destination))
+        assertTrue(factor.solveInto(doubleArrayOf(), doubleArrayOf()).isEmpty())
+        assertEquals(0, factor.rankUpdated(doubleArrayOf()).size)
         assertEquals(0, DenseMatrix.diagonal(2, 4.0).factorCholesky().solve(DenseMatrix.zero(2, 0)).cols)
     }
 

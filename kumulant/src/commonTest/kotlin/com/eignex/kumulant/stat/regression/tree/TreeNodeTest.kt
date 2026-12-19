@@ -1,8 +1,8 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.stat.summary.VarianceStat
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame

@@ -1,6 +1,5 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.PairedStat
@@ -9,6 +8,7 @@ import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.util.linalg.Vector
 import kotlin.time.Duration
 
 // Inert weights are dropped before advancing a gate, preserving the phase of later updates.

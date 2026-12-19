@@ -1,9 +1,9 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseVector
 import com.eignex.koblas.KoblasEngine
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.kumulant.schema.expr.ScalarExpr
 import com.eignex.kumulant.schema.expr.V
 import com.eignex.kumulant.schema.expr.VFoldOp
@@ -54,18 +54,24 @@ open class VectorExprBenchmark {
             "strided" -> DenseVector.wrap(DoubleArray(featureSize * 2) { values[it / 2] }, 0, featureSize, 2)
             else -> CustomVector(values)
         }
-        val weights = DenseVector.of(DoubleArray(featureSize) { if (it % 2 == 0) 1.0 else -1.0 })
-        dot = vDot(*weights.values)
+        val weights = DoubleArray(featureSize) { if (it % 2 == 0) 1.0 else -1.0 }
+        dot = vDot(*weights)
         val engine = KoblasEngine.scalar
         scalarDotCall = when (val source = input) {
             is DenseVector -> {
-                { engine.dot(weights, source) }
+                { engine.dot(featureSize, weights, source.values, yOffset = source.offset, yStride = source.stride) }
             }
             is SparseVector -> {
-                { engine.dot(weights, source) }
+                {
+                    var sum = 0.0
+                    val indices = source.indices
+                    val sparseValues = source.values
+                    for (k in 0 until source.nnz) sum += weights[indices[k]] * sparseValues[k]
+                    sum
+                }
             }
-            else -> DenseVector.wrap(source.toDoubleArray()).let { features ->
-                { engine.dot(weights, features) }
+            else -> source.toDoubleArray().let { features ->
+                { engine.dot(featureSize, weights, features) }
             }
         }
     }
@@ -98,9 +104,9 @@ open class VectorExprBenchmark {
 
     private class CustomVector(private val values: DoubleArray) : Vector {
         override val size: Int get() = values.size
-        override fun get(i: Int): Double = values[i]
-        override fun set(i: Int, v: Double) {
-            values[i] = v
+        override fun get(index: Int): Double = values[index]
+        override fun set(index: Int, value: Double) {
+            values[index] = value
         }
         override fun toDoubleArray(): DoubleArray = values.copyOf()
     }
