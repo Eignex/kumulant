@@ -29,7 +29,7 @@ wrappers, decaying accumulators) treat it as the ordering signal; pass a
 monotonic stamp when replaying a log.
 
 [VectorStat] and [RegressionStat] both accept a `Vector`
-([com.eignex.koblas.Vector]) so sparse callers can feed
+([com.eignex.util.linalg.Vector]) so sparse callers can feed
 sparse vectors without materialising them. Each also exposes a
 `DoubleArray` convenience overload that wraps the array in an
 `DenseVector` before forwarding.

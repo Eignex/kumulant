@@ -10,9 +10,10 @@ plugins {
     id("org.jetbrains.kotlinx.benchmark")
 }
 
+val koblasPin = "0.1.1-ci.50547083846.1-20261219.222040-1"
+
 repositories {
     mavenCentral()
-    // The pinned koblas snapshot arrives transitively through :kumulant.
     maven("https://central.sonatype.com/repository/maven-snapshots/") {
         mavenContent { snapshotsOnly() }
     }
@@ -51,6 +52,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":kumulant"))
+            implementation("com.eignex:koblas:$koblasPin") {
+                version { strictly(koblasPin) }
+            }
             implementation("org.jetbrains.kotlinx:kotlinx-benchmark-runtime:0.4.17")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.12.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
@@ -61,6 +65,16 @@ kotlin {
         jvmMain.dependencies { implementation("com.eignex:lab-bench:$labBenchVersion") }
         jvmTest.dependencies {
             implementation(kotlin("test-junit"))
+        }
+    }
+}
+
+dependencies {
+    constraints {
+        for (module in listOf("jvm", "linuxx64")) {
+            add("commonMainImplementation", "com.eignex:koblas-$module:$koblasPin") {
+                version { strictly(koblasPin) }
+            }
         }
     }
 }

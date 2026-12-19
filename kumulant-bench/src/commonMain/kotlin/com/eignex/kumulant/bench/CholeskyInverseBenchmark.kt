@@ -1,7 +1,7 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.math.factorCholesky
 import com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult
@@ -47,15 +47,13 @@ open class CholeskyInverseBenchmark {
                 work[column] = coefficient
                 if (coefficient != 0.0) {
                     val tail = n - column - 1
-                    kernels.axpy(-coefficient, DenseVector.wrap(lower, base + 1, tail), DenseVector.wrap(work,
-                        column + 1, tail))
+                    kernels.axpy(tail, -coefficient, lower, work, xOffset = base + 1, yOffset = column + 1)
                 }
             }
             for (i in n - 1 downTo j) {
                 val base = i + i * n
                 val tail = n - i - 1
-                val correction = kernels.dot(
-                    DenseVector.wrap(lower, base + 1, tail), DenseVector.wrap(work, i + 1, tail))
+                val correction = kernels.dot(tail, lower, work, xOffset = base + 1, yOffset = i + 1)
                 work[i] = (work[i] - correction) / lower[base]
             }
             for (i in j until n) {

@@ -1,6 +1,5 @@
 package com.eignex.kumulant.schema
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.schema.expr.X
 import com.eignex.kumulant.schema.expr.isFinite
@@ -15,6 +14,7 @@ import com.eignex.kumulant.schema.spec.StatSpec
 import com.eignex.kumulant.schema.spec.StochasticRegression
 import com.eignex.kumulant.schema.spec.Sum
 import com.eignex.skema.SchemaJson
+import com.eignex.util.linalg.DenseVector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -1,7 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.factorCholesky
 import kotlinx.benchmark.Benchmark
@@ -19,7 +18,6 @@ open class CholeskySolveBenchmark {
     private lateinit var factor: CholeskyFactor
     private lateinit var right: DenseMatrix
     private lateinit var out: DenseMatrix
-    private val workspace = Scratch()
 
     @Setup
     fun setup() {
@@ -34,20 +32,20 @@ open class CholeskySolveBenchmark {
     fun solveMatrix(): DenseMatrix = factor.solve(right)
 
     @Benchmark
-    fun solveMatrixInto(): DenseMatrix = factor.solveInto(right, out, workspace)
+    fun solveMatrixInto(): DenseMatrix = factor.solveInto(right, out)
 
     @Benchmark
     fun solveLower(): DenseMatrix = factor.solveLower(right)
 
     @Benchmark
-    fun solveLowerInto(): DenseMatrix = factor.solveLowerInto(right, out, workspace = workspace)
+    fun solveLowerInto(): DenseMatrix = factor.solveLowerInto(right, out)
 
     @Benchmark
     fun solveLowerTranspose(): DenseMatrix = factor.solveLower(right, transpose = true)
 
     @Benchmark
     fun solveLowerTransposeInto(): DenseMatrix =
-        factor.solveLowerInto(right, out, transpose = true, workspace = workspace)
+        factor.solveLowerInto(right, out, transpose = true)
 
     @Benchmark
     fun copyRightInto(): DenseMatrix {
@@ -62,6 +60,6 @@ open class CholeskySolveBenchmark {
 
     @Benchmark
     fun candidateBatchesInto(blackhole: Blackhole) {
-        repeat(16) { blackhole.consume(factor.solveLowerInto(right, out, workspace = workspace)) }
+        repeat(16) { blackhole.consume(factor.solveLowerInto(right, out)) }
     }
 }

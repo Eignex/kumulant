@@ -1,7 +1,7 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import com.eignex.util.linalg.DenseVector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

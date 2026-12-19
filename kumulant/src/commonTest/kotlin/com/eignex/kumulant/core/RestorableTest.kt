@@ -1,6 +1,5 @@
 package com.eignex.kumulant.core
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.bandit.Bandit
 import com.eignex.kumulant.bandit.ContextualBandit
 import com.eignex.kumulant.bandit.Snapshotable
@@ -173,6 +172,7 @@ import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
 import com.eignex.kumulant.stat.regression.tree.ThompsonTreePosterior
 import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
 import com.eignex.kumulant.stat.regression.tree.UcbTreePosterior
+import com.eignex.util.linalg.DenseVector
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.cbor.Cbor

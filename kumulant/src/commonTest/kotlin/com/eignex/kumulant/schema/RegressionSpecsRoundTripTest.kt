@@ -1,7 +1,5 @@
 package com.eignex.kumulant.schema
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.feat
@@ -166,8 +164,8 @@ class RegressionSpecsRoundTripTest {
     }
 
     @Test fun `custom Bayesian priors survive serialization and initialization`() {
-        val mean = DenseVector.of(doubleArrayOf(1.0, 2.0))
-        val covariance = DenseMatrix.ofRows(arrayOf(doubleArrayOf(2.0, 0.5), doubleArrayOf(0.5, 1.0)))
+        val mean = listOf(1.0, 2.0)
+        val covariance = listOf(listOf(2.0, 0.5), listOf(0.5, 1.0))
         val spec: StatSpec = BayesianRegression(2, priorMean = mean, priorCovariance = covariance)
         val decoded = SchemaJson.decodeFromString<StatSpec>(SchemaJson.encodeToString(spec)) as RegressionStatSpec<*>
 
@@ -175,7 +173,7 @@ class RegressionSpecsRoundTripTest {
 
         for (i in 0 until 2) {
             assertEquals(mean[i], result.weights[i], DELTA)
-            for (j in 0 until 2) assertEquals(covariance[i, j], result.covariance()[i, j], DELTA)
+            for (j in 0 until 2) assertEquals(covariance[i][j], result.covariance()[i, j], DELTA)
         }
     }
 

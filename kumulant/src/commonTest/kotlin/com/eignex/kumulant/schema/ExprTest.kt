@@ -1,8 +1,5 @@
 package com.eignex.kumulant.schema
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.ResultList
@@ -16,6 +13,9 @@ import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.summary.SumResult
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
 import com.eignex.skema.SchemaJson
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,9 +26,9 @@ class ExprTest {
 
     private class NoMaterializeVector(private val values: DoubleArray) : Vector {
         override val size: Int get() = values.size
-        override fun get(i: Int): Double = values[i]
-        override fun set(i: Int, v: Double) {
-            values[i] = v
+        override fun get(index: Int): Double = values[index]
+        override fun set(index: Int, value: Double) {
+            values[index] = value
         }
         override fun toDoubleArray(): DoubleArray = error("expression materialised its vector input")
     }
@@ -556,9 +556,9 @@ class ExprTest {
         class CountingVector(private val values: DoubleArray) : Vector {
             var reads = 0
             override val size: Int get() = values.size
-            override fun get(i: Int): Double = values[i].also { reads++ }
-            override fun set(i: Int, v: Double) {
-                values[i] = v
+            override fun get(index: Int): Double = values[index].also { reads++ }
+            override fun set(index: Int, value: Double) {
+                values[index] = value
             }
             override fun toDoubleArray(): DoubleArray = error("expression materialised its vector input")
         }

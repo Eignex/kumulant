@@ -27,17 +27,17 @@ public final class com/eignex/kumulant/bandit/BanditFactoryKt {
 }
 
 public abstract interface class com/eignex/kumulant/bandit/ContextualBandit : com/eignex/kumulant/bandit/Bandit {
-	public abstract fun choose (Lcom/eignex/koblas/Vector;)I
-	public abstract fun update (ILcom/eignex/koblas/Vector;DD)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/koblas/Vector;DDILjava/lang/Object;)V
+	public abstract fun choose (Lcom/eignex/util/linalg/Vector;)I
+	public abstract fun update (ILcom/eignex/util/linalg/Vector;DD)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/util/linalg/Vector;DDILjava/lang/Object;)V
 }
 
 public final class com/eignex/kumulant/bandit/ContextualBandit$DefaultImpls {
-	public static synthetic fun update$default (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/koblas/Vector;DDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/util/linalg/Vector;DDILjava/lang/Object;)V
 }
 
 public abstract interface class com/eignex/kumulant/bandit/ContextualScorable {
-	public abstract fun evaluate (ILcom/eignex/koblas/Vector;)D
+	public abstract fun evaluate (ILcom/eignex/util/linalg/Vector;)D
 }
 
 public abstract interface class com/eignex/kumulant/bandit/PerArmBandit : com/eignex/kumulant/bandit/Snapshotable {
@@ -61,7 +61,7 @@ public abstract interface class com/eignex/kumulant/bandit/Snapshotable {
 public final class com/eignex/kumulant/bandit/TrackedContextualBandit : com/eignex/kumulant/bandit/ContextualBandit {
 	public fun <init> (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun choose (Lcom/eignex/koblas/Vector;)I
+	public fun choose (Lcom/eignex/util/linalg/Vector;)I
 	public final fun chooseResult ()Lcom/eignex/kumulant/core/Result;
 	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getContextFeatureSize ()I
@@ -70,7 +70,7 @@ public final class com/eignex/kumulant/bandit/TrackedContextualBandit : com/eign
 	public fun getRandom ()Lkotlin/random/Random;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (ILcom/eignex/koblas/Vector;DD)V
+	public fun update (ILcom/eignex/util/linalg/Vector;DD)V
 	public final fun updateArmRewardResult ()Lcom/eignex/kumulant/core/Result;
 	public final fun updateJointResult ()Lcom/eignex/kumulant/core/Result;
 	public final fun updateMarginalResult ()Lcom/eignex/kumulant/core/Result;
@@ -121,10 +121,10 @@ public final class com/eignex/kumulant/bandit/contextual/RegressionContextualBan
 	public synthetic fun <init> (ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/stat/regression/RegressionPosterior;DLcom/eignex/kumulant/core/RegressionStat;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun armResult (I)Lcom/eignex/kumulant/core/Result;
 	public final fun armStat (I)Lcom/eignex/kumulant/core/RegressionStat;
-	public fun choose (Lcom/eignex/koblas/Vector;)I
+	public fun choose (Lcom/eignex/util/linalg/Vector;)I
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/contextual/RegressionContextualBandit;
-	public fun evaluate (ILcom/eignex/koblas/Vector;)D
+	public fun evaluate (ILcom/eignex/util/linalg/Vector;)D
 	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getExploration ()D
 	public fun getNbrArms ()I
@@ -138,7 +138,7 @@ public final class com/eignex/kumulant/bandit/contextual/RegressionContextualBan
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public synthetic fun snapshot ()Ljava/lang/Object;
 	public fun snapshot ()Ljava/util/List;
-	public fun update (ILcom/eignex/koblas/Vector;DD)V
+	public fun update (ILcom/eignex/util/linalg/Vector;DD)V
 	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
 }
 
@@ -1284,13 +1284,13 @@ public abstract interface class com/eignex/kumulant/core/HasCenterScale : com/ei
 public abstract interface class com/eignex/kumulant/core/HasLinearModel : com/eignex/kumulant/core/Result {
 	public abstract fun getBias ()D
 	public fun getFeatureSize ()I
-	public abstract fun getWeights ()Lcom/eignex/koblas/Vector;
-	public fun predict (Lcom/eignex/koblas/Vector;)D
+	public abstract fun getWeights ()Lcom/eignex/util/linalg/Vector;
+	public fun predict (Lcom/eignex/util/linalg/Vector;)D
 }
 
 public final class com/eignex/kumulant/core/HasLinearModel$DefaultImpls {
 	public static fun getFeatureSize (Lcom/eignex/kumulant/core/HasLinearModel;)I
-	public static fun predict (Lcom/eignex/kumulant/core/HasLinearModel;Lcom/eignex/koblas/Vector;)D
+	public static fun predict (Lcom/eignex/kumulant/core/HasLinearModel;Lcom/eignex/util/linalg/Vector;)D
 }
 
 public abstract interface class com/eignex/kumulant/core/HasMinMax : com/eignex/kumulant/core/Result {
@@ -1383,16 +1383,16 @@ public abstract interface class com/eignex/kumulant/core/HasSlope : com/eignex/k
 	public fun getFeatureSize ()I
 	public abstract fun getIntercept ()D
 	public abstract fun getSlope ()D
-	public fun getWeights ()Lcom/eignex/koblas/Vector;
+	public fun getWeights ()Lcom/eignex/util/linalg/Vector;
 	public fun predict (D)D
 }
 
 public final class com/eignex/kumulant/core/HasSlope$DefaultImpls {
 	public static fun getBias (Lcom/eignex/kumulant/core/HasSlope;)D
 	public static fun getFeatureSize (Lcom/eignex/kumulant/core/HasSlope;)I
-	public static fun getWeights (Lcom/eignex/kumulant/core/HasSlope;)Lcom/eignex/koblas/Vector;
+	public static fun getWeights (Lcom/eignex/kumulant/core/HasSlope;)Lcom/eignex/util/linalg/Vector;
 	public static fun predict (Lcom/eignex/kumulant/core/HasSlope;D)D
-	public static fun predict (Lcom/eignex/kumulant/core/HasSlope;Lcom/eignex/koblas/Vector;)D
+	public static fun predict (Lcom/eignex/kumulant/core/HasSlope;Lcom/eignex/util/linalg/Vector;)D
 }
 
 public final class com/eignex/kumulant/core/IndexedResult : com/eignex/kumulant/core/Result {
@@ -1444,22 +1444,22 @@ public abstract interface class com/eignex/kumulant/core/RegressionStat : com/ei
 	public abstract fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/RegressionStat;
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public abstract fun getFeatureSize ()I
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public abstract fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public abstract fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/koblas/Vector;DDILjava/lang/Object;)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/koblas/Vector;DJDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/util/linalg/Vector;DDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/util/linalg/Vector;DJDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;[DDDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;[DDJDILjava/lang/Object;)V
 }
 
 public final class com/eignex/kumulant/core/RegressionStat$DefaultImpls {
-	public static fun update (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/koblas/Vector;DD)V
+	public static fun update (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/util/linalg/Vector;DD)V
 	public static fun update (Lcom/eignex/kumulant/core/RegressionStat;[DDD)V
 	public static fun update (Lcom/eignex/kumulant/core/RegressionStat;[DDJD)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/koblas/Vector;DDILjava/lang/Object;)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/koblas/Vector;DJDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/util/linalg/Vector;DDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/util/linalg/Vector;DJDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;[DDDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/RegressionStat;[DDJDILjava/lang/Object;)V
 	public static fun validateMerge (Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/Result;)V
@@ -1573,50 +1573,45 @@ public final class com/eignex/kumulant/core/StateList$Companion {
 public abstract interface class com/eignex/kumulant/core/VectorStat : com/eignex/kumulant/core/Stat {
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public abstract fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/VectorStat;
-	public fun update (Lcom/eignex/koblas/Vector;D)V
-	public abstract fun update (Lcom/eignex/koblas/Vector;JD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;D)V
+	public abstract fun update (Lcom/eignex/util/linalg/Vector;JD)V
 	public fun update ([DD)V
 	public fun update ([DJD)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/koblas/Vector;DILjava/lang/Object;)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/koblas/Vector;JDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/util/linalg/Vector;DILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/util/linalg/Vector;JDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;[DDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;[DJDILjava/lang/Object;)V
 }
 
 public final class com/eignex/kumulant/core/VectorStat$DefaultImpls {
-	public static fun update (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/koblas/Vector;D)V
+	public static fun update (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/util/linalg/Vector;D)V
 	public static fun update (Lcom/eignex/kumulant/core/VectorStat;[DD)V
 	public static fun update (Lcom/eignex/kumulant/core/VectorStat;[DJD)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/koblas/Vector;DILjava/lang/Object;)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/koblas/Vector;JDILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/util/linalg/Vector;DILjava/lang/Object;)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/util/linalg/Vector;JDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;[DDILjava/lang/Object;)V
 	public static synthetic fun update$default (Lcom/eignex/kumulant/core/VectorStat;[DJDILjava/lang/Object;)V
 	public static fun validateMerge (Lcom/eignex/kumulant/core/VectorStat;Lcom/eignex/kumulant/core/Result;)V
 }
 
 public final class com/eignex/kumulant/math/CholeskyFactor {
-	public final fun extended (Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/Scratch;)Lcom/eignex/kumulant/math/CholeskyFactor;
-	public static synthetic fun extended$default (Lcom/eignex/kumulant/math/CholeskyFactor;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/Scratch;ILjava/lang/Object;)Lcom/eignex/kumulant/math/CholeskyFactor;
+	public final fun extended (Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;)Lcom/eignex/kumulant/math/CholeskyFactor;
 	public final fun getSize ()I
 	public final fun logDeterminant ()D
-	public final fun lowerFactor ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun rankUpdated ([DLcom/eignex/koblas/Scratch;)Lcom/eignex/kumulant/math/CholeskyFactor;
-	public static synthetic fun rankUpdated$default (Lcom/eignex/kumulant/math/CholeskyFactor;[DLcom/eignex/koblas/Scratch;ILjava/lang/Object;)Lcom/eignex/kumulant/math/CholeskyFactor;
-	public final fun solve (Lcom/eignex/koblas/DenseMatrix;)Lcom/eignex/koblas/DenseMatrix;
+	public final fun lowerFactor ()Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun rankUpdated ([D)Lcom/eignex/kumulant/math/CholeskyFactor;
+	public final fun solve (Lcom/eignex/util/linalg/DenseMatrix;)Lcom/eignex/util/linalg/DenseMatrix;
 	public final fun solve ([D)[D
-	public final fun solveInto (Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/Scratch;)Lcom/eignex/koblas/DenseMatrix;
-	public final fun solveInto ([D[DLcom/eignex/koblas/Scratch;)[D
-	public static synthetic fun solveInto$default (Lcom/eignex/kumulant/math/CholeskyFactor;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/Scratch;ILjava/lang/Object;)Lcom/eignex/koblas/DenseMatrix;
-	public static synthetic fun solveInto$default (Lcom/eignex/kumulant/math/CholeskyFactor;[D[DLcom/eignex/koblas/Scratch;ILjava/lang/Object;)[D
-	public final fun solveLower (Lcom/eignex/koblas/DenseMatrix;Z)Lcom/eignex/koblas/DenseMatrix;
-	public static synthetic fun solveLower$default (Lcom/eignex/kumulant/math/CholeskyFactor;Lcom/eignex/koblas/DenseMatrix;ZILjava/lang/Object;)Lcom/eignex/koblas/DenseMatrix;
-	public final fun solveLowerInto (Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;ZLcom/eignex/koblas/Scratch;)Lcom/eignex/koblas/DenseMatrix;
-	public static synthetic fun solveLowerInto$default (Lcom/eignex/kumulant/math/CholeskyFactor;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;ZLcom/eignex/koblas/Scratch;ILjava/lang/Object;)Lcom/eignex/koblas/DenseMatrix;
+	public final fun solveInto (Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;)Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun solveInto ([D[D)[D
+	public final fun solveLower (Lcom/eignex/util/linalg/DenseMatrix;Z)Lcom/eignex/util/linalg/DenseMatrix;
+	public static synthetic fun solveLower$default (Lcom/eignex/kumulant/math/CholeskyFactor;Lcom/eignex/util/linalg/DenseMatrix;ZILjava/lang/Object;)Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun solveLowerInto (Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;Z)Lcom/eignex/util/linalg/DenseMatrix;
+	public static synthetic fun solveLowerInto$default (Lcom/eignex/kumulant/math/CholeskyFactor;Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;ZILjava/lang/Object;)Lcom/eignex/util/linalg/DenseMatrix;
 }
 
 public final class com/eignex/kumulant/math/CholeskyFactorKt {
-	public static final fun factorCholesky (Lcom/eignex/koblas/DenseMatrix;)Lcom/eignex/kumulant/math/CholeskyFactor;
-	public static final fun factorCholesky (Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/Scratch;)Lcom/eignex/kumulant/math/CholeskyFactor;
+	public static final fun factorCholesky (Lcom/eignex/util/linalg/DenseMatrix;)Lcom/eignex/kumulant/math/CholeskyFactor;
 }
 
 public final class com/eignex/kumulant/math/DistributionsKt {
@@ -1876,12 +1871,12 @@ public final class com/eignex/kumulant/schema/expr/ExprKt {
 	public static final fun eq (DLcom/eignex/kumulant/schema/expr/ScalarExpr;)Lcom/eignex/kumulant/schema/expr/BoolExpr;
 	public static final fun eq (Lcom/eignex/kumulant/schema/expr/ScalarExpr;D)Lcom/eignex/kumulant/schema/expr/BoolExpr;
 	public static final fun eq (Lcom/eignex/kumulant/schema/expr/ScalarExpr;Lcom/eignex/kumulant/schema/expr/ScalarExpr;)Lcom/eignex/kumulant/schema/expr/BoolExpr;
-	public static final fun eval (Lcom/eignex/kumulant/schema/expr/BoolExpr;DDLcom/eignex/koblas/Vector;Lcom/eignex/kumulant/core/Result;)Z
-	public static final fun eval (Lcom/eignex/kumulant/schema/expr/ScalarExpr;DDLcom/eignex/koblas/Vector;Lcom/eignex/kumulant/core/Result;)D
-	public static final fun eval (Lcom/eignex/kumulant/schema/expr/VectorExpr;DDLcom/eignex/koblas/Vector;Lcom/eignex/kumulant/core/Result;)[D
-	public static synthetic fun eval$default (Lcom/eignex/kumulant/schema/expr/BoolExpr;DDLcom/eignex/koblas/Vector;Lcom/eignex/kumulant/core/Result;ILjava/lang/Object;)Z
-	public static synthetic fun eval$default (Lcom/eignex/kumulant/schema/expr/ScalarExpr;DDLcom/eignex/koblas/Vector;Lcom/eignex/kumulant/core/Result;ILjava/lang/Object;)D
-	public static synthetic fun eval$default (Lcom/eignex/kumulant/schema/expr/VectorExpr;DDLcom/eignex/koblas/Vector;Lcom/eignex/kumulant/core/Result;ILjava/lang/Object;)[D
+	public static final fun eval (Lcom/eignex/kumulant/schema/expr/BoolExpr;DDLcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/core/Result;)Z
+	public static final fun eval (Lcom/eignex/kumulant/schema/expr/ScalarExpr;DDLcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/core/Result;)D
+	public static final fun eval (Lcom/eignex/kumulant/schema/expr/VectorExpr;DDLcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/core/Result;)[D
+	public static synthetic fun eval$default (Lcom/eignex/kumulant/schema/expr/BoolExpr;DDLcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/core/Result;ILjava/lang/Object;)Z
+	public static synthetic fun eval$default (Lcom/eignex/kumulant/schema/expr/ScalarExpr;DDLcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/core/Result;ILjava/lang/Object;)D
+	public static synthetic fun eval$default (Lcom/eignex/kumulant/schema/expr/VectorExpr;DDLcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/core/Result;ILjava/lang/Object;)[D
 	public static final fun exp (Lcom/eignex/kumulant/schema/expr/ScalarExpr;)Lcom/eignex/kumulant/schema/expr/ScalarExpr;
 	public static final fun ge (DLcom/eignex/kumulant/schema/expr/ScalarExpr;)Lcom/eignex/kumulant/schema/expr/BoolExpr;
 	public static final fun ge (Lcom/eignex/kumulant/schema/expr/ScalarExpr;D)Lcom/eignex/kumulant/schema/expr/BoolExpr;
@@ -2539,8 +2534,8 @@ public final class com/eignex/kumulant/schema/runtime/RegressionStatGroup : com/
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/RegressionStat;
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun getFeatureSize ()I
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 }
@@ -2639,8 +2634,8 @@ public final class com/eignex/kumulant/schema/runtime/VectorStatGroup : com/eign
 	public synthetic fun <init> ([Lkotlin/Pair;Lcom/eignex/kumulant/core/Concurrency;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/VectorStat;
-	public fun update (Lcom/eignex/koblas/Vector;D)V
-	public fun update (Lcom/eignex/koblas/Vector;JD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;D)V
+	public fun update (Lcom/eignex/util/linalg/Vector;JD)V
 	public fun update ([DD)V
 	public fun update ([DJD)V
 }
@@ -2727,20 +2722,20 @@ public final class com/eignex/kumulant/schema/spec/Auc$Companion {
 
 public final class com/eignex/kumulant/schema/spec/BayesianRegression : com/eignex/kumulant/schema/spec/RegressionStatSpec {
 	public static final field Companion Lcom/eignex/kumulant/schema/spec/BayesianRegression$Companion;
-	public fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;)V
-	public synthetic fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()D
 	public final fun component3 ()Lcom/eignex/kumulant/stat/regression/glm/Link;
-	public final fun component4 ()Lcom/eignex/koblas/DenseVector;
-	public final fun component5 ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun copy (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;)Lcom/eignex/kumulant/schema/spec/BayesianRegression;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/schema/spec/BayesianRegression;IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;ILjava/lang/Object;)Lcom/eignex/kumulant/schema/spec/BayesianRegression;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (IDLcom/eignex/kumulant/stat/regression/glm/Link;Ljava/util/List;Ljava/util/List;)Lcom/eignex/kumulant/schema/spec/BayesianRegression;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/schema/spec/BayesianRegression;IDLcom/eignex/kumulant/stat/regression/glm/Link;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/eignex/kumulant/schema/spec/BayesianRegression;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFeatureSize ()I
 	public final fun getLink ()Lcom/eignex/kumulant/stat/regression/glm/Link;
-	public final fun getPriorCovariance ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun getPriorMean ()Lcom/eignex/koblas/DenseVector;
+	public final fun getPriorCovariance ()Ljava/util/List;
+	public final fun getPriorMean ()Ljava/util/List;
 	public final fun getPriorVariance ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -5501,50 +5496,34 @@ public final class com/eignex/kumulant/stat/regression/CovarianceStatKt {
 	public static synthetic fun CovarianceStat$default (Lcom/eignex/kumulant/core/Concurrency;ILjava/lang/Object;)Lcom/eignex/kumulant/core/PairedStat;
 }
 
-public final class com/eignex/kumulant/stat/regression/GaussianNaiveBayesResult : com/eignex/kumulant/core/HasObservationCount, com/eignex/kumulant/core/StatState {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult$Companion;
-	public fun <init> (IILcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseVector;DD)V
+public final class com/eignex/kumulant/stat/regression/GaussianNaiveBayesResult : com/eignex/kumulant/core/HasObservationCount {
+	public fun <init> (IILcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseVector;DD)V
 	public final fun component1 ()I
 	public final fun component2 ()I
-	public final fun component3 ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun component4 ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun component5 ()Lcom/eignex/koblas/DenseVector;
+	public final fun component3 ()Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun component4 ()Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun component5 ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun component6 ()D
 	public final fun component7 ()D
-	public final fun copy (IILcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseVector;DD)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;IILcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseVector;DDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
+	public final fun copy (IILcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseVector;DD)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;IILcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseVector;DDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getClassWeights ()Lcom/eignex/koblas/DenseVector;
+	public final fun getClassWeights ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun getFeatureSize ()I
-	public final fun getMeans ()Lcom/eignex/koblas/DenseMatrix;
+	public final fun getMeans ()Lcom/eignex/util/linalg/DenseMatrix;
 	public final fun getNumClasses ()I
 	public fun getTotalWeights ()D
 	public final fun getVarianceFloor ()D
-	public final fun getVariances ()Lcom/eignex/koblas/DenseMatrix;
+	public final fun getVariances ()Lcom/eignex/util/linalg/DenseMatrix;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
-	public final fun logPosterior (Lcom/eignex/koblas/Vector;I)D
-	public final fun logPosteriorsInto (Lcom/eignex/koblas/Vector;[D)V
-	public final fun predict (Lcom/eignex/koblas/Vector;)I
+	public final fun logPosterior (Lcom/eignex/util/linalg/Vector;I)D
+	public final fun logPosteriorsInto (Lcom/eignex/util/linalg/Vector;[D)V
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)I
 	public final fun prior (I)D
-	public final fun probabilities (Lcom/eignex/koblas/Vector;)[D
-	public final fun probabilitiesInto (Lcom/eignex/koblas/Vector;[D)V
+	public final fun probabilities (Lcom/eignex/util/linalg/Vector;)[D
+	public final fun probabilitiesInto (Lcom/eignex/util/linalg/Vector;[D)V
 	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class com/eignex/kumulant/stat/regression/GaussianNaiveBayesResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/stat/regression/GaussianNaiveBayesResult$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/eignex/kumulant/stat/regression/GaussianNaiveBayesStat : com/eignex/kumulant/core/RegressionStat {
@@ -5553,8 +5532,7 @@ public final class com/eignex/kumulant/stat/regression/GaussianNaiveBayesStat : 
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/RegressionStat;
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesStat;
-	public synthetic fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public fun exportState ()Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
 	public fun getFeatureSize ()I
 	public final fun getNumClasses ()I
@@ -5565,8 +5543,8 @@ public final class com/eignex/kumulant/stat/regression/GaussianNaiveBayesStat : 
 	public fun read (J)Lcom/eignex/kumulant/stat/regression/GaussianNaiveBayesResult;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -5589,8 +5567,8 @@ public final class com/eignex/kumulant/stat/regression/Optimizer$DefaultImpls {
 
 public abstract interface class com/eignex/kumulant/stat/regression/RegressionPosterior {
 	public static final field Companion Lcom/eignex/kumulant/stat/regression/RegressionPosterior$Companion;
-	public abstract fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public static synthetic fun evaluate$default (Lcom/eignex/kumulant/stat/regression/RegressionPosterior;Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;DILjava/lang/Object;)D
+	public abstract fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public static synthetic fun evaluate$default (Lcom/eignex/kumulant/stat/regression/RegressionPosterior;Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;DILjava/lang/Object;)D
 }
 
 public final class com/eignex/kumulant/stat/regression/RegressionPosterior$Companion {
@@ -5598,7 +5576,7 @@ public final class com/eignex/kumulant/stat/regression/RegressionPosterior$Compa
 }
 
 public final class com/eignex/kumulant/stat/regression/RegressionPosterior$DefaultImpls {
-	public static synthetic fun evaluate$default (Lcom/eignex/kumulant/stat/regression/RegressionPosterior;Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;DILjava/lang/Object;)D
+	public static synthetic fun evaluate$default (Lcom/eignex/kumulant/stat/regression/RegressionPosterior;Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;DILjava/lang/Object;)D
 }
 
 public final class com/eignex/kumulant/stat/regression/RegressionPosteriorSerializer : kotlinx/serialization/KSerializer {
@@ -5623,48 +5601,32 @@ public final class com/eignex/kumulant/stat/regression/SgdOptimizer : com/eignex
 }
 
 public final class com/eignex/kumulant/stat/regression/SoftmaxRegressionResult : com/eignex/kumulant/core/HasObservationCount {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult$Companion;
-	public fun <init> (IILcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseVector;DJD)V
+	public fun <init> (IILcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseVector;DJD)V
 	public final fun component1 ()I
 	public final fun component2 ()I
-	public final fun component3 ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun component4 ()Lcom/eignex/koblas/DenseVector;
+	public final fun component3 ()Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun component4 ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun component5 ()D
 	public final fun component6 ()J
 	public final fun component7 ()D
-	public final fun copy (IILcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseVector;DJD)Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;IILcom/eignex/koblas/DenseMatrix;Lcom/eignex/koblas/DenseVector;DJDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;
+	public final fun copy (IILcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseVector;DJD)Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;IILcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/util/linalg/DenseVector;DJDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBiases ()Lcom/eignex/koblas/DenseVector;
+	public final fun getBiases ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun getCrossEntropy ()D
 	public final fun getFeatureSize ()I
 	public final fun getNumClasses ()I
 	public final fun getStep ()J
 	public fun getTotalWeights ()D
-	public final fun getWeights ()Lcom/eignex/koblas/DenseMatrix;
+	public final fun getWeights ()Lcom/eignex/util/linalg/DenseMatrix;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
-	public final fun logit (Lcom/eignex/koblas/Vector;I)D
-	public final fun logitsInto (Lcom/eignex/koblas/Vector;[D)V
-	public final fun predict (Lcom/eignex/koblas/Vector;)I
-	public final fun probabilities (Lcom/eignex/koblas/Vector;)[D
-	public final fun probabilitiesInto (Lcom/eignex/koblas/Vector;[D)V
+	public final fun logit (Lcom/eignex/util/linalg/Vector;I)D
+	public final fun logitsInto (Lcom/eignex/util/linalg/Vector;[D)V
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)I
+	public final fun probabilities (Lcom/eignex/util/linalg/Vector;)[D
+	public final fun probabilitiesInto (Lcom/eignex/util/linalg/Vector;[D)V
 	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class com/eignex/kumulant/stat/regression/SoftmaxRegressionResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/stat/regression/SoftmaxRegressionResult$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/eignex/kumulant/stat/regression/SoftmaxRegressionStat : com/eignex/kumulant/core/RegressionStat {
@@ -5688,8 +5650,8 @@ public final class com/eignex/kumulant/stat/regression/SoftmaxRegressionStat : c
 	public fun read (J)Lcom/eignex/kumulant/stat/regression/SoftmaxRegressionResult;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -5699,13 +5661,12 @@ public final class com/eignex/kumulant/stat/regression/SoftmaxRegressionStat : c
 
 public final class com/eignex/kumulant/stat/regression/glm/BayesianRegressionStat : com/eignex/kumulant/core/RegressionStat {
 	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/BayesianRegressionStat$Companion;
-	public fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/kumulant/core/Concurrency;Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Matrix;)V
-	public synthetic fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/kumulant/core/Concurrency;Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Matrix;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/kumulant/core/Concurrency;Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Matrix;)V
+	public synthetic fun <init> (IDLcom/eignex/kumulant/stat/regression/glm/Link;Lcom/eignex/kumulant/core/Concurrency;Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Matrix;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/RegressionStat;
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/stat/regression/glm/BayesianRegressionStat;
-	public synthetic fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public fun exportState ()Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
 	public fun getFeatureSize ()I
 	public final fun getLink ()Lcom/eignex/kumulant/stat/regression/glm/Link;
@@ -5716,8 +5677,8 @@ public final class com/eignex/kumulant/stat/regression/glm/BayesianRegressionSta
 	public fun read (J)Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -5731,26 +5692,25 @@ public final class com/eignex/kumulant/stat/regression/glm/BayesianRegressionSta
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult : com/eignex/kumulant/stat/regression/glm/LinearRegressionResult {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult$Companion;
-	public fun <init> (Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;D)V
-	public synthetic fun <init> (Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/eignex/koblas/DenseVector;
+	public fun <init> (Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;D)V
+	public synthetic fun <init> (Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun component2 ()D
 	public final fun component3 ()D
 	public final fun component4 ()D
 	public final fun component5 ()J
-	public final fun component6 ()Lcom/eignex/koblas/DenseVector;
+	public final fun component6 ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun component7 ()Lcom/eignex/kumulant/stat/regression/glm/Link;
 	public final fun component8 ()D
-	public final fun copy (Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;D)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;DILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
+	public final fun copy (Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;D)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseVector;Lcom/eignex/kumulant/stat/regression/glm/Link;DILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBias ()D
 	public final fun getBiasPrecision ()D
 	public fun getFeatureSize ()I
 	public fun getLink ()Lcom/eignex/kumulant/stat/regression/glm/Link;
 	public fun getMse ()D
-	public final fun getPrecision ()Lcom/eignex/koblas/DenseVector;
+	public final fun getPrecision ()Lcom/eignex/util/linalg/DenseVector;
 	public fun getRSquared ()D
 	public fun getRmse ()D
 	public fun getSampleStdDev ()D
@@ -5762,28 +5722,13 @@ public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionRes
 	public fun getStep ()J
 	public fun getTotalWeights ()D
 	public fun getVariance ()D
-	public fun getWeights ()Lcom/eignex/koblas/DenseVector;
-	public synthetic fun getWeights ()Lcom/eignex/koblas/Vector;
+	public fun getWeights ()Lcom/eignex/util/linalg/DenseVector;
+	public synthetic fun getWeights ()Lcom/eignex/util/linalg/Vector;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
-	public fun linearPredictor (Lcom/eignex/koblas/Vector;)D
-	public fun predict (Lcom/eignex/koblas/Vector;)D
+	public fun linearPredictor (Lcom/eignex/util/linalg/Vector;)D
+	public fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionStat : com/eignex/kumulant/core/RegressionStat {
@@ -5792,8 +5737,7 @@ public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionSta
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/RegressionStat;
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionStat;
-	public synthetic fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public fun exportState ()Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
 	public fun getFeatureSize ()I
 	public final fun getLearningRate ()Lcom/eignex/kumulant/schema/expr/ScalarExpr;
@@ -5806,8 +5750,8 @@ public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionSta
 	public fun read (J)Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -5818,12 +5762,12 @@ public final class com/eignex/kumulant/stat/regression/glm/DiagonalRegressionSta
 public final class com/eignex/kumulant/stat/regression/glm/FactorisedGaussian : com/eignex/kumulant/stat/regression/glm/LinearPosterior {
 	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/FactorisedGaussian;
 	public fun equals (Ljava/lang/Object;)Z
-	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public synthetic fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public fun hashCode ()I
-	public fun sample (Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
-	public synthetic fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
+	public fun sample (Lcom/eignex/kumulant/stat/regression/glm/DiagonalRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
+	public synthetic fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public fun toString ()Ljava/lang/String;
 }
@@ -5840,8 +5784,8 @@ public final class com/eignex/kumulant/stat/regression/glm/LearningRatesKt {
 public final class com/eignex/kumulant/stat/regression/glm/LinUcb : com/eignex/kumulant/stat/regression/RegressionPosterior {
 	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/LinUcb;
 	public fun equals (Ljava/lang/Object;)Z
-	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public fun hashCode ()I
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public fun toString ()Ljava/lang/String;
@@ -5849,10 +5793,10 @@ public final class com/eignex/kumulant/stat/regression/glm/LinUcb : com/eignex/k
 
 public abstract interface class com/eignex/kumulant/stat/regression/glm/LinearPosterior : com/eignex/kumulant/stat/regression/RegressionPosterior {
 	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior$Companion;
-	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public abstract fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
-	public static synthetic fun sample$default (Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;DILjava/lang/Object;)Lcom/eignex/koblas/Vector;
+	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public abstract fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
+	public static synthetic fun sample$default (Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;DILjava/lang/Object;)Lcom/eignex/util/linalg/Vector;
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/LinearPosterior$Companion {
@@ -5860,23 +5804,18 @@ public final class com/eignex/kumulant/stat/regression/glm/LinearPosterior$Compa
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/LinearPosterior$DefaultImpls {
-	public static fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public static synthetic fun sample$default (Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;DILjava/lang/Object;)Lcom/eignex/koblas/Vector;
+	public static fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public static synthetic fun sample$default (Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;DILjava/lang/Object;)Lcom/eignex/util/linalg/Vector;
 }
 
-public abstract interface class com/eignex/kumulant/stat/regression/glm/LinearRegressionResult : com/eignex/kumulant/core/HasLinearModel, com/eignex/kumulant/core/HasRegression, com/eignex/kumulant/core/Result, com/eignex/kumulant/core/StatState {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult$Companion;
+public abstract interface class com/eignex/kumulant/stat/regression/glm/LinearRegressionResult : com/eignex/kumulant/core/HasLinearModel, com/eignex/kumulant/core/HasRegression, com/eignex/kumulant/core/Result {
 	public abstract fun getBias ()D
 	public abstract fun getLink ()Lcom/eignex/kumulant/stat/regression/glm/Link;
 	public abstract fun getStep ()J
 	public abstract fun getTotalWeights ()D
-	public abstract fun getWeights ()Lcom/eignex/koblas/Vector;
-	public fun linearPredictor (Lcom/eignex/koblas/Vector;)D
-	public fun predict (Lcom/eignex/koblas/Vector;)D
-}
-
-public final class com/eignex/kumulant/stat/regression/glm/LinearRegressionResult$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public abstract fun getWeights ()Lcom/eignex/util/linalg/Vector;
+	public fun linearPredictor (Lcom/eignex/util/linalg/Vector;)D
+	public fun predict (Lcom/eignex/util/linalg/Vector;)D
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/LinearRegressionResult$DefaultImpls {
@@ -5891,8 +5830,8 @@ public final class com/eignex/kumulant/stat/regression/glm/LinearRegressionResul
 	public static fun getStdDev (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;)D
 	public static fun getVariance (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;)D
 	public static fun isEmpty (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;)Z
-	public static fun linearPredictor (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;)D
-	public static fun predict (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;)D
+	public static fun linearPredictor (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;)D
+	public static fun predict (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;)D
 }
 
 public abstract interface class com/eignex/kumulant/stat/regression/glm/Link {
@@ -5942,12 +5881,12 @@ public final class com/eignex/kumulant/stat/regression/glm/Link$Logit : com/eign
 public final class com/eignex/kumulant/stat/regression/glm/MultivariateGaussian : com/eignex/kumulant/stat/regression/glm/LinearPosterior {
 	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/MultivariateGaussian;
 	public fun equals (Ljava/lang/Object;)Z
-	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public synthetic fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public fun hashCode ()I
-	public synthetic fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
-	public fun sample (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
+	public synthetic fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
+	public fun sample (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public fun toString ()Ljava/lang/String;
 }
@@ -6025,70 +5964,53 @@ public final class com/eignex/kumulant/stat/regression/glm/Penalty$None : com/ei
 public final class com/eignex/kumulant/stat/regression/glm/PointPosterior : com/eignex/kumulant/stat/regression/glm/LinearPosterior {
 	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/PointPosterior;
 	public fun equals (Ljava/lang/Object;)Z
-	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public synthetic fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
-	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public synthetic fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public fun hashCode ()I
-	public synthetic fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
-	public fun sample (Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/koblas/Vector;
+	public synthetic fun sample (Lcom/eignex/kumulant/stat/regression/glm/LinearRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
+	public fun sample (Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;Lkotlin/random/Random;D)Lcom/eignex/util/linalg/Vector;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/PopulationPrior {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior$Companion;
-	public fun <init> (Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;I)V
-	public final fun component1 ()Lcom/eignex/koblas/DenseVector;
-	public final fun component2 ()Lcom/eignex/koblas/DenseMatrix;
+	public fun <init> (Lcom/eignex/util/linalg/DenseVector;Lcom/eignex/util/linalg/DenseMatrix;I)V
+	public final fun component1 ()Lcom/eignex/util/linalg/DenseVector;
+	public final fun component2 ()Lcom/eignex/util/linalg/DenseMatrix;
 	public final fun component3 ()I
-	public final fun copy (Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;I)Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;Lcom/eignex/koblas/DenseVector;Lcom/eignex/koblas/DenseMatrix;IILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;
+	public final fun copy (Lcom/eignex/util/linalg/DenseVector;Lcom/eignex/util/linalg/DenseMatrix;I)Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;Lcom/eignex/util/linalg/DenseVector;Lcom/eignex/util/linalg/DenseMatrix;IILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCovariance ()Lcom/eignex/koblas/DenseMatrix;
+	public final fun getCovariance ()Lcom/eignex/util/linalg/DenseMatrix;
 	public final fun getInstanceCount ()I
-	public final fun getMean ()Lcom/eignex/koblas/DenseVector;
+	public final fun getMean ()Lcom/eignex/util/linalg/DenseVector;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class com/eignex/kumulant/stat/regression/glm/PopulationPrior$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/stat/regression/glm/PopulationPrior;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/stat/regression/glm/PopulationPrior$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
 public final class com/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult : com/eignex/kumulant/stat/regression/glm/LinearRegressionResult {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult$Companion;
-	public fun <init> (Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;D)V
-	public synthetic fun <init> (Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/eignex/koblas/DenseVector;
+	public fun <init> (Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;D)V
+	public synthetic fun <init> (Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun component2 ()D
 	public final fun component3 ()D
 	public final fun component4 ()D
 	public final fun component5 ()J
-	public final fun component6 ()Lcom/eignex/koblas/DenseMatrix;
+	public final fun component6 ()Lcom/eignex/util/linalg/DenseMatrix;
 	public final fun component7 ()Lcom/eignex/kumulant/stat/regression/glm/Link;
 	public final fun component8 ()D
-	public final fun copy (Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;D)Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lcom/eignex/koblas/DenseVector;DDDJLcom/eignex/koblas/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;DILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
-	public final fun covariance ()Lcom/eignex/koblas/DenseMatrix;
-	public final fun covarianceInto (Lcom/eignex/koblas/DenseMatrix;)Lcom/eignex/koblas/DenseMatrix;
+	public final fun copy (Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;D)Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;Lcom/eignex/util/linalg/DenseVector;DDDJLcom/eignex/util/linalg/DenseMatrix;Lcom/eignex/kumulant/stat/regression/glm/Link;DILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
+	public final fun covariance ()Lcom/eignex/util/linalg/DenseMatrix;
+	public final fun covarianceInto (Lcom/eignex/util/linalg/DenseMatrix;)Lcom/eignex/util/linalg/DenseMatrix;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBias ()D
 	public final fun getBiasPrecision ()D
 	public fun getFeatureSize ()I
 	public fun getLink ()Lcom/eignex/kumulant/stat/regression/glm/Link;
 	public fun getMse ()D
-	public final fun getPrecisionL ()Lcom/eignex/koblas/DenseMatrix;
+	public final fun getPrecisionL ()Lcom/eignex/util/linalg/DenseMatrix;
 	public fun getRSquared ()D
 	public fun getRmse ()D
 	public fun getSampleStdDev ()D
@@ -6100,43 +6022,26 @@ public final class com/eignex/kumulant/stat/regression/glm/PrecisionRegressionRe
 	public fun getStep ()J
 	public fun getTotalWeights ()D
 	public fun getVariance ()D
-	public fun getWeights ()Lcom/eignex/koblas/DenseVector;
-	public synthetic fun getWeights ()Lcom/eignex/koblas/Vector;
+	public fun getWeights ()Lcom/eignex/util/linalg/DenseVector;
+	public synthetic fun getWeights ()Lcom/eignex/util/linalg/Vector;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
-	public fun linearPredictor (Lcom/eignex/koblas/Vector;)D
-	public fun predict (Lcom/eignex/koblas/Vector;)D
+	public fun linearPredictor (Lcom/eignex/util/linalg/Vector;)D
+	public fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class com/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/stat/regression/glm/PrecisionRegressionResult$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
 public final class com/eignex/kumulant/stat/regression/glm/StochasticRegressionResult : com/eignex/kumulant/stat/regression/glm/LinearRegressionResult {
-	public static final field Companion Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult$Companion;
-	public fun <init> (Lcom/eignex/koblas/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;DLjava/util/List;)V
-	public synthetic fun <init> (Lcom/eignex/koblas/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;DLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/eignex/koblas/DenseVector;
+	public fun <init> (Lcom/eignex/util/linalg/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;D)V
+	public synthetic fun <init> (Lcom/eignex/util/linalg/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/eignex/util/linalg/DenseVector;
 	public final fun component2 ()D
 	public final fun component3 ()D
 	public final fun component4 ()J
 	public final fun component5 ()Lcom/eignex/kumulant/stat/regression/glm/Link;
 	public final fun component6 ()D
-	public final fun component7 ()Ljava/util/List;
-	public final fun copy (Lcom/eignex/koblas/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;DLjava/util/List;)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;Lcom/eignex/koblas/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;DLjava/util/List;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
+	public final fun copy (Lcom/eignex/util/linalg/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;D)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
+	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;Lcom/eignex/util/linalg/DenseVector;DDJLcom/eignex/kumulant/stat/regression/glm/Link;DILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBias ()D
 	public fun getFeatureSize ()I
@@ -6152,30 +6057,14 @@ public final class com/eignex/kumulant/stat/regression/glm/StochasticRegressionR
 	public fun getStdDev ()D
 	public fun getStep ()J
 	public fun getTotalWeights ()D
-	public final fun getUpdaterState ()Ljava/util/List;
 	public fun getVariance ()D
-	public fun getWeights ()Lcom/eignex/koblas/DenseVector;
-	public synthetic fun getWeights ()Lcom/eignex/koblas/Vector;
+	public fun getWeights ()Lcom/eignex/util/linalg/DenseVector;
+	public synthetic fun getWeights ()Lcom/eignex/util/linalg/Vector;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
-	public fun linearPredictor (Lcom/eignex/koblas/Vector;)D
-	public fun predict (Lcom/eignex/koblas/Vector;)D
+	public fun linearPredictor (Lcom/eignex/util/linalg/Vector;)D
+	public fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class com/eignex/kumulant/stat/regression/glm/StochasticRegressionResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/stat/regression/glm/StochasticRegressionResult$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/eignex/kumulant/stat/regression/glm/StochasticRegressionStat : com/eignex/kumulant/core/RegressionStat {
@@ -6184,8 +6073,7 @@ public final class com/eignex/kumulant/stat/regression/glm/StochasticRegressionS
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/RegressionStat;
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionStat;
-	public synthetic fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public fun exportState ()Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
+	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getBias ()D
 	public final fun getBiasOptimizer ()Lcom/eignex/kumulant/schema/optimizer/OptimizerSpec;
 	public fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
@@ -6202,8 +6090,8 @@ public final class com/eignex/kumulant/stat/regression/glm/StochasticRegressionS
 	public fun read (J)Lcom/eignex/kumulant/stat/regression/glm/StochasticRegressionResult;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -6244,13 +6132,13 @@ public final class com/eignex/kumulant/stat/regression/glm/UnivariateRegressionR
 	public final fun getSxy ()D
 	public fun getTotalWeights ()D
 	public fun getVariance ()D
-	public fun getWeights ()Lcom/eignex/koblas/Vector;
+	public fun getWeights ()Lcom/eignex/util/linalg/Vector;
 	public final fun getX ()Lcom/eignex/kumulant/stat/summary/VarianceResult;
 	public final fun getY ()Lcom/eignex/kumulant/stat/summary/VarianceResult;
 	public fun hashCode ()I
 	public fun isEmpty ()Z
 	public fun predict (D)D
-	public fun predict (Lcom/eignex/koblas/Vector;)D
+	public fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -6364,12 +6252,12 @@ public final class com/eignex/kumulant/stat/regression/tree/ClassificationAuditL
 }
 
 public abstract class com/eignex/kumulant/stat/regression/tree/ClassificationLeafNode : com/eignex/kumulant/stat/regression/tree/ClassificationNode {
-	public final fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
+	public final fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
 	public abstract fun getArm ()Lcom/eignex/kumulant/core/SeriesStat;
 }
 
 public abstract interface class com/eignex/kumulant/stat/regression/tree/ClassificationNode {
-	public abstract fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
+	public abstract fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
 }
 
 public abstract interface class com/eignex/kumulant/stat/regression/tree/ClassificationSplitMetric {
@@ -6384,7 +6272,7 @@ public final class com/eignex/kumulant/stat/regression/tree/ClassificationSplitM
 public final class com/eignex/kumulant/stat/regression/tree/ClassificationSplitNode : com/eignex/kumulant/stat/regression/tree/ClassificationNode {
 	public fun <init> (Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;Lcom/eignex/kumulant/core/SeriesStat;)V
 	public synthetic fun <init> (Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;Lcom/eignex/kumulant/core/SeriesStat;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
+	public fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
 	public final fun getCarryover ()Lcom/eignex/kumulant/core/SeriesStat;
 	public final fun getNeg ()Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;
 	public final fun getPos ()Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;
@@ -6402,19 +6290,19 @@ public final class com/eignex/kumulant/stat/regression/tree/ClassificationTermin
 public final class com/eignex/kumulant/stat/regression/tree/ClassificationTree {
 	public fun <init> (ILjava/util/List;Lcom/eignex/kumulant/stat/regression/tree/ClassificationTreeConfig;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;I)V
 	public synthetic fun <init> (ILjava/util/List;Lcom/eignex/kumulant/stat/regression/tree/ClassificationTreeConfig;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
+	public final fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassificationLeafNode;
 	public final fun getNodeCount ()I
 	public final fun merge (Lcom/eignex/kumulant/stat/regression/tree/ClassificationTree;)V
 	public final fun mergeSnapshot (Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;)V
-	public final fun predict (Lcom/eignex/koblas/Vector;)I
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)I
 	public final fun prettyPrint (Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun prettyPrint$default (Lcom/eignex/kumulant/stat/regression/tree/ClassificationTree;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
-	public final fun probabilities (Lcom/eignex/koblas/Vector;)[D
+	public final fun probabilities (Lcom/eignex/util/linalg/Vector;)[D
 	public final fun reset ()V
 	public final fun rootNode ()Lcom/eignex/kumulant/stat/regression/tree/ClassificationNode;
 	public final fun rootSnapshot ()Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
-	public final fun update (Lcom/eignex/koblas/Vector;ID)V
-	public static synthetic fun update$default (Lcom/eignex/kumulant/stat/regression/tree/ClassificationTree;Lcom/eignex/koblas/Vector;IDILjava/lang/Object;)V
+	public final fun update (Lcom/eignex/util/linalg/Vector;ID)V
+	public static synthetic fun update$default (Lcom/eignex/kumulant/stat/regression/tree/ClassificationTree;Lcom/eignex/util/linalg/Vector;IDILjava/lang/Object;)V
 }
 
 public final class com/eignex/kumulant/stat/regression/tree/ClassificationTreeConfig : com/eignex/kumulant/stat/regression/tree/HoeffdingTreeConfig {
@@ -6483,8 +6371,8 @@ public final class com/eignex/kumulant/stat/regression/tree/DecisionTreeClassifi
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public final fun tree ()Lcom/eignex/kumulant/stat/regression/tree/ClassificationTree;
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -6510,8 +6398,8 @@ public final class com/eignex/kumulant/stat/regression/tree/DecisionTreeRegressi
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public final fun tree ()Lcom/eignex/kumulant/stat/regression/tree/RegressionTree;
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -6525,7 +6413,7 @@ public final class com/eignex/kumulant/stat/regression/tree/ExprSplit : com/eign
 	public final fun component1 ()Lcom/eignex/kumulant/schema/expr/BoolExpr;
 	public final fun copy (Lcom/eignex/kumulant/schema/expr/BoolExpr;)Lcom/eignex/kumulant/stat/regression/tree/ExprSplit;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/ExprSplit;Lcom/eignex/kumulant/schema/expr/BoolExpr;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/ExprSplit;
-	public fun direction (Lcom/eignex/koblas/Vector;)Z
+	public fun direction (Lcom/eignex/util/linalg/Vector;)Z
 	public synthetic fun direction (Ljava/lang/Object;)Z
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getExpr ()Lcom/eignex/kumulant/schema/expr/BoolExpr;
@@ -6560,8 +6448,8 @@ public final class com/eignex/kumulant/stat/regression/tree/ForestClassification
 	public final fun getTotalWeights ()D
 	public final fun getTrees ()Ljava/util/List;
 	public fun hashCode ()I
-	public final fun predict (Lcom/eignex/koblas/Vector;)I
-	public final fun probabilities (Lcom/eignex/koblas/Vector;)[D
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)I
+	public final fun probabilities (Lcom/eignex/util/linalg/Vector;)[D
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -6599,7 +6487,7 @@ public final class com/eignex/kumulant/stat/regression/tree/ForestPrediction {
 }
 
 public final class com/eignex/kumulant/stat/regression/tree/ForestPredictionKt {
-	public static final fun predictDistribution (Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ForestPrediction;
+	public static final fun predictDistribution (Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ForestPrediction;
 }
 
 public final class com/eignex/kumulant/stat/regression/tree/ForestRegressionResult : com/eignex/kumulant/core/Result {
@@ -6609,12 +6497,12 @@ public final class com/eignex/kumulant/stat/regression/tree/ForestRegressionResu
 	public final fun copy (Ljava/util/List;)Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;Ljava/util/List;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun findLeafEvidence (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
-	public final fun findLeafMerged (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
+	public final fun findLeafEvidence (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
+	public final fun findLeafMerged (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 	public final fun getTotalWeights ()D
 	public final fun getTrees ()Ljava/util/List;
 	public fun hashCode ()I
-	public final fun predict (Lcom/eignex/koblas/Vector;)D
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -6666,7 +6554,7 @@ public final class com/eignex/kumulant/stat/regression/tree/InformationGain : co
 public final class com/eignex/kumulant/stat/regression/tree/MeanTreePosterior : com/eignex/kumulant/stat/regression/tree/TreePosterior {
 	public static final field INSTANCE Lcom/eignex/kumulant/stat/regression/tree/MeanTreePosterior;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public fun hashCode ()I
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public fun toString ()Ljava/lang/String;
@@ -6693,8 +6581,8 @@ public final class com/eignex/kumulant/stat/regression/tree/RandomForestClassifi
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public final fun trees ()Ljava/util/List;
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -6709,7 +6597,7 @@ public final class com/eignex/kumulant/stat/regression/tree/RandomForestRegressi
 	public synthetic fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/core/Stat;
 	public fun create (Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/stat/regression/tree/RandomForestRegressionStat;
 	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public final fun findLeaves (Lcom/eignex/koblas/Vector;)Ljava/util/List;
+	public final fun findLeaves (Lcom/eignex/util/linalg/Vector;)Ljava/util/List;
 	public final fun getBagging ()Z
 	public fun getConcurrency ()Lcom/eignex/kumulant/core/Concurrency;
 	public final fun getConfig ()Lcom/eignex/kumulant/stat/regression/tree/RegressionTreeConfig;
@@ -6718,15 +6606,15 @@ public final class com/eignex/kumulant/stat/regression/tree/RandomForestRegressi
 	public final fun getSplitCandidates ()Ljava/util/List;
 	public synthetic fun merge (Lcom/eignex/kumulant/core/Result;J)V
 	public fun merge (Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;J)V
-	public final fun predict (Lcom/eignex/koblas/Vector;)D
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public synthetic fun read (J)Lcom/eignex/kumulant/core/Result;
 	public fun read (J)Lcom/eignex/kumulant/stat/regression/tree/ForestRegressionResult;
 	public fun reset ()V
 	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
 	public final fun tree (I)Lcom/eignex/kumulant/stat/regression/tree/RegressionTree;
 	public final fun trees ()Ljava/util/List;
-	public fun update (Lcom/eignex/koblas/Vector;DD)V
-	public fun update (Lcom/eignex/koblas/Vector;DJD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DD)V
+	public fun update (Lcom/eignex/util/linalg/Vector;DJD)V
 	public fun update ([DDD)V
 	public fun update ([DDJD)V
 	public synthetic fun validateMerge (Lcom/eignex/kumulant/core/Result;)V
@@ -6887,7 +6775,7 @@ public final class com/eignex/kumulant/stat/regression/tree/ThompsonTreePosterio
 	public final fun copy (DD)Lcom/eignex/kumulant/stat/regression/tree/ThompsonTreePosterior;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/ThompsonTreePosterior;DDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/ThompsonTreePosterior;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public final fun getPriorVariance ()D
 	public final fun getPriorWeight ()D
 	public fun hashCode ()I
@@ -6916,7 +6804,7 @@ public final class com/eignex/kumulant/stat/regression/tree/ThresholdSplit : com
 	public final fun component2 ()D
 	public final fun copy (ID)Lcom/eignex/kumulant/stat/regression/tree/ThresholdSplit;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/ThresholdSplit;IDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/ThresholdSplit;
-	public fun direction (Lcom/eignex/koblas/Vector;)Z
+	public fun direction (Lcom/eignex/util/linalg/Vector;)Z
 	public synthetic fun direction (Ljava/lang/Object;)Z
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFeatureIndex ()I
@@ -6947,7 +6835,7 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeClassificationLe
 	public final fun copy (Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;)Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationLeafResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationLeafResult;Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationLeafResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
+	public fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
 	public fun getValue ()Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -6970,7 +6858,7 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeClassificationLe
 
 public abstract interface class com/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult {
 	public static final field Companion Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult$Companion;
-	public abstract fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
+	public abstract fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
 	public abstract fun getValue ()Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
 }
 
@@ -6985,13 +6873,13 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeClassificationRe
 	public final fun copy (Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;)Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationResult;Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
+	public final fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
 	public final fun getNumClasses ()I
 	public final fun getRoot ()Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;
 	public final fun getTotalWeights ()D
 	public fun hashCode ()I
-	public final fun predict (Lcom/eignex/koblas/Vector;)I
-	public final fun probabilities (Lcom/eignex/koblas/Vector;)[D
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)I
+	public final fun probabilities (Lcom/eignex/util/linalg/Vector;)[D
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -7020,7 +6908,7 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeClassificationSp
 	public final fun copy (Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;)Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationSplitResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationSplitResult;Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationSplitResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
+	public fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/regression/tree/ClassCountsResult;
 	public final fun getNeg ()Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;
 	public final fun getPos ()Lcom/eignex/kumulant/stat/regression/tree/TreeClassificationNodeResult;
 	public final fun getSplit ()Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;
@@ -7051,7 +6939,7 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeLeafResult : com
 	public final fun copy (Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;)Lcom/eignex/kumulant/stat/regression/tree/TreeLeafResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/TreeLeafResult;Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/TreeLeafResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
+	public fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 	public fun getValue ()Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -7074,7 +6962,7 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeLeafResult$Compa
 
 public abstract interface class com/eignex/kumulant/stat/regression/tree/TreeNodeResult {
 	public static final field Companion Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult$Companion;
-	public abstract fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
+	public abstract fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 	public abstract fun getValue ()Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 }
 
@@ -7097,12 +6985,12 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeRegressionResult
 	public final fun copy (Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;)Lcom/eignex/kumulant/stat/regression/tree/TreeRegressionResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/TreeRegressionResult;Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/TreeRegressionResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
+	public final fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 	public final fun getRoot ()Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;
 	public final fun getRootMean ()D
 	public final fun getTotalWeights ()D
 	public fun hashCode ()I
-	public final fun predict (Lcom/eignex/koblas/Vector;)D
+	public final fun predict (Lcom/eignex/util/linalg/Vector;)D
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -7136,7 +7024,7 @@ public final class com/eignex/kumulant/stat/regression/tree/TreeSplitResult : co
 	public final fun copy (Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;)Lcom/eignex/kumulant/stat/regression/tree/TreeSplitResult;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/TreeSplitResult;Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/TreeSplitResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun findLeaf (Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
+	public fun findLeaf (Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/WeightedVarianceResult;
 	public final fun getNeg ()Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;
 	public final fun getPos ()Lcom/eignex/kumulant/stat/regression/tree/TreeNodeResult;
 	public final fun getSplit ()Lcom/eignex/kumulant/stat/regression/tree/SerializableSplit;
@@ -7170,7 +7058,7 @@ public final class com/eignex/kumulant/stat/regression/tree/UcbTreePosterior : c
 	public final fun copy (DD)Lcom/eignex/kumulant/stat/regression/tree/UcbTreePosterior;
 	public static synthetic fun copy$default (Lcom/eignex/kumulant/stat/regression/tree/UcbTreePosterior;DDILjava/lang/Object;)Lcom/eignex/kumulant/stat/regression/tree/UcbTreePosterior;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/koblas/Vector;Lkotlin/random/Random;D)D
+	public fun evaluate (Lcom/eignex/kumulant/core/Result;Lcom/eignex/util/linalg/Vector;Lkotlin/random/Random;D)D
 	public final fun getPriorVariance ()D
 	public final fun getPriorWeight ()D
 	public fun hashCode ()I
@@ -7763,7 +7651,7 @@ public final class com/eignex/kumulant/stat/summary/CorrelatedMeanEstimate {
 }
 
 public final class com/eignex/kumulant/stat/summary/CorrelatedMeanEstimateKt {
-	public static final fun estimateCorrelatedMean (Lcom/eignex/koblas/Vector;Lcom/eignex/kumulant/math/CholeskyFactor;)Lcom/eignex/kumulant/stat/summary/CorrelatedMeanEstimate;
+	public static final fun estimateCorrelatedMean (Lcom/eignex/util/linalg/Vector;Lcom/eignex/kumulant/math/CholeskyFactor;)Lcom/eignex/kumulant/stat/summary/CorrelatedMeanEstimate;
 }
 
 public final class com/eignex/kumulant/stat/summary/CountStat : com/eignex/kumulant/core/SeriesStat {
@@ -7927,9 +7815,9 @@ public final class com/eignex/kumulant/stat/summary/MeanEstimate {
 }
 
 public final class com/eignex/kumulant/stat/summary/MeanEstimateKt {
-	public static final fun estimateMean (Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/MeanEstimate;
-	public static synthetic fun estimateMean$default (Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Vector;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/summary/MeanEstimate;
-	public static final fun pairedMeanDifference (Lcom/eignex/koblas/Vector;Lcom/eignex/koblas/Vector;)Lcom/eignex/kumulant/stat/summary/MeanEstimate;
+	public static final fun estimateMean (Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/MeanEstimate;
+	public static synthetic fun estimateMean$default (Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Vector;ILjava/lang/Object;)Lcom/eignex/kumulant/stat/summary/MeanEstimate;
+	public static final fun pairedMeanDifference (Lcom/eignex/util/linalg/Vector;Lcom/eignex/util/linalg/Vector;)Lcom/eignex/kumulant/stat/summary/MeanEstimate;
 }
 
 public final class com/eignex/kumulant/stat/summary/MeanStat : com/eignex/kumulant/core/SeriesStat {

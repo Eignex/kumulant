@@ -1,11 +1,11 @@
 package com.eignex.kumulant.stat.summary
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
-import com.eignex.koblas.forEachStored
 import com.eignex.koblas.koblas
-import com.eignex.koblas.sum
+import com.eignex.kumulant.core.dot
+import com.eignex.kumulant.core.sum
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import kotlin.math.sqrt
 
 /** Weighted mean with separate response dispersion and uncertainty in its estimate. */
@@ -58,7 +58,7 @@ fun estimateMean(values: Vector, weights: Vector? = null, noiseVariances: Vector
     }
     require(maximum > 0.0)
     for (i in 0 until normalized.size) normalized[i] = normalized[i] / maximum
-    koblas.scale(normalized, 1.0 / normalized.sum())
+    koblas.scale(normalized.size, 1.0 / normalized.sum(), normalized.values)
     val squareSum = normalized dot normalized
     val moments = VarianceStat()
     for (i in 0 until values.size) moments.update(values[i], 0L, normalized[i])

@@ -1,8 +1,8 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

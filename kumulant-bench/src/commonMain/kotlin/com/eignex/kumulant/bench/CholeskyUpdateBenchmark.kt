@@ -1,7 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.factorCholesky
 import kotlinx.benchmark.Benchmark
@@ -21,7 +20,6 @@ open class CholeskyUpdateBenchmark {
     private lateinit var updates: Array<DoubleArray>
     private lateinit var right: DoubleArray
     private lateinit var out: DoubleArray
-    private val workspace = Scratch()
 
     @Setup
     fun setup() {
@@ -38,13 +36,10 @@ open class CholeskyUpdateBenchmark {
     fun rankUpdate(): CholeskyFactor = factor.rankUpdated(updates[0])
 
     @Benchmark
-    fun rankUpdateWithWorkspace(): CholeskyFactor = factor.rankUpdated(updates[0], workspace)
-
-    @Benchmark
     fun refactorUpdate(): CholeskyFactor {
         val updated = DenseMatrix.wrap(featureSize, featureSize, matrix.values.copyOf())
         CholeskyFixtures.addOuterProduct(updated, updates[0])
-        return updated.factorCholesky(workspace)
+        return updated.factorCholesky()
     }
 
     @Benchmark
@@ -55,9 +50,9 @@ open class CholeskyUpdateBenchmark {
         var current = factor
         val information = right.copyOf()
         for ((index, update) in updates.withIndex()) {
-            current = current.rankUpdated(update, workspace)
+            current = current.rankUpdated(update)
             for (i in information.indices) information[i] += update[i] * (index + 1) * 0.125
-            blackhole.consume(current.solveInto(information, out, workspace))
+            blackhole.consume(current.solveInto(information, out))
         }
     }
 
@@ -68,7 +63,7 @@ open class CholeskyUpdateBenchmark {
         for ((index, update) in updates.withIndex()) {
             CholeskyFixtures.addOuterProduct(updated, update)
             for (i in information.indices) information[i] += update[i] * (index + 1) * 0.125
-            blackhole.consume(updated.factorCholesky(workspace).solveInto(information, out, workspace))
+            blackhole.consume(updated.factorCholesky().solveInto(information, out))
         }
     }
 }

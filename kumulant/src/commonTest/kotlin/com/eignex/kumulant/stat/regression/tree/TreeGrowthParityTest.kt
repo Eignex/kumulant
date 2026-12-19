@@ -1,7 +1,7 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.feat
+import com.eignex.util.linalg.Vector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

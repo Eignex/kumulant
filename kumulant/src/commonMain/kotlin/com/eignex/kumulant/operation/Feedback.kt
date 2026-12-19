@@ -1,6 +1,5 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.IndexedResult
 import com.eignex.kumulant.core.PairedStat
@@ -14,6 +13,7 @@ import com.eignex.kumulant.core.exportChildren
 import com.eignex.kumulant.core.restoreChildren
 import com.eignex.kumulant.core.validateChildren
 import com.eignex.kumulant.schema.expr.ScalarExpr
+import com.eignex.util.linalg.Vector
 import kotlin.time.Duration
 
 // Each update reaches the primary first; the projection uses its just-updated snapshot.

@@ -1,7 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.Scratch
+import com.eignex.util.linalg.DenseMatrix
 import com.eignex.kumulant.math.factorCholesky
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Blackhole
@@ -20,7 +19,6 @@ open class CholeskyWorkloadBenchmark {
     private lateinit var fittingMatrices: List<DenseMatrix>
     private lateinit var right: DoubleArray
     private lateinit var out: DoubleArray
-    private val workspace = Scratch()
 
     @Setup
     fun setup() {
@@ -44,9 +42,9 @@ open class CholeskyWorkloadBenchmark {
     fun factorSolveLogDeterminant(blackhole: Blackhole): Unit = evaluate(covariance, blackhole)
 
     @Benchmark
-    fun factorSolveLogDeterminantWithWorkspace(blackhole: Blackhole) {
-        val factor = covariance.factorCholesky(workspace)
-        blackhole.consume(factor.solveInto(right, out, workspace))
+    fun factorSolveIntoLogDeterminant(blackhole: Blackhole) {
+        val factor = covariance.factorCholesky()
+        blackhole.consume(factor.solveInto(right, out))
         blackhole.consume(factor.logDeterminant())
     }
 
@@ -61,11 +59,11 @@ open class CholeskyWorkloadBenchmark {
     }
 
     @Benchmark
-    fun fittingRoundWithWorkspace(blackhole: Blackhole) {
+    fun fittingRoundInto(blackhole: Blackhole) {
         requireFittingRound()
         for (matrix in fittingMatrices) {
-            val factor = matrix.factorCholesky(workspace)
-            blackhole.consume(factor.solveInto(right, out, workspace))
+            val factor = matrix.factorCholesky()
+            blackhole.consume(factor.solveInto(right, out))
             blackhole.consume(factor.logDeterminant())
         }
     }

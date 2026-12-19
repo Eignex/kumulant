@@ -1,9 +1,9 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.kumulant.stat.regression.GaussianNaiveBayesStat
 import com.eignex.kumulant.stat.regression.SoftmaxRegressionResult
 import com.eignex.kumulant.stat.regression.glm.BayesianRegressionStat

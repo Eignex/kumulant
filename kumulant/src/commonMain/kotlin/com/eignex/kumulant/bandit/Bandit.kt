@@ -1,8 +1,8 @@
 package com.eignex.kumulant.bandit
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.Result
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /**

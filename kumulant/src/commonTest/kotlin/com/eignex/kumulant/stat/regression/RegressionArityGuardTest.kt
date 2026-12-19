@@ -1,6 +1,5 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.stat.regression.glm.BayesianRegressionStat
 import com.eignex.kumulant.stat.regression.glm.DiagonalRegressionStat
@@ -10,6 +9,7 @@ import com.eignex.kumulant.stat.regression.tree.DecisionTreeRegressionStat
 import com.eignex.kumulant.stat.regression.tree.RandomForestClassifierStat
 import com.eignex.kumulant.stat.regression.tree.RandomForestRegressionStat
 import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
+import com.eignex.util.linalg.DenseVector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

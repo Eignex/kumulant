@@ -1,7 +1,5 @@
 package com.eignex.kumulant.bandit
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Restorable
@@ -10,6 +8,8 @@ import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requireState
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random

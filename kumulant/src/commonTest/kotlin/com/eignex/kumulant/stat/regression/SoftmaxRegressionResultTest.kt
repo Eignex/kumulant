@@ -1,9 +1,9 @@
 package com.eignex.kumulant.stat.regression
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.SparseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
+import com.eignex.util.linalg.Vector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -32,9 +32,9 @@ class SoftmaxRegressionResultTest {
 
     private class StridedVector(private val backing: DoubleArray) : Vector {
         override val size: Int get() = backing.size / 2
-        override fun get(i: Int): Double = backing[i * 2]
-        override fun set(i: Int, v: Double) {
-            backing[i * 2] = v
+        override fun get(index: Int): Double = backing[index * 2]
+        override fun set(index: Int, value: Double) {
+            backing[index * 2] = value
         }
         override fun toDoubleArray(): DoubleArray = DoubleArray(size) { this[it] }
     }

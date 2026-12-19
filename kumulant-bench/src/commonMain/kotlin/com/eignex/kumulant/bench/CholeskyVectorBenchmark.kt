@@ -1,6 +1,5 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.Scratch
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.factorCholesky
 import kotlinx.benchmark.Benchmark
@@ -17,7 +16,6 @@ open class CholeskyVectorBenchmark {
     private lateinit var factor: CholeskyFactor
     private lateinit var right: DoubleArray
     private lateinit var out: DoubleArray
-    private val workspace = Scratch()
 
     @Setup
     fun setup() {
@@ -31,7 +29,7 @@ open class CholeskyVectorBenchmark {
     fun solveVector(): DoubleArray = factor.solve(right)
 
     @Benchmark
-    fun solveVectorInto(): DoubleArray = factor.solveInto(right, out, workspace)
+    fun solveVectorInto(): DoubleArray = factor.solveInto(right, out)
 
     @Benchmark
     fun logDeterminant(): Double = factor.logDeterminant()

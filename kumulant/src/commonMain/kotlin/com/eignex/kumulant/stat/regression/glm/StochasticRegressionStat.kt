@@ -1,8 +1,5 @@
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.forEachStored
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.StatState
@@ -25,6 +22,9 @@ import com.eignex.util.concurrent.DoubleCell
 import com.eignex.util.concurrent.DoubleCellArray
 import com.eignex.util.concurrent.getValue
 import com.eignex.util.concurrent.guarded
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import kotlin.math.pow
 
 /**
@@ -280,12 +280,22 @@ class StochasticRegressionStat(
     }
 
     // Reading folds any lazy penalty into the weights, so the weights alone carry it on.
-    override fun exportState(): StochasticRegressionResult =
-        read().copy(updaterState = weightOpt.exportMoments() + biasOpt.exportMoments())
+    override fun exportState(): StatState {
+        val snapshot = read()
+        return StochasticRegressionState(
+            weights = snapshot.weights.values,
+            bias = snapshot.bias,
+            totalWeights = snapshot.totalWeights,
+            step = snapshot.step,
+            link = snapshot.link,
+            sse = snapshot.sse,
+            updaterState = weightOpt.exportMoments() + biasOpt.exportMoments(),
+        )
+    }
 
     override fun validateState(state: StatState) {
-        val restored = state.requireState<StochasticRegressionResult>(this)
-        validateMerge(restored)
+        val restored = state.requireState<StochasticRegressionState>(this)
+        requireMergeFeatureSize(restored.weights.size, featureSize)
         require(restored.link == link) { "StochasticRegressionStat state link ${restored.link} does not match $link" }
         val split = weightOpt.exportMoments().size
         require(restored.updaterState.size >= split) { "StochasticRegressionStat state lacks optimizer moments" }
@@ -295,7 +305,7 @@ class StochasticRegressionStat(
 
     override fun restoreState(state: StatState) {
         validateState(state)
-        val restored = state as StochasticRegressionResult
+        val restored = state as StochasticRegressionState
         lock.guarded {
             for (i in 0 until featureSize) {
                 weightsCell.store(i, restored.weights[i])

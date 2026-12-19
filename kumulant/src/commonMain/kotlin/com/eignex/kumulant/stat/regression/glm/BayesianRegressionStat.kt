@@ -1,21 +1,14 @@
 // math convention: single-letter matrices L, M, etc.
 @file:Suppress("VariableNaming", "FunctionParameterNaming", "PropertyName")
-@file:OptIn(com.eignex.koblas.UnsafeKoblasApi::class)
 
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Matrix
-import com.eignex.koblas.Scratch
-import com.eignex.koblas.Vector
-import com.eignex.koblas.borrow
-import com.eignex.koblas.copyFrom
-import com.eignex.koblas.dot
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.copyFrom
+import com.eignex.kumulant.core.dot
 import com.eignex.kumulant.core.hasNonFiniteStored
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireFeatureSize
@@ -33,7 +26,10 @@ import com.eignex.kumulant.math.choleskySolveInto
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.concurrent.guarded
-import kotlinx.serialization.Serializable
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Matrix
+import com.eignex.util.linalg.Vector
 
 private fun Matrix.copyDenseMatrix(): DenseMatrix = DenseMatrix.wrap(
     rows,
@@ -85,9 +81,8 @@ private fun Matrix.copyDenseMatrix(): DenseMatrix = DenseMatrix.wrap(
  * required and dimensions are high.
  *
  * **Memory:** O([featureSize]^2); weights plus the precision factor and the
- * prior matrices the merge needs, and the pooled scratch the first update or
- * merge borrows, which is then held for the life of the stat so later calls
- * reuse it.
+ * prior matrices the merge needs, plus reusable per-stat length-[featureSize]
+ * update buffers guarded by the internal lock.
  *
  * **Update:** O([featureSize]^2) per observation; one rank-1 Cholesky update
  * and two triangular solves, with no refactorization path.
@@ -95,10 +90,10 @@ private fun Matrix.copyDenseMatrix(): DenseMatrix = DenseMatrix.wrap(
  * **Concurrency:** Body serialised by an internal lock under any concurrent
  * [Concurrency] level (no-op under [Concurrency.None]). Exact under every
  * level up to floating-point reorder ULPs; throughput bound by lock
- * contention; shard and merge for higher write rates. The update and merge
- * scratch is owned per stat and guarded by that lock alone, so a
- * [Concurrency.None] stat updated or merged from two threads can fail inside
- * the linear-algebra layer rather than only drift.
+ * contention; shard and merge for higher write rates. The update buffers are
+ * owned per stat and guarded by that lock alone, so a [Concurrency.None] stat
+ * updated or merged from two threads can fail inside the linear-algebra layer
+ * rather than only drift.
  */
 class BayesianRegressionStat(
     override val featureSize: Int,
@@ -146,14 +141,14 @@ class BayesianRegressionStat(
 
     // priorInfo = H_prior * mu_prior, the natural-form contribution from the prior.
     private val priorInfo = DoubleArray(featureSize).also {
-        koblas.gemv(1.0, priorPrecisionMatrix, DenseVector.wrap(initialWeights), 0.0, DenseVector.wrap(it))
+        koblas.gemv(featureSize, featureSize, 1.0, priorPrecisionMatrix.values, initialWeights, 0.0, it)
     }
 
     private val lock = concurrency.serializedLock()
 
-    // Each stat owns a workspace protected by serializedLock under concurrent use; replicas have independent
-    // workspaces.
-    private val workspace = Scratch()
+    // Reusable per-stat buffers guarded by serializedLock under concurrent use; replicas own separate buffers.
+    private val hxBuffer = DoubleArray(featureSize)
+    private val rankWork = DoubleArray(featureSize)
     private val weights = DenseVector.wrap(initialWeights.copyOf())
     private val precisionL = DenseMatrix.wrap(featureSize, featureSize, initialPrecisionL.values.copyOf())
 
@@ -186,18 +181,16 @@ class BayesianRegressionStat(
 
             // The rank-1 update preserves the scattered x for the following solve; scattering also speeds sparse
             // access.
-            workspace.borrow(featureSize) { hx ->
-                val solved = DenseVector.wrap(hx)
-                solved.copyFrom(x)
+            val solved = DenseVector.wrap(hxBuffer)
+            solved.copyFrom(x)
 
-                // H <- H + w_c * x xT, as a rank-1 update of its factor; a zero w_c leaves it alone.
-                if (wc > 0.0) precisionL.choleskyRankUpdate(hx, wc, workspace)
+            // H <- H + w_c * x xT, as a rank-1 update of its factor; a zero w_c leaves it alone.
+            if (wc > 0.0) precisionL.choleskyRankUpdate(hxBuffer, wc, rankWork)
 
-                // Posterior mean update: w += (weight * residual) * H_new^-1 * x, solved against
-                // the factor just updated rather than through a materialised covariance.
-                precisionL.choleskySolveInto(hx, hx, workspace)
-                koblas.axpy(weight * residual, solved, weights)
-            }
+            // Posterior mean update: w += (weight * residual) * H_new^-1 * x, solved against
+            // the factor just updated rather than through a materialised covariance.
+            precisionL.choleskySolveInto(hxBuffer, hxBuffer)
+            koblas.axpy(featureSize, weight * residual, hxBuffer, weights.values)
 
             biasPrecision += wc
             bias += weight * residual / biasPrecision
@@ -255,55 +248,40 @@ class BayesianRegressionStat(
             // it depends on the strict upper triangle being zero. Factorization clears it, and
             // rank-1 updates preserve it.
             val hNew = DenseMatrix.zero(n, n)
-            koblas.syrk(1.0, precisionL, transpose = false, 0.0, hNew, lower = true, scratch = workspace)
-            koblas.syrk(1.0, values.precisionL, transpose = false, 1.0, hNew, lower = true, scratch = workspace)
+            koblas.syrk(n, n, 1.0, precisionL.values, transpose = false, 0.0, hNew.values, lower = true)
+            val otherL = values.precisionL
+            koblas.syrk(
+                n, n, 1.0, otherL.values, transpose = false, 1.0, hNew.values,
+                lower = true, aOffset = otherL.offset, lda = otherL.leadingDimension,
+            )
             for (j in 0 until n) {
                 val offset = j * n + j
-                koblas.axpy(
-                    -1.0,
-                    DenseVector.wrap(priorPrecisionMatrix.values, offset, n - j),
-                    DenseVector.wrap(hNew.values, offset, n - j),
-                )
+                koblas.axpy(n - j, -1.0, priorPrecisionMatrix.values, hNew.values, xOffset = offset, yOffset = offset)
             }
 
             // b = H_self * mu_self + H_other * mu_other - H_prior * mu_prior, each product taken as
             // L * (LT * mu) so the precision never has to be formed for it.
-            workspace.borrow(n) { b ->
-                DenseVector.wrap(b).copyFrom(weights)
-                koblas.trmv(
-                    precisionL,
-                    DenseVector.wrap(b, 0, precisionL.rows),
-                    lower = true,
-                    transpose = true,
-                    scratch = workspace,
-                )
-                koblas.trmv(precisionL, DenseVector.wrap(b, 0, precisionL.rows), lower = true, scratch = workspace)
-                workspace.borrow(n) { other ->
-                    DenseVector.wrap(other).copyFrom(values.weights)
-                    koblas.trmv(
-                        values.precisionL,
-                        DenseVector.wrap(other),
-                        lower = true,
-                        transpose = true,
-                        scratch = workspace,
-                    )
-                    koblas.trmv(
-                        values.precisionL,
-                        DenseVector.wrap(other, 0, values.precisionL.rows),
-                        lower = true,
-                        scratch = workspace,
-                    )
-                    koblas.axpy(-1.0, DenseVector.wrap(priorInfo, 0, n), DenseVector.wrap(other, 0, n))
-                    koblas.axpy(1.0, DenseVector.wrap(other, 0, n), DenseVector.wrap(b, 0, n))
-                }
+            val b = hxBuffer
+            DenseVector.wrap(b).copyFrom(weights)
+            koblas.trmv(n, precisionL.values, b, lower = true, transpose = true)
+            koblas.trmv(n, precisionL.values, b, lower = true)
 
-                // Solve H_new * mu_new = b via chol(H_new); that factor is the merged state.
-                hNew.choleskyInto(hNew, CholeskyPolicy.Regularize(), workspace)
-                hNew.choleskySolveInto(b, b, workspace)
+            val other = rankWork
+            DenseVector.wrap(other).copyFrom(values.weights)
+            koblas.trmv(
+                n, otherL.values, other,
+                lower = true, transpose = true, aOffset = otherL.offset, lda = otherL.leadingDimension,
+            )
+            koblas.trmv(n, otherL.values, other, lower = true, aOffset = otherL.offset, lda = otherL.leadingDimension)
+            koblas.axpy(n, -1.0, priorInfo, other)
+            koblas.axpy(n, 1.0, other, b)
 
-                weights.copyFrom(DenseVector.wrap(b))
-                hNew.values.copyInto(precisionL.values)
-            }
+            // Solve H_new * mu_new = b via chol(H_new); that factor is the merged state.
+            hNew.choleskyInto(hNew, CholeskyPolicy.Regularize())
+            hNew.choleskySolveInto(b, b)
+
+            b.copyInto(weights.values)
+            hNew.values.copyInto(precisionL.values)
 
             // Scalar bias: same precision-weighted combine, subtract one prior precision.
             val biasPriorPrec = 1.0 / priorVariance
@@ -320,20 +298,35 @@ class BayesianRegressionStat(
         }
     }
 
-    override fun exportState(): PrecisionRegressionResult = read()
+    override fun exportState(): StatState = lock.guarded {
+        PrecisionRegressionState(
+            weights = weights.values.copyOf(),
+            bias = bias,
+            biasPrecision = biasPrecision,
+            totalWeights = totalWeights,
+            step = step,
+            precisionL = precisionL.values.copyOf(),
+            link = link,
+            sse = sse,
+        )
+    }
 
     override fun validateState(state: StatState) {
-        val restored = state.requireState<PrecisionRegressionResult>(this)
-        validateMerge(restored)
+        val restored = state.requireState<PrecisionRegressionState>(this)
+        requireMergeFeatureSize(restored.weights.size, featureSize)
+        require(restored.precisionL.size == featureSize * featureSize) {
+            "BayesianRegressionStat state precisionL has ${restored.precisionL.size} entries, " +
+                "expected ${featureSize * featureSize}"
+        }
         require(restored.link == link) { "BayesianRegressionStat state link ${restored.link} does not match $link" }
     }
 
     override fun restoreState(state: StatState) {
         validateState(state)
-        val restored = state as PrecisionRegressionResult
+        val restored = state as PrecisionRegressionState
         lock.guarded {
-            weights.copyFrom(restored.weights)
-            restored.precisionL.copyDenseMatrix().values.copyInto(precisionL.values)
+            restored.weights.copyInto(weights.values)
+            restored.precisionL.copyInto(precisionL.values)
             bias = restored.bias
             biasPrecision = restored.biasPrecision
             totalWeights = restored.totalWeights
@@ -392,7 +385,7 @@ class BayesianRegressionStat(
             }
 
             val weights = DoubleArray(snapshots.size) { weight(snapshots[it]) }
-            val wTotal = koblas.sum(DenseVector.wrap(weights))
+            val wTotal = koblas.sum(weights.size, weights)
             require(wTotal > 0.0) { "fitPopulationPrior: sum of weights must be positive, got $wTotal" }
 
             // mu_pop = weighted mean of per-instance posterior means.
@@ -404,12 +397,12 @@ class BayesianRegressionStat(
                     // BLAS skips a zero multiplier, but zero times a nonfinite mean must propagate NaN.
                     for (i in 0 until n) muPop[i] += wi * w[i]
                 } else {
-                    koblas.axpy(wi, w, DenseVector.wrap(muPop))
+                    koblas.axpy(n, wi, w.values, muPop, xOffset = w.offset, xStride = w.stride)
                 }
             }
             val inverseWeight = 1.0 / wTotal
             if (inverseWeight.isFinite()) {
-                koblas.scale(DenseVector.wrap(muPop, 0, n), inverseWeight)
+                koblas.scale(n, inverseWeight, muPop)
             } else {
                 for (i in 0 until n) muPop[i] /= wTotal
             }
@@ -417,24 +410,15 @@ class BayesianRegressionStat(
             // Sigma_pop = weighted mean of Sigma_i + weighted covariance of (mu_i - mu_pop).
             val sigmaPop = DenseMatrix.zero(n, n)
             val cov = DenseMatrix.zero(n, n)
-            val sigmaFlat = DenseVector.wrap(sigmaPop.values)
-            val covFlat = DenseVector.wrap(cov.values)
             val deviation = DoubleArray(n)
-            // A call-local workspace reuses inversion scratch across population snapshots.
-            val scratch = Scratch()
             for (s in snapshots.indices) {
                 val wi = weights[s] / wTotal
-                snapshots[s].precisionL.choleskyInvertInto(cov, scratch)
+                snapshots[s].precisionL.choleskyInvertInto(cov)
                 val mu = snapshots[s].weights
-                koblas.axpy(wi, covFlat, sigmaFlat)
+                koblas.axpy(n * n, wi, cov.values, sigmaPop.values)
                 DenseVector.wrap(deviation).copyFrom(mu)
-                koblas.axpy(-1.0, DenseVector.wrap(muPop, 0, n), DenseVector.wrap(deviation, 0, n))
-                koblas.syr(
-                    wi,
-                    DenseVector.wrap(deviation),
-                    sigmaPop,
-                    scratch = scratch,
-                )
+                koblas.axpy(n, -1.0, muPop, deviation)
+                koblas.syr(n, wi, deviation, sigmaPop.values, lower = true)
             }
             // Reflect the lower triangle after syr to publish a symmetric covariance.
             for (i in 0 until n) {
@@ -455,7 +439,6 @@ class BayesianRegressionStat(
  * Hand [mean] and [covariance] straight to [BayesianRegressionStat]'s `priorMean`
  * / `priorCovariance` constructor parameters to seed a new instance.
  */
-@Serializable
 data class PopulationPrior(
     /** Population mean of the per-instance posterior means. */
     val mean: DenseVector,

@@ -1,8 +1,8 @@
 package com.eignex.kumulant.core
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.stream.currentTimeNanos
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 
 /**
  * Base contract for statistical accumulators. Observations update mutable state;
@@ -174,7 +174,7 @@ interface PairedStat<R : Result> : Stat<R> {
  * Inputs are passed as [Vector] so callers can submit sparse feature
  * vectors without materialising them into dense arrays first. The
  * [DoubleArray] convenience overloads wrap the array in a [DenseVector]; the
- * sparse path goes through [com.eignex.koblas.SparseVector].
+ * sparse path goes through [com.eignex.util.linalg.SparseVector].
  *
  * The K-way classifiers
  * ([SoftmaxRegressionStat][com.eignex.kumulant.stat.regression.SoftmaxRegressionStat],

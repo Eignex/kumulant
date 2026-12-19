@@ -1,14 +1,14 @@
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.copyFrom
-import com.eignex.koblas.dot
-import com.eignex.koblas.forEachStored
 import com.eignex.koblas.koblas
-import com.eignex.koblas.norm
+import com.eignex.kumulant.core.copyFrom
+import com.eignex.kumulant.core.dot
+import com.eignex.kumulant.core.norm
 import com.eignex.kumulant.schema.serialization.LinearPosteriorSerializer
 import com.eignex.kumulant.stat.regression.RegressionPosterior
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import com.eignex.util.random.nextNormal
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -104,8 +104,11 @@ data object FactorisedGaussian : LinearPosterior<DiagonalRegressionResult> {
 private fun PrecisionRegressionResult.predictiveDeviation(x: Vector): Double {
     val v = DoubleArray(featureSize)
     DenseVector.wrap(v).copyFrom(x)
-    koblas.trsv(precisionL, DenseVector.wrap(v, 0, precisionL.rows), lower = true)
-    return DenseVector.wrap(v).norm()
+    koblas.trsv(
+        precisionL.rows, precisionL.values, v,
+        lower = true, aOffset = precisionL.offset, lda = precisionL.leadingDimension,
+    )
+    return koblas.nrm2(v.size, v)
 }
 
 /**
@@ -124,13 +127,11 @@ data object MultivariateGaussian : LinearPosterior<PrecisionRegressionResult> {
         val n = snapshot.weights.size
         val sd = sqrt(exploration)
         val u = DoubleArray(n) { rng.nextNormal(0.0, sd) }
-        koblas.trsv(
-            snapshot.precisionL,
-            DenseVector.wrap(u, 0, snapshot.precisionL.rows),
-            lower = true,
-            transpose = true,
-        )
-        return DenseVector.wrap(u).also { koblas.axpy(1.0, snapshot.weights, it) }
+        val l = snapshot.precisionL
+        koblas.trsv(l.rows, l.values, u, lower = true, transpose = true, aOffset = l.offset, lda = l.leadingDimension)
+        val w = snapshot.weights
+        koblas.axpy(n, 1.0, w.values, u, xOffset = w.offset, xStride = w.stride)
+        return DenseVector.wrap(u)
     }
 
     /** Closes to `invMean(eta(x) + sqrt(exploration) * ||L^-1 x|| * N(0,1))`; one triangular

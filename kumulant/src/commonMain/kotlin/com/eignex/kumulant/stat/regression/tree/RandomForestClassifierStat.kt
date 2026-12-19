@@ -1,7 +1,5 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
@@ -16,6 +14,7 @@ import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.util.arrays.argMaxOf
+import com.eignex.util.linalg.Vector
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -166,10 +165,10 @@ data class ForestClassificationResult(
         val acc = DoubleArray(numClasses)
         for (t in trees) {
             val p = t.probabilities(x)
-            koblas.axpy(1.0, DenseVector.wrap(p, 0, numClasses), DenseVector.wrap(acc, 0, numClasses))
+            koblas.axpy(numClasses, 1.0, p, acc)
         }
         val inv = 1.0 / trees.size
-        koblas.scale(DenseVector.wrap(acc, 0, numClasses), inv)
+        koblas.scale(numClasses, inv, acc)
         return acc
     }
 

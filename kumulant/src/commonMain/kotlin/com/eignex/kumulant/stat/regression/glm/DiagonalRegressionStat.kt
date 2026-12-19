@@ -1,12 +1,9 @@
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
-import com.eignex.koblas.forEachStored
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.dot
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requireMergeFeatureSize
@@ -16,6 +13,9 @@ import com.eignex.kumulant.schema.expr.ScalarExpr
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.concurrent.guarded
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 
 /**
  * Generalised linear regression with a *factorised* Gaussian posterior - each
@@ -174,22 +174,34 @@ class DiagonalRegressionStat(
         }
     }
 
-    override fun exportState(): DiagonalRegressionResult = read()
+    override fun exportState(): StatState = lock.guarded {
+        DiagonalRegressionState(
+            weights = weights.copyOf(),
+            bias = bias,
+            biasPrecision = biasPrecision,
+            totalWeights = totalWeights,
+            step = step,
+            precision = precision.copyOf(),
+            link = link,
+            sse = sse,
+        )
+    }
 
     override fun validateState(state: StatState) {
-        val restored = state.requireState<DiagonalRegressionResult>(this)
-        validateMerge(restored)
+        val restored = state.requireState<DiagonalRegressionState>(this)
+        requireMergeFeatureSize(restored.weights.size, featureSize)
+        require(restored.precision.size == featureSize) {
+            "DiagonalRegressionStat state precision has size ${restored.precision.size}, expected $featureSize"
+        }
         require(restored.link == link) { "DiagonalRegressionStat state link ${restored.link} does not match $link" }
     }
 
     override fun restoreState(state: StatState) {
         validateState(state)
-        val restored = state as DiagonalRegressionResult
+        val restored = state as DiagonalRegressionState
         lock.guarded {
-            for (i in 0 until featureSize) {
-                weights[i] = restored.weights[i]
-                precision[i] = restored.precision[i]
-            }
+            restored.weights.copyInto(weights)
+            restored.precision.copyInto(precision)
             bias = restored.bias
             biasPrecision = restored.biasPrecision
             totalWeights = restored.totalWeights

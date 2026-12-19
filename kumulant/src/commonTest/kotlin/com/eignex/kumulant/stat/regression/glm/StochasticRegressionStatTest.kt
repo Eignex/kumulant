@@ -1,9 +1,9 @@
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.fitLine
 import com.eignex.kumulant.schema.optimizer.Sgd
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.random.Random

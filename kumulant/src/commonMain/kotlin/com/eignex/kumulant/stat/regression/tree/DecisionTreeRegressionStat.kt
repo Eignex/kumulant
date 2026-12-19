@@ -1,6 +1,5 @@
 package com.eignex.kumulant.stat.regression.tree
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.SeriesStat
@@ -13,6 +12,7 @@ import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stat.summary.VarianceStat
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
 import com.eignex.kumulant.stream.monotonicMode
+import com.eignex.util.linalg.Vector
 import com.eignex.util.random.CounterRandom
 import kotlin.concurrent.Volatile
 

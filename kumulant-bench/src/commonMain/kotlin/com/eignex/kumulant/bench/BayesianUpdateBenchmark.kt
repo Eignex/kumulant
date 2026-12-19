@@ -1,6 +1,6 @@
 package com.eignex.kumulant.bench
 
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseVector
 import com.eignex.kumulant.stat.regression.glm.BayesianRegressionStat
 import com.eignex.kumulant.stat.regression.glm.PrecisionRegressionResult
 import kotlinx.benchmark.Benchmark

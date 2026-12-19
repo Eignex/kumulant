@@ -1,10 +1,10 @@
 package com.eignex.kumulant.bandit.contextual
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.feat
 import com.eignex.kumulant.stat.regression.glm.BayesianRegressionStat
 import com.eignex.kumulant.stat.regression.glm.LinUcb
 import com.eignex.kumulant.stat.regression.glm.MultivariateGaussian
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test

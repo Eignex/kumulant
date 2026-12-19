@@ -1,7 +1,7 @@
 package com.eignex.kumulant.stat.regression.glm
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -415,23 +415,5 @@ class BayesianRegressionStatPriorTest {
                 "strong prior should pin w[$i] near 0, got ${w[i]}",
             )
         }
-    }
-
-    @Test
-    fun `PopulationPrior round-trips through JSON`() {
-        val snap = PrecisionRegressionResult(
-            weights = DenseVector.of(doubleArrayOf(0.5, -0.5)),
-            bias = 0.0,
-            biasPrecision = 1.0,
-            totalWeights = 10.0,
-            step = 10L,
-            precisionL = DenseMatrix.diagonal(2, 1.0 / sqrt(0.5)),
-            sse = 0.0,
-        )
-        val prior = BayesianRegressionStat.fitPopulationPrior(listOf(snap, snap))
-        val json = kotlinx.serialization.json.Json
-        val wire = json.encodeToString(PopulationPrior.serializer(), prior)
-        val decoded = json.decodeFromString(PopulationPrior.serializer(), wire)
-        assertEquals(prior, decoded)
     }
 }

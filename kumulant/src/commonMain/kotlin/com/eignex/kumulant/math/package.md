@@ -1,9 +1,9 @@
 # Package com.eignex.kumulant.math
 
 Distribution sampling, stream-hash functions, and Cholesky factorization used by
-statistical models. Vector and matrix storage, arithmetic, and triangular solves
-live in the separate [koblas](https://github.com/Eignex/koblas) BLAS library
-(`com.eignex.koblas`).
+statistical models. Vector and matrix containers live in
+`com.eignex.util.linalg`, and dense BLAS routines are backed by
+[koblas](https://github.com/Eignex/koblas).
 
 ## Cholesky factorization
 
@@ -12,8 +12,8 @@ matrix into an owned [CholeskyFactor]. The factor solves vector and matrix syste
 provides a log determinant, and returns an independent lower-triangular copy.
 Allocating operations preserve inputs. [CholeskyFactor.solveInto] and
 [CholeskyFactor.solveLowerInto] write to supplied destinations, which may alias
-the right-hand side. Separate calls can reuse a workspace serially; concurrent
-calls need independent workspaces and destinations. The factor remains unchanged.
+the right-hand side. Concurrent calls need independent destinations, and the
+factor remains unchanged.
 [CholeskyFactor.rankUpdated] adds an outer product and
 [CholeskyFactor.extended] appends a block, each returning an owned factor.
 Factorization adds no jitter or regularization;

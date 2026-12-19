@@ -1,7 +1,5 @@
 package com.eignex.kumulant.operation
 
-import com.eignex.koblas.Vector
-import com.eignex.koblas.forEachStored
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
@@ -13,6 +11,8 @@ import com.eignex.kumulant.core.exportChildren
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.restoreChildren
 import com.eignex.kumulant.core.validateChildren
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import kotlin.time.Duration
 
 // skipZeros treats absent coordinates as unobserved, with O(nnz) sparse updates.
