@@ -5,7 +5,7 @@ import com.eignex.kumulant.core.HasObservationCount
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
-import com.eignex.kumulant.core.momentWeight
+import com.eignex.kumulant.core.momentCorrection
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stream.currentTimeNanos
@@ -125,10 +125,9 @@ class DecayingVarianceStat(
         val nextW = priorW + scaledWeight
         val priorMean = mean.load()
         val delta = value - priorMean
-        val factor = momentWeight(priorW, scaledWeight, nextW)
         totalWeights.store(nextW)
         mean.store(priorMean + weightedMeanIncrement(delta, scaledWeight, nextW))
-        m2.add(incomingM2 + factor * delta * delta)
+        m2.add(incomingM2 + momentCorrection(priorW, scaledWeight, nextW, delta))
     }
 
     override fun read(timestampNanos: Long): DecayingVarianceResult = lock.guarded {

@@ -14,6 +14,15 @@ private const val T3 = 11_000_000_000L
 class DecayingVarianceStatTest {
 
     @Test
+    fun `the smallest positive weights preserve the variance of two observations`() {
+        val stat = DecayingVarianceStat(1.seconds)
+        stat.update(0.0, T0, weight = Double.MIN_VALUE)
+        stat.update(2.0, T0, weight = Double.MIN_VALUE)
+
+        assertEquals(1.0, stat.read(T0).variance)
+    }
+
+    @Test
     fun `large prior weights preserve a finite variance increment`() {
         for (merge in listOf(false, true)) {
             val stat = DecayingVarianceStat(1.seconds)

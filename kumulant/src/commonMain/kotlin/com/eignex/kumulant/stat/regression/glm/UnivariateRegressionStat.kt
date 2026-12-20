@@ -7,7 +7,7 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
-import com.eignex.kumulant.core.momentWeight
+import com.eignex.kumulant.core.momentCorrection
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stat.StatDefaults
@@ -128,10 +128,9 @@ class UnivariateRegressionStat(
             mx.add(weightedMeanIncrement(dx, weight, nextW))
             my.add(weightedMeanIncrement(dy, weight, nextW))
 
-            val factor = momentWeight(oldW, weight, nextW)
-            sxx.add(factor * dx * dx)
-            syy.add(factor * dy * dy)
-            sxy.add(factor * dx * dy)
+            sxx.add(momentCorrection(oldW, weight, nextW, dx))
+            syy.add(momentCorrection(oldW, weight, nextW, dy))
+            sxy.add(momentCorrection(oldW, weight, nextW, dx, dy))
         }
     }
 
@@ -149,10 +148,9 @@ class UnivariateRegressionStat(
         val syy2 = values.y.variance * w2
         val sxy2 = values.sxy
 
-        val factor = momentWeight(w1, w2, nextW)
-        sxx.add(sxx2 + factor * dx * dx)
-        syy.add(syy2 + factor * dy * dy)
-        sxy.add(sxy2 + factor * dx * dy)
+        sxx.add(sxx2 + momentCorrection(w1, w2, nextW, dx))
+        syy.add(syy2 + momentCorrection(w1, w2, nextW, dy))
+        sxy.add(sxy2 + momentCorrection(w1, w2, nextW, dx, dy))
 
         mx.add(weightedMeanIncrement(dx, w2, nextW))
         my.add(weightedMeanIncrement(dy, w2, nextW))

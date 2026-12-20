@@ -11,6 +11,35 @@ private const val APPROX = 1e-6
 class OLSTest {
 
     @Test
+    fun `weights keep the cross-deviation finite when the unweighted product is out of range`() {
+        for (scale in listOf(1e-200, 1e200)) {
+            val stat = UnivariateRegressionStat()
+            stat.update(0.0, 0.0, weight = 1.0 / scale)
+            stat.update(scale, scale, weight = 1.0 / scale)
+
+            assertEquals(0.5, stat.read().sxy / scale, EPS, "scale=$scale")
+        }
+    }
+
+    @Test
+    fun `oppositely scaled coordinates retain their cross-deviation under a tiny weight`() {
+        for (merge in listOf(false, true)) {
+            val stat = UnivariateRegressionStat()
+            stat.update(0.0, 0.0)
+            stat.update(1e-150, 0.0)
+            if (merge) {
+                val other = stat.create()
+                other.update(1e-150, 1e150, weight = 1e-200)
+                stat.merge(other.read())
+            } else {
+                stat.update(1e-150, 1e150, weight = 1e-200)
+            }
+
+            assertEquals(1e100, stat.read().slope, 1e86, "merge=$merge")
+        }
+    }
+
+    @Test
     fun `a tiny relative weight still contributes to the fitted slope`() {
         for (merge in listOf(false, true)) {
             val stat = UnivariateRegressionStat()
