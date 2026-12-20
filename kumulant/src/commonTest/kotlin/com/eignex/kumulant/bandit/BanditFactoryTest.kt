@@ -33,12 +33,12 @@ class BanditFactoryTest {
     }
 
     @Test
-    fun `a MultiArmed spec builds its arm stats with the requested concurrency`() {
+    fun `a MultiArmed spec preserves the requested concurrency`() {
         val spec = MultiArmedSpec(nbrArms = 2, policy = ThompsonSamplingSpec(NormalArm(), NormalGammaPosterior))
 
         val b = (spec as UnivariateBanditSpec).materialize(Random(0), Concurrency.Strict)
 
-        assertEquals(Concurrency.Strict, (b as MultiArmedBandit<*>).armStat(0).concurrency)
+        assertEquals(Concurrency.Strict, (b as MultiArmedBandit<*>).concurrency)
     }
 
     @Test

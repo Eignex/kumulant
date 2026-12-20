@@ -4,7 +4,6 @@ package com.eignex.kumulant.schema
 
 import com.eignex.kumulant.bandit.contextual.ContextualBanditSpec
 import com.eignex.kumulant.bandit.contextual.RegressionContextualSpec
-import com.eignex.kumulant.bandit.contextual.TrackedContextualSpec
 import com.eignex.kumulant.bandit.univariate.*
 import com.eignex.kumulant.schema.expr.*
 import com.eignex.kumulant.schema.ops.*
@@ -325,28 +324,14 @@ class CanonicalSerializerTest {
             globalRegression = BayesianRegression(2).transformY(Y + 1.0),
         )
         val univariate: UnivariateBanditSpec = MultiArmedSpec(2, Ucb1Spec())
-        val contextualSpecs = listOf(
-            contextual,
-            TrackedContextualSpec(contextual, 2, updateMarginalTemplate = BayesianRegression(2)),
-        )
-        val univariateSpecs = listOf(
-            univariate,
-            TrackedUnivariateSpec(univariate, chooseTemplate = Count, updateArmRewardTemplate = PairedSum),
-        )
-        for (spec in contextualSpecs) {
-            assertEquals(spec, Json.decodeFromString<ContextualBanditSpec>(Json.encodeToString(spec)))
-        }
-        for (spec in univariateSpecs) {
-            assertEquals(spec, Json.decodeFromString<UnivariateBanditSpec>(Json.encodeToString(spec)))
-        }
 
+        assertEquals(contextual, Json.decodeFromString<ContextualBanditSpec>(Json.encodeToString(contextual)))
+        assertEquals(univariate, Json.decodeFromString<UnivariateBanditSpec>(Json.encodeToString(univariate)))
         for (format in listOf(ProtoBuf, Cbor)) {
-            for (spec in contextualSpecs) {
-                assertEquals(spec, format.decodeFromByteArray<ContextualBanditSpec>(format.encodeToByteArray(spec)))
-            }
-            for (spec in univariateSpecs) {
-                assertEquals(spec, format.decodeFromByteArray<UnivariateBanditSpec>(format.encodeToByteArray(spec)))
-            }
+            val contextBytes = format.encodeToByteArray(contextual)
+            val armBytes = format.encodeToByteArray(univariate)
+            assertEquals(contextual, format.decodeFromByteArray<ContextualBanditSpec>(contextBytes))
+            assertEquals(univariate, format.decodeFromByteArray<UnivariateBanditSpec>(armBytes))
         }
     }
 

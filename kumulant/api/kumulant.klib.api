@@ -719,50 +719,6 @@ abstract class com.eignex.kumulant.schema.runtime/StatSchema : com.eignex.skema/
     final fun statSchemaDef(): com.eignex.kumulant.schema.runtime/StatSchemaDef // com.eignex.kumulant.schema.runtime/StatSchema.statSchemaDef|statSchemaDef(){}[0]
 }
 
-final class <#A: com.eignex.kumulant.bandit/ContextualBandit> com.eignex.kumulant.bandit/TrackedContextualBandit : com.eignex.kumulant.bandit/ContextualBandit { // com.eignex.kumulant.bandit/TrackedContextualBandit|null[0]
-    constructor <init>(#A, kotlin/Int, com.eignex.kumulant.core/RegressionStat<out com.eignex.kumulant.core/Result>? = ..., com.eignex.kumulant.core/RegressionStat<out com.eignex.kumulant.core/Result>? = ..., com.eignex.kumulant.core/RegressionStat<out com.eignex.kumulant.core/Result>? = ..., com.eignex.kumulant.core/PairedStat<out com.eignex.kumulant.core/Result>? = ..., kotlin/Function0<kotlin/Long> = ...) // com.eignex.kumulant.bandit/TrackedContextualBandit.<init>|<init>(1:0;kotlin.Int;com.eignex.kumulant.core.RegressionStat<out|com.eignex.kumulant.core.Result>?;com.eignex.kumulant.core.RegressionStat<out|com.eignex.kumulant.core.Result>?;com.eignex.kumulant.core.RegressionStat<out|com.eignex.kumulant.core.Result>?;com.eignex.kumulant.core.PairedStat<out|com.eignex.kumulant.core.Result>?;kotlin.Function0<kotlin.Long>){}[0]
-
-    final val contextFeatureSize // com.eignex.kumulant.bandit/TrackedContextualBandit.contextFeatureSize|{}contextFeatureSize[0]
-        final fun <get-contextFeatureSize>(): kotlin/Int // com.eignex.kumulant.bandit/TrackedContextualBandit.contextFeatureSize.<get-contextFeatureSize>|<get-contextFeatureSize>(){}[0]
-    final val inner // com.eignex.kumulant.bandit/TrackedContextualBandit.inner|{}inner[0]
-        final fun <get-inner>(): #A // com.eignex.kumulant.bandit/TrackedContextualBandit.inner.<get-inner>|<get-inner>(){}[0]
-    final val nbrArms // com.eignex.kumulant.bandit/TrackedContextualBandit.nbrArms|{}nbrArms[0]
-        final fun <get-nbrArms>(): kotlin/Int // com.eignex.kumulant.bandit/TrackedContextualBandit.nbrArms.<get-nbrArms>|<get-nbrArms>(){}[0]
-    final val random // com.eignex.kumulant.bandit/TrackedContextualBandit.random|{}random[0]
-        final fun <get-random>(): kotlin.random/Random // com.eignex.kumulant.bandit/TrackedContextualBandit.random.<get-random>|<get-random>(){}[0]
-
-    final fun choose(com.eignex.util.linalg/Vector): kotlin/Int // com.eignex.kumulant.bandit/TrackedContextualBandit.choose|choose(com.eignex.util.linalg.Vector){}[0]
-    final fun chooseResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.chooseResult|chooseResult(){}[0]
-    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit/TrackedContextualBandit.exportState|exportState(){}[0]
-    final fun reset() // com.eignex.kumulant.bandit/TrackedContextualBandit.reset|reset(){}[0]
-    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedContextualBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
-    final fun update(kotlin/Int, com.eignex.util.linalg/Vector, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit/TrackedContextualBandit.update|update(kotlin.Int;com.eignex.util.linalg.Vector;kotlin.Double;kotlin.Double){}[0]
-    final fun updateArmRewardResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.updateArmRewardResult|updateArmRewardResult(){}[0]
-    final fun updateJointResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.updateJointResult|updateJointResult(){}[0]
-    final fun updateMarginalResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedContextualBandit.updateMarginalResult|updateMarginalResult(){}[0]
-    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedContextualBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
-}
-
-final class <#A: com.eignex.kumulant.bandit/UnivariateBandit> com.eignex.kumulant.bandit/TrackedUnivariateBandit : com.eignex.kumulant.bandit/UnivariateBandit { // com.eignex.kumulant.bandit/TrackedUnivariateBandit|null[0]
-    constructor <init>(#A, com.eignex.kumulant.core/SeriesStat<out com.eignex.kumulant.core/Result>? = ..., com.eignex.kumulant.core/PairedStat<out com.eignex.kumulant.core/Result>? = ..., kotlin/Function0<kotlin/Long> = ...) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.<init>|<init>(1:0;com.eignex.kumulant.core.SeriesStat<out|com.eignex.kumulant.core.Result>?;com.eignex.kumulant.core.PairedStat<out|com.eignex.kumulant.core.Result>?;kotlin.Function0<kotlin.Long>){}[0]
-
-    final val inner // com.eignex.kumulant.bandit/TrackedUnivariateBandit.inner|{}inner[0]
-        final fun <get-inner>(): #A // com.eignex.kumulant.bandit/TrackedUnivariateBandit.inner.<get-inner>|<get-inner>(){}[0]
-    final val nbrArms // com.eignex.kumulant.bandit/TrackedUnivariateBandit.nbrArms|{}nbrArms[0]
-        final fun <get-nbrArms>(): kotlin/Int // com.eignex.kumulant.bandit/TrackedUnivariateBandit.nbrArms.<get-nbrArms>|<get-nbrArms>(){}[0]
-    final val random // com.eignex.kumulant.bandit/TrackedUnivariateBandit.random|{}random[0]
-        final fun <get-random>(): kotlin.random/Random // com.eignex.kumulant.bandit/TrackedUnivariateBandit.random.<get-random>|<get-random>(){}[0]
-
-    final fun choose(): kotlin/Int // com.eignex.kumulant.bandit/TrackedUnivariateBandit.choose|choose(){}[0]
-    final fun chooseResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedUnivariateBandit.chooseResult|chooseResult(){}[0]
-    final fun exportState(): com.eignex.kumulant.core/StatState // com.eignex.kumulant.bandit/TrackedUnivariateBandit.exportState|exportState(){}[0]
-    final fun reset() // com.eignex.kumulant.bandit/TrackedUnivariateBandit.reset|reset(){}[0]
-    final fun restoreState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.restoreState|restoreState(com.eignex.kumulant.core.StatState){}[0]
-    final fun update(kotlin/Int, kotlin/Double, kotlin/Double) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.update|update(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
-    final fun updateArmRewardResult(): com.eignex.kumulant.core/Result? // com.eignex.kumulant.bandit/TrackedUnivariateBandit.updateArmRewardResult|updateArmRewardResult(){}[0]
-    final fun validateState(com.eignex.kumulant.core/StatState) // com.eignex.kumulant.bandit/TrackedUnivariateBandit.validateState|validateState(com.eignex.kumulant.core.StatState){}[0]
-}
-
 final class <#A: com.eignex.kumulant.core/Result, #B: com.eignex.kumulant.core/Stat<#A>, #C: com.eignex.kumulant.schema/StatKey<#A>> com.eignex.kumulant.schema.runtime/BoundStat { // com.eignex.kumulant.schema.runtime/BoundStat|null[0]
     constructor <init>(#C, #B) // com.eignex.kumulant.schema.runtime/BoundStat.<init>|<init>(1:2;1:1){}[0]
 
@@ -792,7 +748,6 @@ final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.con
         final fun <get-random>(): kotlin.random/Random // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.random.<get-random>|<get-random>(){}[0]
 
     final fun armResult(kotlin/Int): #A // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.armResult|armResult(kotlin.Int){}[0]
-    final fun armStat(kotlin/Int): com.eignex.kumulant.core/RegressionStat<#A> // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.armStat|armStat(kotlin.Int){}[0]
     final fun choose(com.eignex.util.linalg/Vector): kotlin/Int // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.choose|choose(com.eignex.util.linalg.Vector){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.contextual/RegressionContextualBandit<#A> // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.create|create(kotlin.random.Random){}[0]
     final fun evaluate(kotlin/Int, com.eignex.util.linalg/Vector): kotlin/Double // com.eignex.kumulant.bandit.contextual/RegressionContextualBandit.evaluate|evaluate(kotlin.Int;com.eignex.util.linalg.Vector){}[0]
@@ -866,7 +821,6 @@ final class <#A: com.eignex.kumulant.core/Result> com.eignex.kumulant.bandit.uni
         final fun <get-random>(): kotlin.random/Random // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.random.<get-random>|<get-random>(){}[0]
 
     final fun armResult(kotlin/Int): #A // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.armResult|armResult(kotlin.Int){}[0]
-    final fun armStat(kotlin/Int): com.eignex.kumulant.core/SeriesStat<#A> // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.armStat|armStat(kotlin.Int){}[0]
     final fun choose(): kotlin/Int // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.choose|choose(){}[0]
     final fun create(kotlin.random/Random): com.eignex.kumulant.bandit.univariate/MultiArmedBandit<#A> // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.create|create(kotlin.random.Random){}[0]
     final fun evaluate(kotlin/Int): kotlin/Double // com.eignex.kumulant.bandit.univariate/MultiArmedBandit.evaluate|evaluate(kotlin.Int){}[0]
@@ -1137,47 +1091,6 @@ final class <#A: kotlin/Any?> com.eignex.kumulant.stat.regression.tree/Regressio
     final fun rootNode(): com.eignex.kumulant.stat.regression.tree/RegressionNode<#A> // com.eignex.kumulant.stat.regression.tree/RegressionTree.rootNode|rootNode(){}[0]
     final fun rootSnapshot(): com.eignex.kumulant.stat.summary/WeightedVarianceResult // com.eignex.kumulant.stat.regression.tree/RegressionTree.rootSnapshot|rootSnapshot(){}[0]
     final fun update(#A, kotlin/Double, kotlin/Double = ...) // com.eignex.kumulant.stat.regression.tree/RegressionTree.update|update(1:0;kotlin.Double;kotlin.Double){}[0]
-}
-
-final class com.eignex.kumulant.bandit.contextual/TrackedContextualSpec : com.eignex.kumulant.bandit.contextual/ContextualBanditSpec { // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec|null[0]
-    constructor <init>(com.eignex.kumulant.bandit.contextual/ContextualBanditSpec, kotlin/Int, com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/PairedStatSpec<*>? = ...) // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.<init>|<init>(com.eignex.kumulant.bandit.contextual.ContextualBanditSpec;kotlin.Int;com.eignex.kumulant.schema.spec.RegressionStatSpec<*>?;com.eignex.kumulant.schema.spec.RegressionStatSpec<*>?;com.eignex.kumulant.schema.spec.RegressionStatSpec<*>?;com.eignex.kumulant.schema.spec.PairedStatSpec<*>?){}[0]
-
-    final val chooseTemplate // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.chooseTemplate|{}chooseTemplate[0]
-        final fun <get-chooseTemplate>(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.chooseTemplate.<get-chooseTemplate>|<get-chooseTemplate>(){}[0]
-    final val contextFeatureSize // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.contextFeatureSize|{}contextFeatureSize[0]
-        final fun <get-contextFeatureSize>(): kotlin/Int // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.contextFeatureSize.<get-contextFeatureSize>|<get-contextFeatureSize>(){}[0]
-    final val inner // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.inner|{}inner[0]
-        final fun <get-inner>(): com.eignex.kumulant.bandit.contextual/ContextualBanditSpec // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.inner.<get-inner>|<get-inner>(){}[0]
-    final val updateArmRewardTemplate // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.updateArmRewardTemplate|{}updateArmRewardTemplate[0]
-        final fun <get-updateArmRewardTemplate>(): com.eignex.kumulant.schema.spec/PairedStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.updateArmRewardTemplate.<get-updateArmRewardTemplate>|<get-updateArmRewardTemplate>(){}[0]
-    final val updateJointTemplate // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.updateJointTemplate|{}updateJointTemplate[0]
-        final fun <get-updateJointTemplate>(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.updateJointTemplate.<get-updateJointTemplate>|<get-updateJointTemplate>(){}[0]
-    final val updateMarginalTemplate // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.updateMarginalTemplate|{}updateMarginalTemplate[0]
-        final fun <get-updateMarginalTemplate>(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.updateMarginalTemplate.<get-updateMarginalTemplate>|<get-updateMarginalTemplate>(){}[0]
-
-    final fun component1(): com.eignex.kumulant.bandit.contextual/ContextualBanditSpec // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.component1|component1(){}[0]
-    final fun component2(): kotlin/Int // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.component2|component2(){}[0]
-    final fun component3(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.component3|component3(){}[0]
-    final fun component4(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.component4|component4(){}[0]
-    final fun component5(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.component5|component5(){}[0]
-    final fun component6(): com.eignex.kumulant.schema.spec/PairedStatSpec<*>? // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.component6|component6(){}[0]
-    final fun copy(com.eignex.kumulant.bandit.contextual/ContextualBanditSpec = ..., kotlin/Int = ..., com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/RegressionStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/PairedStatSpec<*>? = ...): com.eignex.kumulant.bandit.contextual/TrackedContextualSpec // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.copy|copy(com.eignex.kumulant.bandit.contextual.ContextualBanditSpec;kotlin.Int;com.eignex.kumulant.schema.spec.RegressionStatSpec<*>?;com.eignex.kumulant.schema.spec.RegressionStatSpec<*>?;com.eignex.kumulant.schema.spec.RegressionStatSpec<*>?;com.eignex.kumulant.schema.spec.PairedStatSpec<*>?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.kumulant.bandit.contextual/TrackedContextualSpec> { // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.$serializer|null[0]
-        final val descriptor // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.kumulant.bandit.contextual/TrackedContextualSpec // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.kumulant.bandit.contextual/TrackedContextualSpec) // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.kumulant.bandit.contextual.TrackedContextualSpec){}[0]
-    }
-
-    final object Companion { // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.kumulant.bandit.contextual/TrackedContextualSpec> // com.eignex.kumulant.bandit.contextual/TrackedContextualSpec.Companion.serializer|serializer(){}[0]
-    }
 }
 
 final class com.eignex.kumulant.bandit.univariate/BernoulliArm : com.eignex.kumulant.bandit.univariate/Arm<com.eignex.kumulant.stat.summary/BernoulliSumResult> { // com.eignex.kumulant.bandit.univariate/BernoulliArm|null[0]
@@ -1777,38 +1690,6 @@ final class com.eignex.kumulant.bandit.univariate/RouletteWheelSpec : com.eignex
 
     final object Companion { // com.eignex.kumulant.bandit.univariate/RouletteWheelSpec.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.kumulant.bandit.univariate/RouletteWheelSpec> // com.eignex.kumulant.bandit.univariate/RouletteWheelSpec.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec : com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec { // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec|null[0]
-    constructor <init>(com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec, com.eignex.kumulant.schema.spec/SeriesStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/PairedStatSpec<*>? = ...) // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.<init>|<init>(com.eignex.kumulant.bandit.univariate.UnivariateBanditSpec;com.eignex.kumulant.schema.spec.SeriesStatSpec<*>?;com.eignex.kumulant.schema.spec.PairedStatSpec<*>?){}[0]
-
-    final val chooseTemplate // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.chooseTemplate|{}chooseTemplate[0]
-        final fun <get-chooseTemplate>(): com.eignex.kumulant.schema.spec/SeriesStatSpec<*>? // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.chooseTemplate.<get-chooseTemplate>|<get-chooseTemplate>(){}[0]
-    final val inner // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.inner|{}inner[0]
-        final fun <get-inner>(): com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.inner.<get-inner>|<get-inner>(){}[0]
-    final val updateArmRewardTemplate // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.updateArmRewardTemplate|{}updateArmRewardTemplate[0]
-        final fun <get-updateArmRewardTemplate>(): com.eignex.kumulant.schema.spec/PairedStatSpec<*>? // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.updateArmRewardTemplate.<get-updateArmRewardTemplate>|<get-updateArmRewardTemplate>(){}[0]
-
-    final fun component1(): com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.component1|component1(){}[0]
-    final fun component2(): com.eignex.kumulant.schema.spec/SeriesStatSpec<*>? // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.component2|component2(){}[0]
-    final fun component3(): com.eignex.kumulant.schema.spec/PairedStatSpec<*>? // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.component3|component3(){}[0]
-    final fun copy(com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec = ..., com.eignex.kumulant.schema.spec/SeriesStatSpec<*>? = ..., com.eignex.kumulant.schema.spec/PairedStatSpec<*>? = ...): com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.copy|copy(com.eignex.kumulant.bandit.univariate.UnivariateBanditSpec;com.eignex.kumulant.schema.spec.SeriesStatSpec<*>?;com.eignex.kumulant.schema.spec.PairedStatSpec<*>?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec> { // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.$serializer|null[0]
-        final val descriptor // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec) // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.kumulant.bandit.univariate.TrackedUnivariateSpec){}[0]
-    }
-
-    final object Companion { // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec> // com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -7716,13 +7597,11 @@ final val com.eignex.kumulant.schema.spec/Covariance // com.eignex.kumulant.sche
 final val com.eignex.kumulant.schema/statStateModule // com.eignex.kumulant.schema/statStateModule|{}statStateModule[0]
     final fun <get-statStateModule>(): kotlinx.serialization.modules/SerializersModule // com.eignex.kumulant.schema/statStateModule.<get-statStateModule>|<get-statStateModule>(){}[0]
 
-final fun (com.eignex.kumulant.bandit.contextual/ContextualBanditSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ..., kotlin/Function0<kotlin/Long> = ...): com.eignex.kumulant.bandit/Bandit // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.contextual.ContextualBanditSpec(kotlin.random.Random;com.eignex.kumulant.core.Concurrency;kotlin.Function0<kotlin.Long>){}[0]
-final fun (com.eignex.kumulant.bandit.contextual/TrackedContextualSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ..., kotlin/Function0<kotlin/Long> = ...): com.eignex.kumulant.bandit/TrackedContextualBandit<com.eignex.kumulant.bandit/ContextualBandit> // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.contextual.TrackedContextualSpec(kotlin.random.Random;com.eignex.kumulant.core.Concurrency;kotlin.Function0<kotlin.Long>){}[0]
+final fun (com.eignex.kumulant.bandit.contextual/ContextualBanditSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ...): com.eignex.kumulant.bandit/Bandit // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.contextual.ContextualBanditSpec(kotlin.random.Random;com.eignex.kumulant.core.Concurrency){}[0]
 final fun (com.eignex.kumulant.bandit.univariate/Exp3Spec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ...): com.eignex.kumulant.bandit.univariate/Exp3Bandit // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.univariate.Exp3Spec(kotlin.random.Random){}[0]
 final fun (com.eignex.kumulant.bandit.univariate/MultiArmedSpec<*>).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ...): com.eignex.kumulant.bandit.univariate/MultiArmedBandit<com.eignex.kumulant.core/Result> // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.univariate.MultiArmedSpec<*>(kotlin.random.Random;com.eignex.kumulant.core.Concurrency){}[0]
 final fun (com.eignex.kumulant.bandit.univariate/RouletteWheelSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ...): com.eignex.kumulant.bandit.univariate/RouletteWheelBandit // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.univariate.RouletteWheelSpec(kotlin.random.Random){}[0]
-final fun (com.eignex.kumulant.bandit.univariate/TrackedUnivariateSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ..., kotlin/Function0<kotlin/Long> = ...): com.eignex.kumulant.bandit/TrackedUnivariateBandit<com.eignex.kumulant.bandit/UnivariateBandit> // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.univariate.TrackedUnivariateSpec(kotlin.random.Random;com.eignex.kumulant.core.Concurrency;kotlin.Function0<kotlin.Long>){}[0]
-final fun (com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ..., kotlin/Function0<kotlin/Long> = ...): com.eignex.kumulant.bandit/Bandit // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.univariate.UnivariateBanditSpec(kotlin.random.Random;com.eignex.kumulant.core.Concurrency;kotlin.Function0<kotlin.Long>){}[0]
+final fun (com.eignex.kumulant.bandit.univariate/UnivariateBanditSpec).com.eignex.kumulant.bandit/materialize(kotlin.random/Random = ..., com.eignex.kumulant.core/Concurrency = ...): com.eignex.kumulant.bandit/Bandit // com.eignex.kumulant.bandit/materialize|materialize@com.eignex.kumulant.bandit.univariate.UnivariateBanditSpec(kotlin.random.Random;com.eignex.kumulant.core.Concurrency){}[0]
 final fun (com.eignex.kumulant.core/HasCenterScale).com.eignex.kumulant.stat.anomaly/absoluteZScore(kotlin/Double): kotlin/Double // com.eignex.kumulant.stat.anomaly/absoluteZScore|absoluteZScore@com.eignex.kumulant.core.HasCenterScale(kotlin.Double){}[0]
 final fun (com.eignex.kumulant.schema.expr/BoolExpr).com.eignex.kumulant.schema.expr/and(com.eignex.kumulant.schema.expr/BoolExpr): com.eignex.kumulant.schema.expr/BoolExpr // com.eignex.kumulant.schema.expr/and|and@com.eignex.kumulant.schema.expr.BoolExpr(com.eignex.kumulant.schema.expr.BoolExpr){}[0]
 final fun (com.eignex.kumulant.schema.expr/BoolExpr).com.eignex.kumulant.schema.expr/bind(kotlin.collections/Map<kotlin/String, com.eignex.kumulant.schema.expr/ScalarExpr>): com.eignex.kumulant.schema.expr/BoolExpr // com.eignex.kumulant.schema.expr/bind|bind@com.eignex.kumulant.schema.expr.BoolExpr(kotlin.collections.Map<kotlin.String,com.eignex.kumulant.schema.expr.ScalarExpr>){}[0]

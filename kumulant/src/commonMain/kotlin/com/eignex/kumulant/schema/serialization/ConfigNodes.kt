@@ -21,14 +21,12 @@ internal object UnivariateBanditSpecSerializer : KumulantSerializer<UnivariateBa
         jsonNode("multiArmed") { MultiArmedSpec.serializer(PolymorphicSerializer(Result::class)) },
         jsonNode<RouletteWheelSpec>("rouletteWheel"),
         jsonNode<Exp3Spec>("exp3"),
-        jsonNode<TrackedUnivariateSpec>("tracked"),
         jsonNode("topTwoThompson") { TopTwoThompsonSpec.serializer(PolymorphicSerializer(Result::class)) },
     )
 })
 
 internal object ContextualBanditSpecSerializer : KumulantSerializer<ContextualBanditSpec>(ContextualBanditSpec::class, {
     listOf(
-        jsonNode<TrackedContextualSpec>("tracked"),
         jsonNode("regressionContextual") { RegressionContextualSpec.serializer(PolymorphicSerializer(Result::class)) },
     )
 })

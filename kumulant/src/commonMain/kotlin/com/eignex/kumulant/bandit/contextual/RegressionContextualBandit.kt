@@ -138,19 +138,13 @@ class RegressionContextualBandit<R : Result>(
 
     override fun snapshot(): List<R> = arms.map { it.read(0L) }
 
+    /**
+     * With pooling, the arm fits residuals against the global mean. Use [evaluate] for the
+     * combined score and [globalSnapshot] for the global model.
+     */
     override fun armResult(armIndex: Int): R {
         requireArmIndex(armIndex, nbrArms)
         return arms[armIndex].read(0L)
-    }
-
-    /**
-     * Live per-arm regressor. When pooling is on this fits *residuals against the global
-     * mean*, so its predictions are deltas, not full predictions; use [evaluate] for
-     * the combined score and [globalSnapshot] for the global's state.
-     */
-    fun armStat(armIndex: Int): RegressionStat<R> {
-        requireArmIndex(armIndex, nbrArms)
-        return arms[armIndex]
     }
 
     /** Current global pooling snapshot, or `null` if pooling is disabled. */
