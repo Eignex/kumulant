@@ -11,6 +11,27 @@ private const val APPROX = 1e-6
 class OLSTest {
 
     @Test
+    fun `a dominant observation retains the earlier point when fitting the slope`() {
+        val stat = UnivariateRegressionStat()
+        stat.update(0.0, 0.0)
+        stat.update(1.0, 2.0, weight = 1e20)
+
+        assertEquals(2.0, stat.read().slope, EPS)
+    }
+
+    @Test
+    fun `correlation is independent of the measurement scale`() {
+        for (scale in listOf(1e-100, 1e100)) {
+            val stat = UnivariateRegressionStat()
+            stat.update(0.0, 0.0)
+            stat.update(scale, scale)
+            stat.update(2 * scale, scale)
+
+            assertEquals(kotlin.math.sqrt(0.75), stat.read().correlation, EPS, "scale=$scale")
+        }
+    }
+
+    @Test
     fun `perfect positive line y = 2x + 1`() {
         val ols = UnivariateRegressionStat()
         for (x in 0..9) ols.update(x.toDouble(), 2.0 * x + 1.0)

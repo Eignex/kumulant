@@ -107,12 +107,13 @@ data class ConfusionMatrixResult(
     val mcc: Double get() {
         val n = totalWeights
         if (n <= 0.0) return 0.0
-        val tk = DoubleArray(numClasses) { actualTotal(it) }
-        val pk = DoubleArray(numClasses) { predictedTotal(it) }
-        val numerator = correct * n - koblas.dot(numClasses, tk, pk)
+        // Normalized margins avoid fourth powers of the observation weight in the denominator.
+        val tk = DoubleArray(numClasses) { actualTotal(it) / n }
+        val pk = DoubleArray(numClasses) { predictedTotal(it) / n }
+        val numerator = correct / n - koblas.dot(numClasses, tk, pk)
         val sumPk2 = koblas.dot(numClasses, pk, pk)
         val sumTk2 = koblas.dot(numClasses, tk, tk)
-        val denom = sqrt((n * n - sumPk2) * (n * n - sumTk2))
+        val denom = sqrt((1.0 - sumPk2) * (1.0 - sumTk2))
         return if (denom > 0.0) numerator / denom else 0.0
     }
 

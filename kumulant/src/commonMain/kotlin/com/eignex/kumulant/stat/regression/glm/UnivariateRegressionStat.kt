@@ -9,6 +9,7 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stat.StatDefaults
+import com.eignex.kumulant.stat.regression.pearsonCorrelation
 import com.eignex.kumulant.stat.summary.VarianceResult
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
@@ -16,7 +17,6 @@ import com.eignex.util.concurrent.getValue
 import com.eignex.util.concurrent.guarded
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.math.sqrt
 
 /**
  * Fitted univariate least-squares regression `y = slope * x + intercept`. Carries
@@ -59,12 +59,7 @@ data class UnivariateRegressionResult(
      * property of the two streams and so is independent of [penalty].
      */
     val correlation: Double
-        get() {
-            val sxx = x.variance * totalWeights
-            val syy = y.variance * totalWeights
-            if (sxx <= 0.0 || syy <= 0.0) return 0.0
-            return (sxy / sqrt(sxx * syy)).coerceIn(-1.0, 1.0)
-        }
+        get() = pearsonCorrelation(sxy, x.variance * totalWeights, y.variance * totalWeights)
 }
 
 /**
@@ -122,16 +117,17 @@ class UnivariateRegressionStat(
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         if (weight.isNotPositiveWeight()) return
         lock.guarded {
+            val oldW = w.load()
             val nextW = w.addAndGet(weight)
-            val oldW = nextW - weight
+            val fraction = weight / nextW
 
             val dx = x - mx.load()
             val dy = y - my.load()
 
-            mx.add(dx * weight / nextW)
-            my.add(dy * weight / nextW)
+            mx.add(dx * fraction)
+            my.add(dy * fraction)
 
-            val factor = weight * oldW / nextW
+            val factor = oldW * fraction
             sxx.add(dx * dx * factor)
             syy.add(dy * dy * factor)
             sxy.add(dx * dy * factor)
@@ -152,13 +148,14 @@ class UnivariateRegressionStat(
         val syy2 = values.y.variance * w2
         val sxy2 = values.sxy
 
-        val factor = w1 * w2 / nextW
+        val fraction = w2 / nextW
+        val factor = w1 * fraction
         sxx.add(sxx2 + dx * dx * factor)
         syy.add(syy2 + dy * dy * factor)
         sxy.add(sxy2 + dx * dy * factor)
 
-        mx.add(w2 * dx / nextW)
-        my.add(w2 * dy / nextW)
+        mx.add(dx * fraction)
+        my.add(dy * fraction)
         w.add(w2)
     }
 

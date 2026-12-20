@@ -41,7 +41,7 @@ data class DecayingVarianceResult(
  * second-central-moment are decayed in lockstep with elapsed wall-clock time.
  * Each update advances the landmark to the event timestamp, decays `W` and `M2`
  * by `exp(-alpha*Deltat)`, then applies the standard increment
- * `M2 += w*delta*(value - meanNew)`. This avoids the catastrophic cancellation
+ * `M2 += delta^2 * priorW * (w / nextW)`. This avoids the catastrophic cancellation
  * of the `E[X^2] - E[X]^2` form when `stdDev << |mean|`.
  *
  * Reads before the newest accepted event return the state at that event's timestamp. The snapshot
@@ -90,8 +90,8 @@ class DecayingVarianceStat(
             landmarkNanos.store(t)
             return 1.0
         }
-        if (t < priorLandmark) return exp(-alpha * (priorLandmark - t).toDouble())
-        val decay = exp(-alpha * (t - priorLandmark).toDouble())
+        if (t < priorLandmark) return exp(-alpha * elapsedNanos(priorLandmark, t))
+        val decay = exp(-alpha * elapsedNanos(t, priorLandmark))
         totalWeights.store(priorW * decay)
         m2.store(m2.load() * decay)
         landmarkNanos.store(t)
@@ -100,18 +100,33 @@ class DecayingVarianceStat(
 
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         if (weight.isNotPositiveWeight()) return // no inverse here, so a negative drops too; see Stat
-        lock.guarded {
-            val scaledWeight = weight * advanceTo(timestampNanos)
-            if (scaledWeight <= 0.0) return@guarded // the sample is so late its weight underflowed away
-            val priorW = totalWeights.load()
-            val nextW = priorW + scaledWeight
-            val priorMean = mean.load()
-            val delta = value - priorMean
-            val newMean = priorMean + delta * scaledWeight / nextW
-            totalWeights.store(nextW)
-            mean.store(newMean)
-            m2.add(scaledWeight * delta * (value - newMean))
+        lock.guarded { combine(value, 0.0, weight, timestampNanos) }
+    }
+
+    override fun merge(values: DecayingVarianceResult, timestampNanos: Long) {
+        if (values.totalWeights <= 0.0) return
+        lock.guarded { combine(values.mean, values.variance, values.totalWeights, values.timestampNanos) }
+    }
+
+    private fun combine(value: Double, variance: Double, weight: Double, timestampNanos: Long) {
+        val scaledWeight = weight * advanceTo(timestampNanos)
+        if (scaledWeight == 0.0) return
+        val incomingM2 = variance * scaledWeight
+        val priorW = totalWeights.load()
+        // Once the old weight underflows, its mean must not participate in the new moments.
+        if (priorW == 0.0) {
+            totalWeights.store(scaledWeight)
+            mean.store(value)
+            m2.store(incomingM2)
+            return
         }
+        val nextW = priorW + scaledWeight
+        val priorMean = mean.load()
+        val delta = value - priorMean
+        val increment = delta * (scaledWeight / nextW)
+        totalWeights.store(nextW)
+        mean.store(priorMean + increment)
+        m2.add(incomingM2 + priorW * delta * increment)
     }
 
     override fun read(timestampNanos: Long): DecayingVarianceResult = lock.guarded {
@@ -125,37 +140,13 @@ class DecayingVarianceStat(
             w = priorW
             decayedM2 = priorM2
         } else {
-            val decay = exp(-alpha * (timestampNanos - landmark).toDouble())
+            val decay = exp(-alpha * elapsedNanos(timestampNanos, landmark))
             w = priorW * decay
             decayedM2 = priorM2 * decay
         }
         val variance = if (w > 0.0) decayedM2 / w else 0.0
         val snapshotTimestamp = if (priorW == 0.0) timestampNanos else maxOf(timestampNanos, landmark)
         DecayingVarianceResult(mean.load(), variance, w, snapshotTimestamp)
-    }
-
-    override fun merge(values: DecayingVarianceResult, timestampNanos: Long) = lock.guarded {
-        if (values.totalWeights <= 0.0) return@guarded
-        if (totalWeights.load() == 0.0) {
-            landmarkNanos.store(values.timestampNanos)
-            totalWeights.store(values.totalWeights)
-            mean.store(values.mean)
-            m2.store(values.variance * values.totalWeights)
-            return@guarded
-        }
-        val target = maxOf(landmarkNanos.load(), values.timestampNanos)
-        advanceTo(target)
-        val remoteDecay = exp(-alpha * (target - values.timestampNanos).toDouble())
-        val remoteW = values.totalWeights * remoteDecay
-        val remoteM2 = values.variance * remoteW
-        val w1 = totalWeights.load()
-        val nextW = w1 + remoteW
-        if (nextW == 0.0) return@guarded
-        val priorMean = mean.load()
-        val delta = values.mean - priorMean
-        mean.store(priorMean + delta * remoteW / nextW)
-        totalWeights.store(nextW)
-        m2.add(remoteM2 + delta * delta * w1 * remoteW / nextW)
     }
 
     // Read at the landmark nothing is decayed yet, so the result holds the accumulators themselves.

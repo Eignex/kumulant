@@ -68,7 +68,7 @@ internal abstract class WindowedStat<R : Result, S : Stat<R>> : Stat<R> {
 
     final override fun read(timestampNanos: Long): R {
         val acc = template.create(concurrency = Concurrency.None)
-        ring.forEachActive(timestampNanos) { acc.merge(it.read(timestampNanos)) }
+        ring.forEachActive(timestampNanos) { acc.merge(it.read(timestampNanos), timestampNanos) }
         return acc.read(timestampNanos)
     }
 

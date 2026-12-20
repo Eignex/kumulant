@@ -8,6 +8,15 @@ import kotlin.test.assertEquals
 class CovarianceResultTest {
 
     @Test
+    fun `correlation is independent of the scale of the deviation sums`() {
+        for (scale in listOf(1e-200, 1e200)) {
+            val result = CovarianceResult(4.0, 0.0, 0.0, -scale, 2 * scale, 2 * scale)
+
+            assertEquals(-0.5, result.correlation, 1e-12, "scale=$scale")
+        }
+    }
+
+    @Test
     fun `varX and varY return zero when no weight has accumulated`() {
         val r = CovarianceResult(totalWeights = 0.0, meanX = 0.0, meanY = 0.0, sxy = 5.0, sxx = 3.0, syy = 7.0)
         assertEquals(0.0, r.varX, 1e-12)

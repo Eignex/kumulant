@@ -14,6 +14,25 @@ class DecayEdgeCaseTest {
     private val t0 = 1_000_000_000L
 
     @Test
+    fun `a gap wider than Long nanoseconds discounts the old sum in either arrival order`() {
+        for (timestamps in listOf(listOf(Long.MIN_VALUE, Long.MAX_VALUE), listOf(Long.MAX_VALUE, Long.MIN_VALUE))) {
+            val stat = DecayingSumStat(1.seconds)
+            for (time in timestamps) stat.update(3.0, time)
+
+            assertEquals(3.0, stat.read(Long.MAX_VALUE).sum)
+        }
+    }
+
+    @Test
+    fun `a gap wider than Long nanoseconds discounts the old variance weight`() {
+        val stat = DecayingVarianceStat(1.seconds)
+        stat.update(5.0, Long.MIN_VALUE)
+        stat.update(3.0, Long.MAX_VALUE)
+
+        assertEquals(1.0, stat.read(Long.MAX_VALUE).totalWeights)
+    }
+
+    @Test
     fun `a half-life too long to fit the rotation threshold still updates`() {
         for (halfLife in listOf(2136.days, 3650.days, Duration.INFINITE)) {
             val stat = DecayingSumStat(halfLife = halfLife)

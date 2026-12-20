@@ -10,6 +10,57 @@ import kotlin.test.assertTrue
 class TDigestTest {
 
     @Test
+    fun `a merged digest retains the weight of NaN observations`() {
+        val source = TDigestStat()
+        source.update(Double.NaN, weight = 2.0)
+        val target = source.create()
+        target.merge(source.read())
+
+        assertEquals(2.0, target.read().totalWeight)
+    }
+
+    @Test
+    fun `streams with NaNs have bounded centroid counts`() {
+        for (alternate in listOf(Double.NaN, 1.0)) {
+            val stat = TDigestStat(compression = 10.0)
+            repeat(500) { stat.update(if (it % 2 == 0) Double.NaN else alternate) }
+
+            assertTrue(stat.read().means.size <= 60, "alternate=$alternate")
+        }
+    }
+
+    @Test
+    fun `histogram boundaries between large finite centroids stay finite`() {
+        val stat = TDigestStat()
+        stat.update(1e308)
+        stat.update(1.2e308)
+
+        assertEquals(1.1e308, stat.read().toSparseHistogram().upperBounds.first(), 1e293)
+    }
+
+    @Test
+    fun `unequal centroid array lengths are rejected before merge changes the digest`() {
+        val stat = TDigestStat()
+        stat.update(3.0)
+        val before = stat.read()
+        val invalid = before.copy(means = doubleArrayOf(1.0, 2.0))
+
+        assertFailsWith<IllegalArgumentException> { stat.merge(invalid) }
+        assertEquals(before, stat.read())
+    }
+
+    @Test
+    fun `the midpoint of opposite finite extremes is zero`() {
+        for (compression in listOf(1.0, 100.0)) {
+            val stat = TDigestStat(compression, probabilities = doubleArrayOf(0.5))
+            stat.update(-Double.MAX_VALUE)
+            stat.update(Double.MAX_VALUE)
+
+            assertEquals(0.0, stat.read().quantiles.single(), "compression=$compression")
+        }
+    }
+
+    @Test
     fun `signed zero centroids retain observation order across buffer sizes`() {
         for (size in listOf(1, 2, 3, 4, 5, 9, 17)) {
             val values = DoubleArray(size) { if (it % 2 == 0) 0.0 else -0.0 }

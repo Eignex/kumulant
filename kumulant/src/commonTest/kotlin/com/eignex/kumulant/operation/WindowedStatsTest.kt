@@ -7,6 +7,7 @@ import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.schema.expr.X
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.schema.spec.Sum
+import com.eignex.kumulant.stat.event.RunLengthStat
 import com.eignex.kumulant.stat.summary.MeanStat
 import com.eignex.kumulant.stat.summary.SumResult
 import com.eignex.kumulant.stat.summary.SumStat
@@ -31,6 +32,33 @@ private const val T20 = 20_000_000_000L
 class WindowedStatsTest {
 
     private fun sumWindowed(slices: Int = 10) = SumStat().windowed(duration = 10.seconds, slices = slices)
+
+    @Test
+    fun `the earliest replay slice survives a state round trip`() {
+        val stat = sumWindowed()
+        stat.update(5.0, Long.MIN_VALUE)
+        val copy = stat.create()
+        copy.restoreState(stat.exportState())
+
+        assertEquals(5.0, copy.read(Long.MIN_VALUE + 1L).sum, DELTA)
+    }
+
+    @Test
+    fun `a run ends at the newest slice after the ring wraps`() {
+        val stat = RunLengthStat().windowed(10.seconds)
+        stat.update(1.0, T9)
+        stat.update(0.0, T10)
+
+        assertEquals(0L, stat.read(T11).current)
+    }
+
+    @Test
+    fun `nested windows use the read timestamp when merging slices`() {
+        val stat = sumWindowed().windowed(10.seconds)
+        stat.update(5.0, T3)
+
+        assertEquals(5.0, stat.read(T9).sum, DELTA)
+    }
 
     @Test
     fun `update within window is included in read`() {

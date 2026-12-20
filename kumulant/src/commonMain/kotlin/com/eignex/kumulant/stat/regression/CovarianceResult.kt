@@ -26,14 +26,17 @@ data class CovarianceResult(
 
     /** Pearson correlation coefficient. */
     val correlation: Double
-        get() {
-            val denom = sxx * syy
-            return if (denom > 0.0) sxy / sqrt(denom) else 0.0
-        }
+        get() = pearsonCorrelation(sxy, sxx, syy)
 
     /** Population variance of x. */
     val varX: Double get() = if (totalWeights > 0.0) sxx / totalWeights else 0.0
 
     /** Population variance of y. */
     val varY: Double get() = if (totalWeights > 0.0) syy / totalWeights else 0.0
+}
+
+internal fun pearsonCorrelation(sxy: Double, sxx: Double, syy: Double): Double {
+    if (sxx <= 0.0 || syy <= 0.0) return 0.0
+    // The product of the squared deviations can overflow or underflow before the square root.
+    return (sxy / (sqrt(sxx) * sqrt(syy))).coerceIn(-1.0, 1.0)
 }
