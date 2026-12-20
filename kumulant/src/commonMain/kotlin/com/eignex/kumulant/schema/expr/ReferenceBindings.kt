@@ -57,18 +57,6 @@ fun BoolExpr.bind(bindings: Map<String, ScalarExpr>): BoolExpr = BoundBoolExpr(t
 /** Bind every scalar reference in a vector projection. Nested binding scopes resolve independently. */
 fun VectorExpr.bind(bindings: Map<String, ScalarExpr>): VectorExpr = BoundVectorExpr(this, bindings.toMap())
 
-internal fun ScalarExpr.requireBound(path: String) = requireBoundAt(path) { ReferenceResolver(emptyMap()).scalar(this) }
-internal fun BoolExpr.requireBound(path: String) = requireBoundAt(path) { ReferenceResolver(emptyMap()).boolean(this) }
-internal fun VectorExpr.requireBound(path: String) = requireBoundAt(path) { ReferenceResolver(emptyMap()).vector(this) }
-
-private inline fun requireBoundAt(path: String, resolve: () -> Any) {
-    try {
-        resolve()
-    } catch (error: IllegalArgumentException) {
-        throw IllegalArgumentException("$path: ${error.message}", error)
-    }
-}
-
 private class ReferenceResolver(private val bindings: Map<String, ScalarExpr>) {
     private val active = mutableSetOf<String>()
     private val resolved = mutableMapOf<String, ScalarExpr>()

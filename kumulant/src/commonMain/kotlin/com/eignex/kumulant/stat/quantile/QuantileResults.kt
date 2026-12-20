@@ -198,7 +198,4 @@ internal class SortedBins {
 // Allows sketch parameters to round-trip through serialization while retaining compatible layouts.
 internal const val PARAMETER_MATCH_TOLERANCE: Double = 1e-9
 
-// Bounds bucket-edge alignment after division, independently of parameter matching.
-internal const val BIN_ALIGNMENT_TOLERANCE: Double = 1e-9
-
 internal const val NO_BIN: Int = -1

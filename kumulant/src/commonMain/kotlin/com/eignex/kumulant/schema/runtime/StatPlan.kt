@@ -50,16 +50,12 @@ import com.eignex.kumulant.operation.withTimeAsY
 import com.eignex.kumulant.operation.withValue
 import com.eignex.kumulant.operation.withWeight
 import com.eignex.kumulant.schema.*
-import com.eignex.kumulant.schema.expr.BoolExpr
 import com.eignex.kumulant.schema.expr.ExprInputs
 import com.eignex.kumulant.schema.expr.ExprInputs.Scope
-import com.eignex.kumulant.schema.expr.ScalarExpr
-import com.eignex.kumulant.schema.expr.VectorExpr
 import com.eignex.kumulant.schema.expr.discretePredicate
 import com.eignex.kumulant.schema.expr.eval
-import com.eignex.kumulant.schema.expr.inputs
 import com.eignex.kumulant.schema.expr.isDiscreteIdentity
-import com.eignex.kumulant.schema.expr.requireBound
+import com.eignex.kumulant.schema.expr.requireInputs
 import com.eignex.kumulant.schema.spec.*
 import com.eignex.kumulant.stat.calibration.ReliabilityStat
 import com.eignex.kumulant.stat.cardinality.HyperLogLogStat
@@ -129,6 +125,24 @@ internal class StatPlan<out S : Stat<*>>(
     }
 }
 
+private inline fun <S : Stat<*>, T : Stat<*>> StatPlan<S>.wrap(
+    path: String,
+    crossinline adapter: (S, Concurrency) -> T,
+): StatPlan<T> = StatPlan(path, hasCenterScale) { concurrency -> adapter(build(concurrency), concurrency) }
+
+private fun <S : Stat<*>> groupPlan(
+    path: String,
+    stats: Map<String, StatSpec>,
+    compileChild: StatSpec.(String) -> StatPlan<S>,
+    group: (List<BoundStat<*, out S, *>>, Concurrency) -> S,
+): StatPlan<S> {
+    val plans = stats.map { (name, spec) -> name to spec.compileChild("$path.$name") }
+    return StatPlan(path) { concurrency ->
+        val children = plans.map { (name, plan) -> toSpec(StatKey<Result>(name), plan.build(concurrency)) }
+        group(children, concurrency)
+    }
+}
+
 internal fun StatSpec.compile(path: String): StatPlan<Stat<*>> = when (this) {
     is SeriesStatSpec<*> -> compileSeries(path)
     is PairedStatSpec<*> -> compilePaired(path)
@@ -138,11 +152,11 @@ internal fun StatSpec.compile(path: String): StatPlan<Stat<*>> = when (this) {
 }
 
 internal fun SeriesStatSpec<*>.compileSeries(path: String): StatPlan<SeriesStat<*>> = when (this) {
-    is NamedSeries -> requireSeries(inner, "$path.$name").compileSeries("$path.$name")
+    is NamedSeries -> inner.seriesPlan("$path.$name")
 
     is ProjectSeries -> {
         require(projection == ResultProjection.Mad) { "$path: $projection is not a series projection" }
-        val plan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
+        val plan = inner.seriesPlan("$path.inner")
         StatPlan(path, hasCenterScale = true) { concurrency ->
             @Suppress("UNCHECKED_CAST")
             (plan.build(concurrency) as SeriesStat<Result>).project(projection)
@@ -281,144 +295,63 @@ internal fun SeriesStatSpec<*>.compileSeries(path: String): StatPlan<SeriesStat<
         }
     }
 
-    is GroupStatSpec -> {
-        val children = stats.map { (name, config) ->
-            name to requireSeries(config, "$path.$name").compileSeries("$path.$name")
-        }
-        StatPlan(path) { concurrency ->
-            StatGroup(
-                stats =
-                children.map { (name, plan) ->
-                    toSpec(StatKey<Result>(name), plan.build(concurrency))
-                },
-                concurrency = concurrency,
-            )
-        }
-    }
+    is GroupStatSpec -> groupPlan(path, stats, StatSpec::seriesPlan, ::StatGroup)
 
-    is WithWeightSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withWeight(weight)
-        }
-    }
+    is WithWeightSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ -> stat.withWeight(weight) }
 
-    is AsSeries -> {
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).asSeries()
-        }
-    }
+    is AsSeries -> inner.discretePlan("$path.inner").wrap(path) { stat, _ -> stat.asSeries() }
 
-    is WithFixedX -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withFixedX(fixedX)
-        }
-    }
+    is WithFixedX -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.withFixedX(fixedX) }
 
-    is WithFixedY -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withFixedY(fixedY)
-        }
-    }
+    is WithFixedY -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.withFixedY(fixedY) }
 
-    is WithTimeAsX -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withTimeAsX()
-        }
-    }
+    is WithTimeAsX -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.withTimeAsX() }
 
-    is WithTimeAsY -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withTimeAsY()
-        }
-    }
+    is WithTimeAsY -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.withTimeAsY() }
 
-    is WindowedSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan
-                .build(concurrency)
-                .windowed(durationMillis.milliseconds, slices, concurrency)
-        }
+    is WindowedSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, concurrency ->
+        stat.windowed(durationMillis.milliseconds, slices, concurrency)
     }
 
     is TransformValueSeries -> {
         expr.requireInputs("$path.expr", Scope.Scalar)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            TransformValueStat(m) { expr.eval(it) }
+        inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+            TransformValueStat(stat) { expr.eval(it) }
         }
     }
 
     is FilterValueSeries -> {
         pred.requireInputs("$path.pred", Scope.Scalar)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            FilterSeriesStat(m) { pred.eval(it) }
+        inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+            FilterSeriesStat(stat) { pred.eval(it) }
         }
     }
 
     is WeightByValueSeries -> {
         expr.requireInputs("$path.expr", Scope.Scalar)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).weightBy { v -> expr.eval(v) }
+        inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.weightBy { v -> expr.eval(v) }
         }
     }
 
-    is ThrottleSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).throttle(every)
-        }
+    is ThrottleSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ -> stat.throttle(every) }
+
+    is SampleSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ -> stat.sample(rate, seed) }
+
+    is DerivativeSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ -> stat.derivative() }
+
+    is HysteresisSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ -> stat.hysteresis(low, high) }
+
+    is ResampleByTimeSeries -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+        stat.resampleByTime(bucketMillis.milliseconds, aggregator)
     }
 
-    is SampleSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).sample(rate, seed)
-        }
-    }
-
-    is DerivativeSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).derivative()
-        }
-    }
-
-    is HysteresisSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).hysteresis(low, high)
-        }
-    }
-
-    is ResampleByTimeSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).resampleByTime(bucketMillis.milliseconds, aggregator)
-        }
-    }
-
-    is WithSelfLagSeries -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withSelfLag(k)
-        }
-    }
+    is WithSelfLagSeries -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.withSelfLag(k) }
 
     is WithFeedbackSeries -> {
         val reads = project.requireInputs("$path.project", Scope.Feedback)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        val primaryPlan = requireSeries(primary, "$path.primary").compileSeries("$path.primary")
+        val innerPlan = inner.seriesPlan("$path.inner")
+        val primaryPlan = primary.seriesPlan("$path.primary")
         StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
             val innerStat = innerPlan.build(concurrency)
             val primaryStat = primaryPlan.build(concurrency)
@@ -428,7 +361,7 @@ internal fun SeriesStatSpec<*>.compileSeries(path: String): StatPlan<SeriesStat<
     }
 
     is BandSeries -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
+        val innerPlan = inner.seriesPlan("$path.inner")
         require(innerPlan.hasCenterScale) {
             "$path.inner: BandSeries requires an inner stat whose result has a center and scale, got $inner"
         }
@@ -441,18 +374,18 @@ internal fun SeriesStatSpec<*>.compileSeries(path: String): StatPlan<SeriesStat<
 
 @Suppress("UNCHECKED_CAST")
 internal fun PairedStatSpec<*>.compilePaired(path: String): StatPlan<PairedStat<*>> = when (this) {
-    is NamedPaired -> requirePaired(inner, "$path.$name").compilePaired("$path.$name")
+    is NamedPaired -> inner.pairedPlan("$path.$name")
 
     is ProjectPaired -> {
         require(projection != ResultProjection.Mad) { "$path: $projection is not a paired projection" }
-        val plan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
+        val plan = inner.pairedPlan("$path.inner")
         StatPlan(path) { concurrency -> (plan.build(concurrency) as PairedStat<Result>).project(projection) }
     }
 
     is RegressionAsPaired -> {
         features.requireInputs("$path.features", Scope.Scalar)
         response.requireInputs("$path.response", Scope.Scalar)
-        val plan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
+        val plan = inner.regressionPlan("$path.inner")
         StatPlan(path) { concurrency ->
             val stat = plan.build(concurrency)
             require(
@@ -462,19 +395,7 @@ internal fun PairedStatSpec<*>.compilePaired(path: String): StatPlan<PairedStat<
         }
     }
 
-    is PairedGroupStatSpec -> {
-        val plans = stats.map { (name, spec) ->
-            name to requirePaired(spec, "$path.$name").compilePaired("$path.$name")
-        }
-        StatPlan(path) { concurrency ->
-            PairedStatGroup(
-                plans.map { (name, plan) ->
-                    toSpec(StatKey<Result>(name), plan.build(concurrency))
-                },
-                concurrency,
-            )
-        }
-    }
+    is PairedGroupStatSpec -> groupPlan(path, stats, StatSpec::pairedPlan, ::PairedStatGroup)
 
     PairedSum -> StatPlan(path) { concurrency -> PairedSumStat(concurrency) }
 
@@ -493,77 +414,50 @@ internal fun PairedStatSpec<*>.compilePaired(path: String): StatPlan<PairedStat<
     is ConfusionMatrix ->
         StatPlan(path) { concurrency -> ConfusionMatrixStat(numClasses, concurrency) }
 
-    is WithWeightPaired -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withWeight(weight)
-        }
-    }
+    is WithWeightPaired -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.withWeight(weight) }
 
-    is WindowedPaired -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan
-                .build(concurrency)
-                .windowed(durationMillis.milliseconds, slices, concurrency)
-        }
+    is WindowedPaired -> inner.pairedPlan("$path.inner").wrap(path) { stat, concurrency ->
+        stat.windowed(durationMillis.milliseconds, slices, concurrency)
     }
 
     is TransformPair -> {
         xExpr.requireInputs("$path.xExpr", Scope.Scalar)
         yExpr.requireInputs("$path.yExpr", Scope.Scalar)
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            TransformPairStat(m) { xv, yv -> xExpr.eval(xv, yv) to yExpr.eval(xv, yv) }
+        inner.pairedPlan("$path.inner").wrap(path) { stat, _ ->
+            TransformPairStat(stat) { xv, yv -> xExpr.eval(xv, yv) to yExpr.eval(xv, yv) }
         }
     }
 
     is FilterPaired -> {
         pred.requireInputs("$path.pred", Scope.Scalar)
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            FilterPairedStat(m) { xv, yv -> pred.eval(xv, yv) }
+        inner.pairedPlan("$path.inner").wrap(path) { stat, _ ->
+            FilterPairedStat(stat) { xv, yv -> pred.eval(xv, yv) }
         }
     }
 
     is FoldPaired -> {
         expr.requireInputs("$path.expr", Scope.Scalar)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            FoldPairedStat(m) { xv, yv -> expr.eval(xv, yv) }
+        inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+            FoldPairedStat(stat) { xv, yv -> expr.eval(xv, yv) }
         }
     }
 
     is WeightByValuePaired -> {
         expr.requireInputs("$path.expr", Scope.Scalar)
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).weightBy { xv, yv -> expr.eval(xv, yv) }
+        inner.pairedPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.weightBy { xv, yv -> expr.eval(xv, yv) }
         }
     }
 
-    is ThrottlePaired -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).throttle(every)
-        }
-    }
+    is ThrottlePaired -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.throttle(every) }
 
-    is SamplePaired -> {
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).sample(rate, seed)
-        }
-    }
+    is SamplePaired -> inner.pairedPlan("$path.inner").wrap(path) { stat, _ -> stat.sample(rate, seed) }
 
     is WithFeedbackPaired -> {
         val reads = project.requireInputs("$path.project", Scope.IndexedFeedback)
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        val primaryXPlan = requireSeries(primaryX, "$path.primaryX").compileSeries("$path.primaryX")
-        val primaryYPlan = requireSeries(primaryY, "$path.primaryY").compileSeries("$path.primaryY")
+        val innerPlan = inner.pairedPlan("$path.inner")
+        val primaryXPlan = primaryX.seriesPlan("$path.primaryX")
+        val primaryYPlan = primaryY.seriesPlan("$path.primaryY")
         StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
             val primaryXStat = primaryXPlan.build(concurrency)
             val primaryYStat = primaryYPlan.build(concurrency)
@@ -580,41 +474,18 @@ internal fun PairedStatSpec<*>.compilePaired(path: String): StatPlan<PairedStat<
 
 @Suppress("UNCHECKED_CAST")
 internal fun VectorStatSpec<*>.compileVector(path: String): StatPlan<VectorStat<*>> = when (this) {
-    is NamedVector -> requireVector(inner, "$path.$name").compileVector("$path.$name")
+    is NamedVector -> inner.vectorPlan("$path.$name")
 
-    is VectorGroupStatSpec -> {
-        val plans = stats.map { (name, spec) ->
-            name to requireVector(spec, "$path.$name").compileVector("$path.$name")
-        }
-        StatPlan(path) { concurrency ->
-            VectorStatGroup(
-                plans.map { (name, plan) ->
-                    toSpec(StatKey<Result>(name), plan.build(concurrency))
-                },
-                concurrency,
-            )
-        }
-    }
+    is VectorGroupStatSpec -> groupPlan(path, stats, StatSpec::vectorPlan, ::VectorStatGroup)
 
-    is WithWeightVector -> {
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withWeight(weight)
-        }
-    }
+    is WithWeightVector -> inner.vectorPlan("$path.inner").wrap(path) { stat, _ -> stat.withWeight(weight) }
 
-    is WindowedVector -> {
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan
-                .build(concurrency)
-                .windowed(durationMillis.milliseconds, slices, concurrency)
-        }
+    is WindowedVector -> inner.vectorPlan("$path.inner").wrap(path) { stat, concurrency ->
+        stat.windowed(durationMillis.milliseconds, slices, concurrency)
     }
 
     is Vectorized -> {
-        val templatePlan =
-            requireSeries(template, "$path.template").compileSeries("$path.template")
+        val templatePlan = template.seriesPlan("$path.template")
         StatPlan(path) { concurrency ->
             val tpl = templatePlan.build(concurrency)
             VectorizedStat(dimensions, tpl, skipZeros)
@@ -623,10 +494,8 @@ internal fun VectorStatSpec<*>.compileVector(path: String): StatPlan<VectorStat<
 
     is TransformVectorElement -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            TransformVectorStat(m) { vec ->
+        inner.vectorPlan("$path.inner").wrap(path) { stat, _ ->
+            TransformVectorStat(stat) { vec ->
                 DoubleArray(vec.size) { i -> expr.eval(vec[i], 0.0, vec) }
             }
         }
@@ -634,30 +503,24 @@ internal fun VectorStatSpec<*>.compileVector(path: String): StatPlan<VectorStat<
 
     is FilterVector -> {
         pred.requireInputs("$path.pred", Scope.Vector)
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            FilterVectorStat(m) { vec -> pred.eval(0.0, 0.0, vec) }
+        inner.vectorPlan("$path.inner").wrap(path) { stat, _ ->
+            FilterVectorStat(stat) { vec -> pred.eval(0.0, 0.0, vec) }
         }
     }
 
     is FoldVector -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            FoldVectorStat(m) { vec -> expr.eval(0.0, 0.0, vec) }
+        inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+            FoldVectorStat(stat) { vec -> expr.eval(0.0, 0.0, vec) }
         }
     }
 
     is FoldVectorPaired -> {
         xExpr.requireInputs("$path.xExpr", Scope.Vector)
         yExpr.requireInputs("$path.yExpr", Scope.Vector)
-        val innerPlan = requirePaired(inner, "$path.inner").compilePaired("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
+        inner.pairedPlan("$path.inner").wrap(path) { stat, _ ->
             FoldVectorPairedStat(
-                m,
+                stat,
                 foldX = { vec -> xExpr.eval(0.0, 0.0, vec) },
                 foldY = { vec -> yExpr.eval(0.0, 0.0, vec) },
             )
@@ -666,39 +529,26 @@ internal fun VectorStatSpec<*>.compileVector(path: String): StatPlan<VectorStat<
 
     is TransformVector -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            TransformVectorStat(m) { vec -> expr.eval(0.0, 0.0, vec) }
+        inner.vectorPlan("$path.inner").wrap(path) { stat, _ ->
+            TransformVectorStat(stat) { vec -> expr.eval(0.0, 0.0, vec) }
         }
     }
 
     is WeightByValueVector -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).weightBy { vec -> expr.eval(0.0, 0.0, vec) }
+        inner.vectorPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.weightBy { vec -> expr.eval(0.0, 0.0, vec) }
         }
     }
 
-    is ThrottleVector -> {
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).throttle(every)
-        }
-    }
+    is ThrottleVector -> inner.vectorPlan("$path.inner").wrap(path) { stat, _ -> stat.throttle(every) }
 
-    is SampleVector -> {
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).sample(rate, seed)
-        }
-    }
+    is SampleVector -> inner.vectorPlan("$path.inner").wrap(path) { stat, _ -> stat.sample(rate, seed) }
 
     is WithFeedbackVector -> {
         val reads = project.requireInputs("$path.project", Scope.IndexedFeedback)
-        val innerPlan = requireVector(inner, "$path.inner").compileVector("$path.inner")
-        val primaryPlan = requireVector(primary, "$path.primary").compileVector("$path.primary")
+        val innerPlan = inner.vectorPlan("$path.inner")
+        val primaryPlan = primary.vectorPlan("$path.primary")
         StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
             val primaryStat = primaryPlan.build(concurrency)
             val results = primaryStat.read(0L)
@@ -710,21 +560,9 @@ internal fun VectorStatSpec<*>.compileVector(path: String): StatPlan<VectorStat<
 }
 
 internal fun DiscreteStatSpec<*>.compileDiscrete(path: String): StatPlan<DiscreteStat<*>> = when (this) {
-    is NamedDiscrete -> requireDiscrete(inner, "$path.$name").compileDiscrete("$path.$name")
+    is NamedDiscrete -> inner.discretePlan("$path.$name")
 
-    is DiscreteGroupStatSpec -> {
-        val plans = stats.map { (name, spec) ->
-            name to requireDiscrete(spec, "$path.$name").compileDiscrete("$path.$name")
-        }
-        StatPlan(path) { concurrency ->
-            DiscreteStatGroup(
-                plans.map { (name, plan) ->
-                    toSpec(StatKey<Result>(name), plan.build(concurrency))
-                },
-                concurrency,
-            )
-        }
-    }
+    is DiscreteGroupStatSpec -> groupPlan(path, stats, StatSpec::discretePlan, ::DiscreteStatGroup)
 
     is HyperLogLog ->
         StatPlan(path) { concurrency ->
@@ -743,94 +581,47 @@ internal fun DiscreteStatSpec<*>.compileDiscrete(path: String): StatPlan<Discret
 
     is SpaceSaving -> StatPlan(path) { concurrency -> SpaceSavingStat(capacity, concurrency) }
 
-    is WithWeightDiscrete -> {
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withWeight(weight)
-        }
-    }
+    is WithWeightDiscrete -> inner.discretePlan("$path.inner").wrap(path) { stat, _ -> stat.withWeight(weight) }
 
-    is WithValueDiscrete -> {
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withValue(value)
-        }
-    }
+    is WithValueDiscrete -> inner.discretePlan("$path.inner").wrap(path) { stat, _ -> stat.withValue(value) }
 
-    is AsDiscrete -> {
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).asDiscrete()
-        }
-    }
+    is AsDiscrete -> inner.seriesPlan("$path.inner").wrap(path) { stat, _ -> stat.asDiscrete() }
 
-    is WindowedDiscrete -> {
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan
-                .build(concurrency)
-                .windowed(durationMillis.milliseconds, slices, concurrency)
-        }
+    is WindowedDiscrete -> inner.discretePlan("$path.inner").wrap(path) { stat, concurrency ->
+        stat.windowed(durationMillis.milliseconds, slices, concurrency)
     }
 
     is TransformValueDiscrete -> {
         expr.requireInputs("$path.expr", Scope.Scalar)
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            if (expr.isDiscreteIdentity()) m else TransformLongStat(m) { expr.eval(it.toDouble()) }
+        inner.discretePlan("$path.inner").wrap(path) { stat, _ ->
+            if (expr.isDiscreteIdentity()) stat else TransformLongStat(stat) { expr.eval(it.toDouble()) }
         }
     }
 
     is FilterValueDiscrete -> {
         pred.requireInputs("$path.pred", Scope.Scalar)
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
+        val innerPlan = inner.discretePlan("$path.inner")
         val predicate = pred.discretePredicate()
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            FilterDiscreteStat(innerPlan.build(concurrency), predicate)
-        }
+        innerPlan.wrap(path) { stat, _ -> FilterDiscreteStat(stat, predicate) }
     }
 
     is WeightByValueDiscrete -> {
         expr.requireInputs("$path.expr", Scope.Scalar)
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).weightBy { v -> expr.eval(v.toDouble()) }
+        inner.discretePlan("$path.inner").wrap(path) { stat, _ ->
+            stat.weightBy { v -> expr.eval(v.toDouble()) }
         }
     }
 
-    is ThrottleDiscrete -> {
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).throttle(every)
-        }
-    }
+    is ThrottleDiscrete -> inner.discretePlan("$path.inner").wrap(path) { stat, _ -> stat.throttle(every) }
 
-    is SampleDiscrete -> {
-        val innerPlan = requireDiscrete(inner, "$path.inner").compileDiscrete("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).sample(rate, seed)
-        }
-    }
+    is SampleDiscrete -> inner.discretePlan("$path.inner").wrap(path) { stat, _ -> stat.sample(rate, seed) }
 }
 
 @Suppress("UNCHECKED_CAST")
 internal fun RegressionStatSpec<*>.compileRegression(path: String): StatPlan<RegressionStat<*>> = when (this) {
-    is NamedRegression -> requireRegression(inner, "$path.$name").compileRegression("$path.$name")
+    is NamedRegression -> inner.regressionPlan("$path.$name")
 
-    is RegressionGroupStatSpec -> {
-        val plans = stats.map { (name, spec) ->
-            name to requireRegression(spec, "$path.$name").compileRegression("$path.$name")
-        }
-        StatPlan(path) { concurrency ->
-            RegressionStatGroup(
-                plans.map { (name, plan) ->
-                    toSpec(StatKey<Result>(name), plan.build(concurrency))
-                },
-                concurrency,
-            )
-        }
-    }
+    is RegressionGroupStatSpec -> groupPlan(path, stats, StatSpec::regressionPlan, ::RegressionStatGroup)
 
     is BayesianRegression ->
         StatPlan(path) { concurrency ->
@@ -948,74 +739,49 @@ internal fun RegressionStatSpec<*>.compileRegression(path: String): StatPlan<Reg
 
     is FilterRegression -> {
         pred.requireInputs("$path.pred", Scope.Vector)
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            m.filter { v, y -> pred.eval(0.0, y, v) }
+        inner.regressionPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.filter { v, y -> pred.eval(0.0, y, v) }
         }
     }
 
     is TransformYRegression -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            m.transformY { v, y -> expr.eval(0.0, y, v) }
+        inner.regressionPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.transformY { v, y -> expr.eval(0.0, y, v) }
         }
     }
 
     is TransformXRegression -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            m.transformX(featureSize) { v, y -> expr.eval(0.0, y, v) }
+        inner.regressionPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.transformX(featureSize) { v, y -> expr.eval(0.0, y, v) }
         }
     }
 
-    is WithWeightRegression -> {
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).withWeight(weight)
-        }
-    }
+    is WithWeightRegression -> inner.regressionPlan("$path.inner").wrap(path) { stat, _ -> stat.withWeight(weight) }
 
     is WeightByValueRegression -> {
         expr.requireInputs("$path.expr", Scope.Vector)
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            m.weightBy { v, y -> expr.eval(0.0, y, v) }
+        inner.regressionPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.weightBy { v, y -> expr.eval(0.0, y, v) }
         }
     }
 
-    is ThrottleRegression -> {
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).throttle(every)
-        }
-    }
+    is ThrottleRegression -> inner.regressionPlan("$path.inner").wrap(path) { stat, _ -> stat.throttle(every) }
 
-    is SampleRegression -> {
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).sample(rate, seed)
-        }
-    }
+    is SampleRegression -> inner.regressionPlan("$path.inner").wrap(path) { stat, _ -> stat.sample(rate, seed) }
 
     is FoldRegression -> {
         project.requireInputs("$path.project", Scope.Vector)
-        val innerPlan = requireSeries(inner, "$path.inner").compileSeries("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            val m = innerPlan.build(concurrency)
-            m.foldRegression(featureSize) { v, y -> project.eval(0.0, y, v) }
+        inner.seriesPlan("$path.inner").wrap(path) { stat, _ ->
+            stat.foldRegression(featureSize) { v, y -> project.eval(0.0, y, v) }
         }
     }
 
     is WithFeedbackRegression -> {
         val reads = project.requireInputs("$path.project", Scope.IndexedFeedback)
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        val primaryPlan = requireVector(primary, "$path.primary").compileVector("$path.primary")
+        val innerPlan = inner.regressionPlan("$path.inner")
+        val primaryPlan = primary.vectorPlan("$path.primary")
         StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
             val primaryStat = primaryPlan.build(concurrency)
             val innerStat = innerPlan.build(concurrency)
@@ -1028,18 +794,12 @@ internal fun RegressionStatSpec<*>.compileRegression(path: String): StatPlan<Reg
         }
     }
 
-    is StandardScalerRegression -> {
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).standardScaleFeatures(concurrency)
-        }
+    is StandardScalerRegression -> inner.regressionPlan("$path.inner").wrap(path) { stat, concurrency ->
+        stat.standardScaleFeatures(concurrency)
     }
 
-    is MinMaxScalerRegression -> {
-        val innerPlan = requireRegression(inner, "$path.inner").compileRegression("$path.inner")
-        StatPlan(path, hasCenterScale = innerPlan.hasCenterScale) { concurrency ->
-            innerPlan.build(concurrency).minMaxScaleFeatures(targetLow, targetHigh, concurrency)
-        }
+    is MinMaxScalerRegression -> inner.regressionPlan("$path.inner").wrap(path) { stat, concurrency ->
+        stat.minMaxScaleFeatures(targetLow, targetHigh, concurrency)
     }
 }
 
@@ -1065,30 +825,20 @@ private inline fun <reified S : StatSpec> requireInner(inner: StatSpec, path: St
     return inner
 }
 
-private fun requireSeries(inner: StatSpec, path: String): SeriesStatSpec<*> = requireInner(inner, path)
+private fun StatSpec.seriesPlan(path: String): StatPlan<SeriesStat<*>> =
+    requireInner<SeriesStatSpec<*>>(this, path).compileSeries(path)
 
-private fun requirePaired(inner: StatSpec, path: String): PairedStatSpec<*> = requireInner(inner, path)
+private fun StatSpec.pairedPlan(path: String): StatPlan<PairedStat<*>> =
+    requireInner<PairedStatSpec<*>>(this, path).compilePaired(path)
 
-private fun requireVector(inner: StatSpec, path: String): VectorStatSpec<*> = requireInner(inner, path)
+private fun StatSpec.vectorPlan(path: String): StatPlan<VectorStat<*>> =
+    requireInner<VectorStatSpec<*>>(this, path).compileVector(path)
 
-private fun requireDiscrete(inner: StatSpec, path: String): DiscreteStatSpec<*> = requireInner(inner, path)
+private fun StatSpec.discretePlan(path: String): StatPlan<DiscreteStat<*>> =
+    requireInner<DiscreteStatSpec<*>>(this, path).compileDiscrete(path)
 
-private fun requireRegression(inner: StatSpec, path: String): RegressionStatSpec<*> = requireInner(inner, path)
-
-private fun ScalarExpr.requireInputs(path: String, scope: Scope): ExprInputs {
-    requireBound(path)
-    return inputs().also { it.requireScope(path, scope) }
-}
-
-private fun BoolExpr.requireInputs(path: String, scope: Scope): ExprInputs {
-    requireBound(path)
-    return inputs().also { it.requireScope(path, scope) }
-}
-
-private fun VectorExpr.requireInputs(path: String, scope: Scope): ExprInputs {
-    requireBound(path)
-    return inputs().also { it.requireScope(path, scope) }
-}
+private fun StatSpec.regressionPlan(path: String): StatPlan<RegressionStat<*>> =
+    requireInner<RegressionStatSpec<*>>(this, path).compileRegression(path)
 
 // An empty snapshot carries the same result type as every later one, so checking it here
 // rejects a projection the primary cannot serve before any update reaches either stat.

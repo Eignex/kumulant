@@ -4,7 +4,10 @@ package com.eignex.kumulant.schema
 
 import com.eignex.kumulant.core.IndexedResult
 import com.eignex.kumulant.schema.expr.*
+import com.eignex.kumulant.schema.ops.filter
 import com.eignex.kumulant.schema.ops.transform
+import com.eignex.kumulant.schema.ops.transformVector
+import com.eignex.kumulant.schema.ops.vectorized
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.schema.spec.Sum
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
@@ -96,10 +99,19 @@ class ReferenceBindingsTest {
 
     @Test
     fun `unbound statistical recipes fail before receiving observations`() {
-        val error = assertFailsWith<IllegalArgumentException> { Sum.transform(Ref("missing")).materialize() }
+        val missing = Ref("missing")
+        val cases = listOf(
+            Sum.transform(missing) to "expr",
+            Sum.transform(IfExpr(Const(1.0) gt 0.0, X, missing)) to "expr",
+            Sum.filter((X gt 0.0) and (missing gt 0.0)) to "pred",
+            Sum.vectorized(2).transformVector(vectorOf(X, missing)) to "expr",
+        )
 
-        assertTrue("expr" in error.message.orEmpty())
-        assertTrue("missing" in error.message.orEmpty())
+        for ((spec, path) in cases) {
+            val error = assertFailsWith<IllegalArgumentException> { spec.materialize() }
+
+            assertTrue("$path: Unresolved reference 'missing'" in error.message.orEmpty(), error.message)
+        }
     }
 
     @Test

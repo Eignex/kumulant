@@ -7,6 +7,7 @@ import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.exportChildren
@@ -20,7 +21,21 @@ import kotlin.time.Duration
 // Windowing applies to the inner stat, keeping the primary distribution over the whole stream.
 // Concurrent updates may interleave between the primary update, snapshot, and inner update.
 
-// The projection sees the primary snapshot after its update.
+internal abstract class FeedbackStat<R : Result>(inner: Stat<R>, vararg primaries: Stat<*>) : ForwardingStat<R>(inner) {
+    // The persisted order is primary inputs in axis order, followed by the inner stat.
+    private val children = primaries.asList() + inner
+
+    final override fun reset() {
+        for (child in children) child.reset()
+    }
+
+    final override fun exportState(): StatState = exportChildren(children)
+
+    final override fun validateState(state: StatState) = validateChildren(state, children)
+
+    final override fun restoreState(state: StatState) = restoreChildren(state, children)
+}
+
 internal fun <P : Result, I : Result> SeriesStat<I>.withFeedback(
     primary: SeriesStat<P>,
     project: ScalarExpr,
@@ -32,24 +47,13 @@ internal class FeedbackSeriesStat<P : Result, I : Result>(
     private val project: ScalarExpr,
 ) : SeriesStat<I>,
     WindowsInside<I, SeriesStat<I>>,
-    ForwardingStat<I>(inner) {
+    FeedbackStat<I>(inner, primary) {
 
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         primary.update(value, timestampNanos, weight)
         val snapshot = primary.read(timestampNanos)
         inner.update(project.eval(value, primary = snapshot), timestampNanos, weight)
     }
-
-    override fun reset() {
-        primary.reset()
-        inner.reset()
-    }
-
-    override fun exportState(): StatState = exportChildren(listOf(primary, inner))
-
-    override fun validateState(state: StatState) = validateChildren(state, listOf(primary, inner))
-
-    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primary, inner))
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): SeriesStat<I> =
         FeedbackSeriesStat(inner.windowed(duration, slices, concurrency), primary, project)
@@ -70,7 +74,7 @@ internal class FeedbackVectorStat<P : Result, I : Result>(
     private val project: ScalarExpr,
 ) : VectorStat<I>,
     WindowsInside<I, VectorStat<I>>,
-    ForwardingStat<I>(inner) {
+    FeedbackStat<I>(inner, primary) {
 
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         primary.update(vector, timestampNanos, weight)
@@ -80,17 +84,6 @@ internal class FeedbackVectorStat<P : Result, I : Result>(
         }
         inner.update(transformed, timestampNanos, weight)
     }
-
-    override fun reset() {
-        primary.reset()
-        inner.reset()
-    }
-
-    override fun exportState(): StatState = exportChildren(listOf(primary, inner))
-
-    override fun validateState(state: StatState) = validateChildren(state, listOf(primary, inner))
-
-    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primary, inner))
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): VectorStat<I> =
         FeedbackVectorStat(inner.windowed(duration, slices, concurrency), primary, project)
@@ -110,7 +103,7 @@ internal class FeedbackRegressionStat<P : Result, R : Result>(
     val primary: VectorStat<ResultList<P>>,
     private val project: ScalarExpr,
 ) : RegressionStat<R>,
-    ForwardingStat<R>(inner) {
+    FeedbackStat<R>(inner, primary) {
 
     override val featureSize: Int get() = inner.featureSize
 
@@ -122,17 +115,6 @@ internal class FeedbackRegressionStat<P : Result, R : Result>(
         }
         inner.update(transformed, y, timestampNanos, weight)
     }
-
-    override fun reset() {
-        primary.reset()
-        inner.reset()
-    }
-
-    override fun exportState(): StatState = exportChildren(listOf(primary, inner))
-
-    override fun validateState(state: StatState) = validateChildren(state, listOf(primary, inner))
-
-    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primary, inner))
 
     override fun create(concurrency: Concurrency?): RegressionStat<R> =
         FeedbackRegressionStat(inner.create(concurrency), primary.create(concurrency), project)
@@ -152,7 +134,7 @@ internal class FeedbackPairedStat<P : Result, R : Result>(
     private val project: ScalarExpr,
 ) : PairedStat<R>,
     WindowsInside<R, PairedStat<R>>,
-    ForwardingStat<R>(inner) {
+    FeedbackStat<R>(inner, primaryX, primaryY) {
 
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         primaryX.update(x, timestampNanos, weight)
@@ -161,18 +143,6 @@ internal class FeedbackPairedStat<P : Result, R : Result>(
         val ty = project.eval(y, primary = IndexedResult(primaryY.read(timestampNanos), 1))
         inner.update(tx, ty, timestampNanos, weight)
     }
-
-    override fun reset() {
-        primaryX.reset()
-        primaryY.reset()
-        inner.reset()
-    }
-
-    override fun exportState(): StatState = exportChildren(listOf(primaryX, primaryY, inner))
-
-    override fun validateState(state: StatState) = validateChildren(state, listOf(primaryX, primaryY, inner))
-
-    override fun restoreState(state: StatState) = restoreChildren(state, listOf(primaryX, primaryY, inner))
 
     override fun windowedInside(duration: Duration, slices: Int, concurrency: Concurrency): PairedStat<R> =
         FeedbackPairedStat(inner.windowed(duration, slices, concurrency), primaryX, primaryY, project)

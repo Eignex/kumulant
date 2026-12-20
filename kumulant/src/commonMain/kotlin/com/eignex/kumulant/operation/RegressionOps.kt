@@ -4,8 +4,6 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
-import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.util.linalg.DenseVector
@@ -101,29 +99,17 @@ internal class ReweightRegressionStat<R : Result>(
 }
 
 internal class GatedRegressionStat<R : Result>(
-    private val delegate: RegressionStat<R>,
-    private val policy: GatePolicy,
+    delegate: RegressionStat<R>,
+    policy: GatePolicy,
 ) : RegressionStat<R>,
-    ForwardingStat<R>(delegate) {
+    GatedStat<R, RegressionStat<R>>(delegate, policy) {
     override val featureSize: Int = delegate.featureSize
-    private val gate = policy.open(delegate.concurrency)
     override fun update(x: Vector, y: Double, timestampNanos: Long, weight: Double) {
-        if (weight.isInertWeight()) return
-        if (gate.pass()) delegate.update(x, y, timestampNanos, weight)
+        if (accepts(weight)) delegate.update(x, y, timestampNanos, weight)
     }
-    override fun reset() {
-        gate.reset()
-        delegate.reset()
-    }
-
-    override fun exportState(): StatState = gate.export(delegate)
-
-    override fun validateState(state: StatState) = gate.validate(this, state, delegate)
-
-    override fun restoreState(state: StatState) = gate.restore(this, state, delegate)
 
     override fun create(concurrency: Concurrency?): RegressionStat<R> =
-        GatedRegressionStat(delegate.create(concurrency), gate.childPolicy())
+        GatedRegressionStat(delegate.create(concurrency), childPolicy())
 }
 
 internal class FoldRegressionStat<R : Result>(

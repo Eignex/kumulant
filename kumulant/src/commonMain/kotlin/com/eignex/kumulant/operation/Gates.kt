@@ -1,8 +1,10 @@
 package com.eignex.kumulant.operation
 
 import com.eignex.kumulant.core.Concurrency
-import com.eignex.kumulant.core.Restorable
+import com.eignex.kumulant.core.Result
+import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.splitmix64
 import com.eignex.kumulant.stream.monotonicMode
@@ -33,7 +35,6 @@ internal class SamplePolicy(private val rate: Double, private val seed: Long) : 
     override fun open(concurrency: Concurrency): UpdateGate = SampleGate(rate, seed, concurrency)
 }
 
-// Wrappers must reset the gate and drop inert weights before pass() to preserve its phase.
 internal interface UpdateGate {
     /** True when this update is forwarded. */
     fun pass(): Boolean
@@ -53,19 +54,36 @@ internal interface UpdateGate {
     fun restorePhase(phase: Long)
 }
 
-internal fun UpdateGate.export(inner: Restorable): GateState = GateState(phase(), inner.exportState())
+internal abstract class GatedStat<R : Result, S : Stat<R>>(
+    protected val delegate: S,
+    protected val policy: GatePolicy,
+) : ForwardingStat<R>(delegate) {
+    private val gate = policy.open(delegate.concurrency)
 
-internal fun UpdateGate.validate(owner: Any, state: StatState, inner: Restorable) {
-    val restored = state.requireState<GateState>(owner)
-    validatePhase(restored.phase)
-    inner.validateState(restored.inner)
-}
+    // Inert weights must not advance the gate's phase.
+    protected fun accepts(weight: Double): Boolean = !weight.isInertWeight() && gate.pass()
 
-internal fun UpdateGate.restore(owner: Any, state: StatState, inner: Restorable) {
-    validate(owner, state, inner)
-    val restored = state as GateState
-    inner.restoreState(restored.inner)
-    restorePhase(restored.phase)
+    protected fun childPolicy(): GatePolicy = gate.childPolicy()
+
+    final override fun reset() {
+        gate.reset()
+        delegate.reset()
+    }
+
+    final override fun exportState(): StatState = GateState(gate.phase(), delegate.exportState())
+
+    final override fun validateState(state: StatState) {
+        val restored = state.requireState<GateState>(this)
+        gate.validatePhase(restored.phase)
+        delegate.validateState(restored.inner)
+    }
+
+    final override fun restoreState(state: StatState) {
+        validateState(state)
+        val restored = state as GateState
+        delegate.restoreState(restored.inner)
+        gate.restorePhase(restored.phase)
+    }
 }
 
 private class ThrottleGate(private val every: Int, concurrency: Concurrency) : UpdateGate {
