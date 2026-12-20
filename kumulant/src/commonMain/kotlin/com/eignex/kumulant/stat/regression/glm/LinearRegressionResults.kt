@@ -4,10 +4,10 @@ import com.eignex.kumulant.core.HasLinearModel
 import com.eignex.kumulant.core.HasRegression
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.dot
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.math.choleskyInverse
 import com.eignex.kumulant.math.choleskyInvertInto
+import com.eignex.kumulant.math.dot
 import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector

@@ -1,8 +1,8 @@
 package com.eignex.kumulant.stat.summary
 
 import com.eignex.koblas.koblas
-import com.eignex.kumulant.core.dot
-import com.eignex.kumulant.core.sum
+import com.eignex.kumulant.math.dot
+import com.eignex.kumulant.math.sum
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector
 import com.eignex.util.linalg.forEachStored

@@ -1,7 +1,6 @@
 package com.eignex.kumulant.math
 
 import com.eignex.koblas.koblas
-import com.eignex.kumulant.core.copyFrom
 import com.eignex.util.linalg.DenseMatrix
 import kotlin.math.ln
 
@@ -58,7 +57,7 @@ class CholeskyFactor internal constructor(private val lower: DenseMatrix) {
     /** Solve `L X = right`, or `Lᵀ X = right` when [transpose] is true, into an independent matrix. */
     fun solveLower(right: DenseMatrix, transpose: Boolean = false): DenseMatrix {
         require(right.rows == size) { "right-hand side has ${right.rows} rows, expected $size" }
-        val result = DenseMatrix.zero(right.rows, right.cols).also { it.copyFrom(right) }
+        val result = right.copy()
         solveTriangular(result, transpose)
         return result
     }
@@ -139,7 +138,7 @@ class CholeskyFactor internal constructor(private val lower: DenseMatrix) {
         diagonal.requireCholeskyInput()
         val added = cross.cols
         val projected = solveLower(cross)
-        val schur = DenseMatrix.zero(added, added).also { it.copyFrom(diagonal) }
+        val schur = diagonal.copy()
         koblas.syrk(added, size, -1.0, projected.values, transpose = true, 1.0, schur.values, lower = true)
         try {
             schur.choleskyInto(schur)

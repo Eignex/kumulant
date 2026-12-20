@@ -7,8 +7,6 @@ import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.copyFrom
-import com.eignex.kumulant.core.dot
 import com.eignex.kumulant.core.hasNonFiniteStored
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireFeatureSize
@@ -23,6 +21,8 @@ import com.eignex.kumulant.math.choleskyInverse
 import com.eignex.kumulant.math.choleskyInvertInto
 import com.eignex.kumulant.math.choleskyRankUpdate
 import com.eignex.kumulant.math.choleskySolveInto
+import com.eignex.kumulant.math.copyInto
+import com.eignex.kumulant.math.dot
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.concurrent.guarded
@@ -30,12 +30,6 @@ import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Matrix
 import com.eignex.util.linalg.Vector
-
-private fun Matrix.copyDenseMatrix(): DenseMatrix = DenseMatrix.wrap(
-    rows,
-    cols,
-    DoubleArray(rows * cols) { index -> this[index % rows, index / rows] },
-)
 
 /**
  * Bayesian generalised linear regression with a Gaussian prior on the weights and a
@@ -122,7 +116,7 @@ class BayesianRegressionStat(
     // Keep the supplied covariance for replicas to preserve the prior without an inverse round-trip.
     private val initialWeights: DoubleArray = priorMean?.toDoubleArray() ?: DoubleArray(featureSize)
     private val initialCovariance: DenseMatrix = priorCovariance
-        ?.copyDenseMatrix()
+        ?.let { DenseMatrix.zero(featureSize, featureSize).apply { copyFrom(it) } }
         ?: DenseMatrix.diagonal(featureSize, priorVariance)
 
     // Cache prior precision and its factor for updates and prior-corrected merges.
@@ -150,7 +144,7 @@ class BayesianRegressionStat(
     private val hxBuffer = DoubleArray(featureSize)
     private val rankWork = DoubleArray(featureSize)
     private val weights = DenseVector.wrap(initialWeights.copyOf())
-    private val precisionL = DenseMatrix.wrap(featureSize, featureSize, initialPrecisionL.values.copyOf())
+    private val precisionL = initialPrecisionL.copy()
 
     private var bias: Double = 0.0
     private var biasPrecision: Double = 1.0 / priorVariance
@@ -181,8 +175,7 @@ class BayesianRegressionStat(
 
             // The rank-1 update preserves the scattered x for the following solve; scattering also speeds sparse
             // access.
-            val solved = DenseVector.wrap(hxBuffer)
-            solved.copyFrom(x)
+            x.copyInto(hxBuffer)
 
             // H <- H + w_c * x xT, as a rank-1 update of its factor; a zero w_c leaves it alone.
             if (wc > 0.0) precisionL.choleskyRankUpdate(hxBuffer, wc, rankWork)
@@ -200,12 +193,12 @@ class BayesianRegressionStat(
 
     override fun read(timestampNanos: Long): PrecisionRegressionResult = lock.guarded {
         PrecisionRegressionResult(
-            weights = DenseVector.wrap(weights.values.copyOf()),
+            weights = weights.copy(),
             bias = bias,
             biasPrecision = biasPrecision,
             totalWeights = totalWeights,
             step = step,
-            precisionL = DenseMatrix.wrap(featureSize, featureSize, precisionL.values.copyOf()),
+            precisionL = precisionL.copy(),
             link = link,
             sse = sse,
         )
@@ -262,12 +255,12 @@ class BayesianRegressionStat(
             // b = H_self * mu_self + H_other * mu_other - H_prior * mu_prior, each product taken as
             // L * (LT * mu) so the precision never has to be formed for it.
             val b = hxBuffer
-            DenseVector.wrap(b).copyFrom(weights)
+            weights.copyInto(b)
             koblas.trmv(n, precisionL.values, b, lower = true, transpose = true)
             koblas.trmv(n, precisionL.values, b, lower = true)
 
             val other = rankWork
-            DenseVector.wrap(other).copyFrom(values.weights)
+            values.weights.copyInto(other)
             koblas.trmv(
                 n, otherL.values, other,
                 lower = true, transpose = true, aOffset = otherL.offset, lda = otherL.leadingDimension,
@@ -350,8 +343,8 @@ class BayesianRegressionStat(
         priorVariance = priorVariance,
         link = link,
         concurrency = concurrency ?: this.concurrency,
-        priorMean = DenseVector.wrap(initialWeights.copyOf()),
-        priorCovariance = DenseMatrix.wrap(featureSize, featureSize, initialCovariance.values.copyOf()),
+        priorMean = DenseVector.wrap(initialWeights),
+        priorCovariance = initialCovariance,
     )
 
     /** Empirical-Bayes / hierarchical helpers that operate on populations of fitted snapshots. */
@@ -416,7 +409,7 @@ class BayesianRegressionStat(
                 snapshots[s].precisionL.choleskyInvertInto(cov)
                 val mu = snapshots[s].weights
                 koblas.axpy(n * n, wi, cov.values, sigmaPop.values)
-                DenseVector.wrap(deviation).copyFrom(mu)
+                mu.copyInto(deviation)
                 koblas.axpy(n, -1.0, muPop, deviation)
                 koblas.syr(n, wi, deviation, sigmaPop.values, lower = true)
             }

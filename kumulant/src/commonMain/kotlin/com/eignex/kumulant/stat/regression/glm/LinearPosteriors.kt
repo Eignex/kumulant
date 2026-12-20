@@ -1,9 +1,9 @@
 package com.eignex.kumulant.stat.regression.glm
 
 import com.eignex.koblas.koblas
-import com.eignex.kumulant.core.copyFrom
-import com.eignex.kumulant.core.dot
-import com.eignex.kumulant.core.norm
+import com.eignex.kumulant.math.copyInto
+import com.eignex.kumulant.math.dot
+import com.eignex.kumulant.math.norm
 import com.eignex.kumulant.schema.serialization.LinearPosteriorSerializer
 import com.eignex.kumulant.stat.regression.RegressionPosterior
 import com.eignex.util.linalg.DenseVector
@@ -103,7 +103,7 @@ data object FactorisedGaussian : LinearPosterior<DiagonalRegressionResult> {
 // A forward substitution avoids forming the covariance matrix.
 private fun PrecisionRegressionResult.predictiveDeviation(x: Vector): Double {
     val v = DoubleArray(featureSize)
-    DenseVector.wrap(v).copyFrom(x)
+    x.copyInto(v)
     koblas.trsv(
         precisionL.rows, precisionL.values, v,
         lower = true, aOffset = precisionL.offset, lda = precisionL.leadingDimension,
