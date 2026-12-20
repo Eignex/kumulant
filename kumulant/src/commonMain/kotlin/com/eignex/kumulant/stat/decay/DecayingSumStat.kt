@@ -73,15 +73,7 @@ class DecayingSumStat(
     private val halfLifeNanos = weighting.halfLife.inWholeNanoseconds
     private val alpha = weighting.alpha
 
-    // A wrapped negative threshold would rotate on ordinary late arrivals.
-    // Huge half-lives need no rotation within the representable timestamp span.
-    private val rotationThresholdNanos = weighting.halfLife.inWholeNanoseconds.let { halfLifeNanos ->
-        if (halfLifeNanos > Long.MAX_VALUE / ROTATION_HALF_LIVES) {
-            Long.MAX_VALUE
-        } else {
-            halfLifeNanos * ROTATION_HALF_LIVES
-        }
-    }
+    private val rotationThresholdNanos = halfLifeNanos.toDouble() * ROTATION_HALF_LIVES
 
     private val lock = concurrency.serializedLock()
     private var landmarkNanos = currentTimeNanos()
@@ -95,11 +87,13 @@ class DecayingSumStat(
     private fun addAt(value: Double, timestampNanos: Long) {
         // An empty accumulator can adopt a replay clock without losing history.
         if (sum == 0.0 && timestampNanos < landmarkNanos) landmarkNanos = timestampNanos
-        if (timestampNanos - landmarkNanos > rotationThresholdNanos) {
-            sum = decayedSum(timestampNanos)
+        val elapsed = elapsedNanos(timestampNanos, landmarkNanos)
+        if (elapsed > rotationThresholdNanos) {
+            sum = sum * exp(-alpha * elapsed) + value
             landmarkNanos = timestampNanos
+        } else {
+            sum += value * exp(alpha * elapsed)
         }
-        sum += value * exp(alpha * (timestampNanos - landmarkNanos).toDouble())
     }
 
     override fun read(timestampNanos: Long): DecayingSumResult = lock.guarded {
@@ -109,7 +103,7 @@ class DecayingSumStat(
     private fun decayedSum(timestampNanos: Long): Double {
         // A zero accumulator must not become NaN when a backwards read overflows the factor.
         if (sum == 0.0) return 0.0
-        return sum * exp(-alpha * (timestampNanos - landmarkNanos).toDouble())
+        return sum * exp(-alpha * elapsedNanos(timestampNanos, landmarkNanos))
     }
 
     internal class Undecayed(val landmarkNanos: Long, val sum: Double)

@@ -1,5 +1,31 @@
 package com.eignex.kumulant.core
 
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+private val MIN_NORMAL = Double.fromBits(1L shl 52)
+
+internal fun weightedMeanIncrement(delta: Double, weight: Double, total: Double): Double {
+    val fraction = weight / total
+    if (fraction >= MIN_NORMAL) return delta * fraction
+    // A subnormal or zero ratio can still scale a large deviation to a normal increment.
+    val root = sqrt(weight) / sqrt(total)
+    return delta * root * root
+}
+
+internal fun momentCorrection(left: Double, right: Double, total: Double, dx: Double, dy: Double = dx): Double {
+    // The larger weight's share is at least half. Apply it to the paired deviations
+    // before multiplying by the smaller weight, which may itself be subnormal.
+    val share = maxOf(left, right) / total
+    val weight = minOf(left, right)
+    val product = dx * dy * share
+    if (product.isFinite() && (abs(product) >= MIN_NORMAL || dx == 0.0 || dy == 0.0)) return product * weight
+
+    // If the deviation product exceeds the normal range, split its scale between both axes.
+    val scale = sqrt(weight) * sqrt(share)
+    return (dx * scale) * (dy * scale)
+}
+
 // Keep these predicates inline on targets without JIT inlining; they run on every update.
 // Non-finite weights cannot be used in the weighted recurrences without corrupting state.
 @Suppress("NOTHING_TO_INLINE")

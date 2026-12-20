@@ -14,6 +14,59 @@ private const val T3 = 11_000_000_000L
 class DecayingVarianceStatTest {
 
     @Test
+    fun `the smallest positive weights preserve the variance of two observations`() {
+        val stat = DecayingVarianceStat(1.seconds)
+        stat.update(0.0, T0, weight = Double.MIN_VALUE)
+        stat.update(2.0, T0, weight = Double.MIN_VALUE)
+
+        assertEquals(1.0, stat.read(T0).variance)
+    }
+
+    @Test
+    fun `large prior weights preserve a finite variance increment`() {
+        for (merge in listOf(false, true)) {
+            val stat = DecayingVarianceStat(1.seconds)
+            stat.update(0.0, T0, weight = 1e308)
+            if (merge) {
+                stat.merge(DecayingVarianceResult(2.0, 0.0, 1.0, T0))
+            } else {
+                stat.update(2.0, T0)
+            }
+
+            assertEquals(4e-308, stat.read(T0).variance, 1e-322, "merge=$merge")
+        }
+    }
+
+    @Test
+    fun `a fractional first weight gives zero variance`() {
+        val stat = DecayingVarianceStat(1.seconds)
+        stat.update(3.0, T0, weight = 0.1)
+
+        assertEquals(0.0, stat.read(T0).variance)
+    }
+
+    @Test
+    fun `a new observation replaces fully decayed history`() {
+        val stat = DecayingVarianceStat(1.seconds)
+        stat.update(1e20, T0)
+        val later = T0 + 1_100.seconds.inWholeNanoseconds
+        stat.update(3.0, later)
+
+        assertEquals(DecayingVarianceResult(3.0, 0.0, 1.0, later), stat.read(later))
+    }
+
+    @Test
+    fun `merging a newer snapshot replaces fully decayed history`() {
+        val stat = DecayingVarianceStat(1.seconds)
+        stat.update(1e20, T0)
+        val later = T0 + 1_100.seconds.inWholeNanoseconds
+        val snapshot = DecayingVarianceResult(3.0, 2.0, 1.0, later)
+        stat.merge(snapshot)
+
+        assertEquals(snapshot, stat.read(later))
+    }
+
+    @Test
     fun `stdDev is sqrt of variance`() {
         val v = DecayingVarianceStat(halfLife = 1.seconds)
         v.update(0.0, T0)

@@ -7,8 +7,11 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.momentCorrection
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stat.StatDefaults
+import com.eignex.kumulant.stat.regression.pearsonCorrelation
 import com.eignex.kumulant.stat.summary.VarianceResult
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
@@ -16,7 +19,6 @@ import com.eignex.util.concurrent.getValue
 import com.eignex.util.concurrent.guarded
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.math.sqrt
 
 /**
  * Fitted univariate least-squares regression `y = slope * x + intercept`. Carries
@@ -59,12 +61,7 @@ data class UnivariateRegressionResult(
      * property of the two streams and so is independent of [penalty].
      */
     val correlation: Double
-        get() {
-            val sxx = x.variance * totalWeights
-            val syy = y.variance * totalWeights
-            if (sxx <= 0.0 || syy <= 0.0) return 0.0
-            return (sxy / sqrt(sxx * syy)).coerceIn(-1.0, 1.0)
-        }
+        get() = pearsonCorrelation(sxy, x.variance * totalWeights, y.variance * totalWeights)
 }
 
 /**
@@ -122,19 +119,18 @@ class UnivariateRegressionStat(
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         if (weight.isNotPositiveWeight()) return
         lock.guarded {
+            val oldW = w.load()
             val nextW = w.addAndGet(weight)
-            val oldW = nextW - weight
 
             val dx = x - mx.load()
             val dy = y - my.load()
 
-            mx.add(dx * weight / nextW)
-            my.add(dy * weight / nextW)
+            mx.add(weightedMeanIncrement(dx, weight, nextW))
+            my.add(weightedMeanIncrement(dy, weight, nextW))
 
-            val factor = weight * oldW / nextW
-            sxx.add(dx * dx * factor)
-            syy.add(dy * dy * factor)
-            sxy.add(dx * dy * factor)
+            sxx.add(momentCorrection(oldW, weight, nextW, dx))
+            syy.add(momentCorrection(oldW, weight, nextW, dy))
+            sxy.add(momentCorrection(oldW, weight, nextW, dx, dy))
         }
     }
 
@@ -152,13 +148,12 @@ class UnivariateRegressionStat(
         val syy2 = values.y.variance * w2
         val sxy2 = values.sxy
 
-        val factor = w1 * w2 / nextW
-        sxx.add(sxx2 + dx * dx * factor)
-        syy.add(syy2 + dy * dy * factor)
-        sxy.add(sxy2 + dx * dy * factor)
+        sxx.add(sxx2 + momentCorrection(w1, w2, nextW, dx))
+        syy.add(syy2 + momentCorrection(w1, w2, nextW, dy))
+        sxy.add(sxy2 + momentCorrection(w1, w2, nextW, dx, dy))
 
-        mx.add(w2 * dx / nextW)
-        my.add(w2 * dy / nextW)
+        mx.add(weightedMeanIncrement(dx, w2, nextW))
+        my.add(weightedMeanIncrement(dy, w2, nextW))
         w.add(w2)
     }
 

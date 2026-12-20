@@ -9,6 +9,15 @@ import kotlin.test.assertFailsWith
 class ConfusionMatrixStatTest {
 
     @Test
+    fun `mcc is independent of the weight scale`() {
+        for (weight in listOf(1e-100, 1e100)) {
+            val result = ConfusionMatrixResult(2, doubleArrayOf(weight, 0.0, 0.0, weight))
+
+            assertEquals(1.0, result.mcc, DELTA, "weight=$weight")
+        }
+    }
+
+    @Test
     fun `matrix reductions respect predicted rows and true columns`() {
         val result = ConfusionMatrixResult(3, DoubleArray(9) { it + 1.0 })
 

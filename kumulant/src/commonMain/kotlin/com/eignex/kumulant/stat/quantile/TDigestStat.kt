@@ -8,6 +8,7 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.arrays.argsortBy
@@ -38,7 +39,7 @@ data class TDigestResult(
     val weights: DoubleArray,
     /** Cumulative observation weight folded in. */
     val totalWeight: Double,
-    /** T-digest compression parameter; lower = more centroids, tighter quantiles. */
+    /** T-digest compression parameter. Higher values allow more centroids and finer quantiles. */
     val compression: Double,
 ) : HasObservationCount,
     StatState {
@@ -85,12 +86,27 @@ fun TDigestResult.toSparseHistogram(): SparseHistogramResult {
     val lowers = DoubleArray(n)
     val uppers = DoubleArray(n)
     for (i in 0 until n) {
-        val left = if (i == 0) means[0] else (means[i - 1] + means[i]) / 2.0
-        val right = if (i == n - 1) means[n - 1] else (means[i] + means[i + 1]) / 2.0
+        val left = if (i == 0) means[0] else uppers[i - 1]
+        val right = if (i == n - 1) means[i] else midpoint(means[i], means[i + 1])
         lowers[i] = left
         uppers[i] = right
     }
     return SparseHistogramResult(lowers, uppers, weights.copyOf())
+}
+
+private fun midpoint(lo: Double, hi: Double): Double {
+    val sum = lo + hi
+    return if (sum.isInfinite()) lo / 2.0 + hi / 2.0 else sum / 2.0
+}
+
+private fun interpolate(lo: Double, hi: Double, leftWeight: Double, rightWeight: Double, total: Double): Double {
+    val span = hi - lo
+    // Anchor at the heavier endpoint so the smaller weight need never be recovered by subtraction.
+    return when {
+        !span.isFinite() -> weightedMeanIncrement(lo, leftWeight, total) + weightedMeanIncrement(hi, rightWeight, total)
+        leftWeight >= rightWeight -> lo + weightedMeanIncrement(span, rightWeight, total)
+        else -> hi - weightedMeanIncrement(span, leftWeight, total)
+    }
 }
 
 /**
@@ -99,7 +115,8 @@ fun TDigestResult.toSparseHistogram(): SparseHistogramResult {
  * centroids to roughly `~6*delta`.
  *
  * Updates buffer values until the internal `bufferCap` is reached, then fold them into
- * the sorted centroid list under the `k1`-difference ≤ 1 merge rule.
+ * the sorted centroid list under the `k1`-difference ≤ 1 merge rule. NaN observations
+ * retain their weight. Full buffers group unordered values together for compression.
  *
  * **Use cases:** approximate percentile estimation with adaptive resolution;
  * tighter near the tails (0.001 / 0.999 percentiles), looser in the middle.
@@ -216,22 +233,31 @@ class TDigestStat(
         val outW = DoubleArray(n)
         var outLen = 0
 
-        var curM = combinedM[0]
-        var curW = combinedW[0]
+        // Interleaved NaNs can otherwise separate every pair of compressible finite centroids.
+        val order = if (n >= bufferCap && combinedM.any { it.isNaN() }) {
+            argsortBy(n, IntArray(n), IntArray(n)) { a, b -> combinedM[a].compareTo(combinedM[b]) }
+        } else {
+            null
+        }
+        val first = order?.get(0) ?: 0
+        var curM = combinedM[first]
+        var curW = combinedW[first]
         var qLeft = 0.0
         var kLeft = k1(qLeft)
 
-        for (idx in 1 until n) {
+        for (position in 1 until n) {
+            val idx = order?.get(position) ?: position
             val nextM = combinedM[idx]
             val nextW = combinedW[idx]
             val combinedQRight = qLeft + (curW + nextW) / total
             val kRight = k1(combinedQRight)
             // An infinite mean only merges with its own value: the weighted step would compute
             // Inf - Inf, or -Inf + Inf, and leave a NaN centroid that breaks the sorted means.
-            val mergeable = nextM == curM || (curM.isFinite() && nextM.isFinite())
+            val mergeable = nextM == curM || (curM.isFinite() && nextM.isFinite()) ||
+                (curM.isNaN() && nextM.isNaN())
             if (mergeable && kRight - kLeft <= 1.0) {
                 val mergedW = curW + nextW
-                if (nextM != curM) curM += (nextM - curM) * nextW / mergedW
+                if (nextM != curM) curM = interpolate(curM, nextM, curW, nextW, mergedW)
                 curW = mergedW
             } else {
                 outM[outLen] = curM
@@ -268,6 +294,7 @@ class TDigestStat(
     )
 
     override fun validateMerge(values: TDigestResult) {
+        require(values.means.size == values.weights.size) { "centroid means and weights must have the same size" }
         require(abs(compression - values.compression) < PARAMETER_MATCH_TOLERANCE) {
             "Cannot merge TDigests with different compression"
         }
@@ -283,7 +310,7 @@ class TDigestStat(
             var c = 0
             for (i in 0 until n) {
                 val weight = values.weights[i]
-                if (weight > 0.0 && !values.means[i].isNaN()) {
+                if (weight > 0.0) {
                     sv[c] = values.means[i]
                     sw[c] = weight
                     c++
@@ -374,16 +401,17 @@ class TDigestStat(
                     }
                 }
                 val span = centers[idx + 1] - centers[idx]
-                val frac = if (span <= 0.0) 0.0 else (targetRank - centers[idx]) / span
+                val leftWeight = centers[idx + 1] - targetRank
+                val rightWeight = targetRank - centers[idx]
                 val lo = means[idx]
                 val hi = means[idx + 1]
                 q = when {
-                    lo == hi -> lo
+                    lo == hi || span <= 0.0 -> lo
 
                     // No interpolation toward an infinite centroid; take the nearer one.
-                    !lo.isFinite() || !hi.isFinite() -> if (frac < 0.5) lo else hi
+                    !lo.isFinite() || !hi.isFinite() -> if (leftWeight > rightWeight) lo else hi
 
-                    else -> lo + frac * (hi - lo)
+                    else -> interpolate(lo, hi, leftWeight, rightWeight, span)
                 }
             }
             computed[pi] = q

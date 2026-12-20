@@ -33,28 +33,29 @@ internal class SliceRing<R : Result, S : Stat<R>>(
         }
     }
 
-    internal class Slot<R : Result, S : Stat<R>>(val startNanos: Long, val stat: S)
+    private class Slot<R : Result, S : Stat<R>>(val startNanos: Long, val stat: S)
 
+    private val empty = Slot<R, S>(Long.MIN_VALUE, factory(concurrency))
     private val buckets: Array<ReferenceCell<Slot<R, S>>> = Array(slices) {
-        ringMode.newReference(Slot(Long.MIN_VALUE, factory(concurrency)))
+        ringMode.newReference(empty)
     }
 
-    private fun expectedSliceStart(timestampNanos: Long): Long =
-        timestampNanos.floorDiv(sliceDurationNanos) * sliceDurationNanos
-
-    private fun bucketIndex(expectedStart: Long): Int {
-        val raw = (expectedStart.floorDiv(sliceDurationNanos) % buckets.size).toInt()
-        return if (raw < 0) raw + buckets.size else raw
+    // The first representable timestamp may fall partway through a slice.
+    private fun sliceStart(epoch: Long): Long {
+        val start = epoch * sliceDurationNanos
+        return if (epoch < 0L && start > 0L) Long.MIN_VALUE else start
     }
+
+    private fun bucketIndex(timestampNanos: Long): Int = timestampNanos.floorDiv(sliceDurationNanos).mod(buckets.size)
 
     // A timestamp targeting a recycled slice has no writable slot.
     fun slotFor(timestampNanos: Long): S? {
-        val expectedStart = expectedSliceStart(timestampNanos)
+        val expectedStart = sliceStart(timestampNanos.floorDiv(sliceDurationNanos))
         val bucketRef = buckets[bucketIndex(expectedStart)]
         while (true) {
             val currentSlot = bucketRef.load()
-            if (currentSlot.startNanos == expectedStart) return currentSlot.stat
-            if (currentSlot.startNanos < expectedStart) {
+            if (currentSlot !== empty && currentSlot.startNanos == expectedStart) return currentSlot.stat
+            if (currentSlot === empty || currentSlot.startNanos < expectedStart) {
                 val newSlot = Slot<R, S>(expectedStart, factory(concurrency))
                 if (bucketRef.compareAndSet(currentSlot, newSlot)) {
                     return newSlot.stat
@@ -70,30 +71,34 @@ internal class SliceRing<R : Result, S : Stat<R>>(
     }
 
     fun forEachActive(timestampNanos: Long, action: (S) -> Unit) {
-        val cutoff = timestampNanos - windowDurationNanos
-        for (bucketRef in buckets) {
-            val slot = bucketRef.load()
-            if (slot.startNanos in cutoff..timestampNanos) action(slot.stat)
+        val cutoff = (timestampNanos - windowDurationNanos).let { if (it > timestampNanos) Long.MIN_VALUE else it }
+        // Order-sensitive merges concatenate slices. The inclusive cutoff can share a bucket
+        // with the newest slice, so only visit the slot matching each logical epoch.
+        for (epoch in cutoff.floorDiv(sliceDurationNanos)..timestampNanos.floorDiv(sliceDurationNanos)) {
+            val start = sliceStart(epoch)
+            if (start < cutoff) continue
+            val slot = buckets[epoch.mod(buckets.size)].load()
+            if (slot !== empty && slot.startNanos == start) action(slot.stat)
         }
     }
 
     fun reset() {
         for (bucketRef in buckets) {
-            bucketRef.store(Slot(Long.MIN_VALUE, factory(concurrency)))
+            bucketRef.store(empty)
         }
     }
 
     /** The slices that have received data, oldest first. */
     fun export(): WindowState = WindowState(
         buckets.map { it.load() }
-            .filter { it.startNanos != Long.MIN_VALUE }
+            .filter { it !== empty }
             .sortedBy { it.startNanos }
             .map { WindowSlice(it.startNanos, it.stat.exportState()) },
     )
 
     fun validate(state: WindowState) {
         val indices = state.slices.map { slice ->
-            require(slice.startNanos != Long.MIN_VALUE && slice.startNanos.mod(sliceDurationNanos) == 0L) {
+            require(slice.startNanos == Long.MIN_VALUE || slice.startNanos.mod(sliceDurationNanos) == 0L) {
                 "window slice start ${slice.startNanos} is not on a ${sliceDurationNanos}ns boundary"
             }
             factory(concurrency).validateState(slice.state)
@@ -110,7 +115,7 @@ internal class SliceRing<R : Result, S : Stat<R>>(
             restored[bucketIndex(slice.startNanos)] = Slot(slice.startNanos, stat)
         }
         for ((i, bucketRef) in buckets.withIndex()) {
-            bucketRef.store(restored[i] ?: Slot(Long.MIN_VALUE, factory(concurrency)))
+            bucketRef.store(restored[i] ?: empty)
         }
     }
 }

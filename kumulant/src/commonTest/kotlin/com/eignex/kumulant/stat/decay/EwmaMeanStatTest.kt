@@ -9,6 +9,14 @@ import kotlin.test.assertTrue
 class EwmaMeanStatTest {
 
     @Test
+    fun `a tiny decay rate preserves a constant mean`() {
+        val stat = EwmaMeanStat(alpha = 6e-17)
+        repeat(2) { stat.update(5.0) }
+
+        assertEquals(5.0, stat.read().mean, DELTA)
+    }
+
+    @Test
     fun `EwmaMeanStat merge behavior`() {
         val d1 = EwmaMeanStat(alpha = 0.5)
         d1.update(10.0)

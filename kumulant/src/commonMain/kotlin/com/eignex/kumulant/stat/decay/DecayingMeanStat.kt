@@ -94,7 +94,7 @@ class DecayingMeanStat(
         // rotate independently. Discounting both to a common time leaves only the landmark
         // *difference* in the exponent, which is small - unlike the elapsed time, which is what
         // underflowed in the first place.
-        val offset = exp(-alpha * (rawW.landmarkNanos - rawX.landmarkNanos).toDouble())
+        val offset = exp(-alpha * elapsedNanos(rawW.landmarkNanos, rawX.landmarkNanos))
         val ratio = (rawX.sum / rawW.sum) * offset
         return if (ratio.isFinite()) ratio else 0.0
     }
