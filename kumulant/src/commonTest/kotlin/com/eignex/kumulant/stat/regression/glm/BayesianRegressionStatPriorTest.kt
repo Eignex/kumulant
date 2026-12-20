@@ -2,6 +2,7 @@ package com.eignex.kumulant.stat.regression.glm
 
 import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseMatrix
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -11,6 +12,23 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class BayesianRegressionStatPriorTest {
+
+    @Test
+    fun `replicas retain an independent copy of a sparse prior`() {
+        val mean = DenseVector.of(doubleArrayOf(1.0, -2.0))
+        val covariance = SparseMatrix.wrap(2, 2, intArrayOf(0, 1, 2), intArrayOf(0, 1), doubleArrayOf(4.0, 9.0))
+        val stat = BayesianRegressionStat(2, priorMean = mean, priorCovariance = covariance)
+        mean[0] = 7.0
+        covariance.values[0] = 25.0
+
+        val replica = stat.create(null).read()
+        val restored = replica.covariance()
+
+        assertEquals(1.0, replica.weights[0])
+        assertEquals(4.0, restored[0, 0], 1e-12)
+        assertEquals(9.0, restored[1, 1], 1e-12)
+        assertEquals(0.0, restored[0, 1], 1e-12)
+    }
 
     @Test
     fun `default prior matches isotropic Gaussian with priorVariance on the diagonal`() {

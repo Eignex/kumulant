@@ -5,16 +5,16 @@ import com.eignex.kumulant.core.HasCenterScale
 import com.eignex.kumulant.core.HasMinMax
 import com.eignex.kumulant.core.IndexedResult
 import com.eignex.kumulant.core.Result
-import com.eignex.kumulant.core.dot
-import com.eignex.kumulant.core.norm
-import com.eignex.kumulant.core.sum
+import com.eignex.kumulant.core.hasNonFiniteStored
+import com.eignex.kumulant.math.dot
+import com.eignex.kumulant.math.norm
+import com.eignex.kumulant.math.sum
 import com.eignex.kumulant.schema.serialization.BoolExprSerializer
 import com.eignex.kumulant.schema.serialization.ScalarExprSerializer
 import com.eignex.kumulant.schema.serialization.VectorExprSerializer
 import com.eignex.kumulant.stream.DEFAULT_TARGET_HIGH
 import com.eignex.kumulant.stream.DEFAULT_TARGET_LOW
 import com.eignex.util.arrays.emptyDoubleArray
-import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.SparseVector
 import com.eignex.util.linalg.Vector
 import com.eignex.util.linalg.forEachStored
@@ -23,7 +23,6 @@ import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
-import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
@@ -694,42 +693,21 @@ private object VectorInput : ExprInput<Vector> {
                 maximum
             }
 
-            VFoldOp.Norm2 -> when (v) {
-                is DenseVector, is SparseVector -> v.norm()
-                else -> borrowedNorm2(v)
-            }
+            VFoldOp.Norm2 -> v.norm()
         }
     }
 
     override fun dot(v: Vector, expression: VDot): Double {
         expression.requireSize(v.size)
         val weights = expression.coefficients
-        return when {
-            v is DenseVector -> koblas.dot(v.size, weights, v.values, yOffset = v.offset, yStride = v.stride)
-
-            // Implicit zeros must still multiply nonfinite coefficients to produce NaN.
-            v is SparseVector && expression.finiteCoefficients ->
-                v dot DenseVector.wrap(weights)
-
-            else -> (0 until v.size).sumOf { weights[it] * v[it] }
+        // Implicit zeros must still multiply nonfinite coefficients to produce NaN.
+        if (v is SparseVector && !expression.finiteCoefficients) {
+            return (0 until v.size).sumOf { weights[it] * v[it] }
         }
+        return v dot weights
     }
 
-    override fun allFinite(v: Vector): Boolean {
-        var finite = true
-        v.forEachStored { _, value -> if (!value.isFinite()) finite = false }
-        return finite
-    }
-}
-
-private fun borrowedNorm2(v: Vector): Double {
-    var norm = 0.0
-    for (i in 0 until v.size) {
-        val value = v[i]
-        if (value.isNaN()) return Double.NaN
-        norm = hypot(norm, value)
-    }
-    return norm
+    override fun allFinite(v: Vector): Boolean = !v.hasNonFiniteStored()
 }
 
 private fun sparseMin(v: SparseVector): Double {

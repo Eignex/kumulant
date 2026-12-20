@@ -1,6 +1,6 @@
 package com.eignex.kumulant.core
 
-import com.eignex.kumulant.core.dot
+import com.eignex.kumulant.math.dot
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector
 import kotlin.math.pow

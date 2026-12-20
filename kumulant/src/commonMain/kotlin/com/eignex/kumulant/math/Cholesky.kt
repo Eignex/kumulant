@@ -4,7 +4,6 @@ package com.eignex.kumulant.math
 
 import com.eignex.koblas.KoblasEngine
 import com.eignex.koblas.koblas
-import com.eignex.kumulant.core.copyFrom
 import com.eignex.util.linalg.DenseMatrix
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -98,7 +97,7 @@ internal fun DenseMatrix.choleskyInvertInto(out: DenseMatrix): DenseMatrix {
     require(out.values !== values) { "inverse destination must not share the factor's storage" }
     val n = rows
     if (offset != 0 || leadingDimension != n || values.size != n * n) {
-        val factor = DenseMatrix.zero(n, n).also { it.copyFrom(this) }
+        val factor = copy()
         return factor.choleskyInvertInto(out)
     }
     if (out.offset != 0 || out.leadingDimension != n || out.values.size != n * n) {

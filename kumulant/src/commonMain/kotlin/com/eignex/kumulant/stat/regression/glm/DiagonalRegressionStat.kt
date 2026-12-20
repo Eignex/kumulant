@@ -3,12 +3,12 @@ package com.eignex.kumulant.stat.regression.glm
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.dot
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requireMergeFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.math.dot
 import com.eignex.kumulant.schema.expr.ScalarExpr
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
@@ -95,7 +95,7 @@ class DiagonalRegressionStat(
             step++
             val eta = learningRate.eval(step.toDouble())
 
-            val etaPred = bias + (x dot DenseVector.wrap(weights))
+            val etaPred = bias + (x dot weights)
             val mu = link.invMean(etaPred)
             val negResidual = mu - y
             val curvature = link.curvature(etaPred)
