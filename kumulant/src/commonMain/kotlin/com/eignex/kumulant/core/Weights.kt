@@ -1,5 +1,21 @@
 package com.eignex.kumulant.core
 
+import kotlin.math.sqrt
+
+private val MIN_NORMAL = Double.fromBits(1L shl 52)
+
+internal fun weightedMeanIncrement(delta: Double, weight: Double, total: Double): Double {
+    val fraction = weight / total
+    if (fraction >= MIN_NORMAL) return delta * fraction
+    // A subnormal or zero ratio can still scale a large deviation to a normal increment.
+    val root = sqrt(weight) / sqrt(total)
+    return delta * root * root
+}
+
+// Divide the larger weight first so the ratio stays in [0.5, 1] for positive weights.
+internal fun momentWeight(left: Double, right: Double, total: Double): Double =
+    minOf(left, right) * (maxOf(left, right) / total)
+
 // Keep these predicates inline on targets without JIT inlining; they run on every update.
 // Non-finite weights cannot be used in the weighted recurrences without corrupting state.
 @Suppress("NOTHING_TO_INLINE")

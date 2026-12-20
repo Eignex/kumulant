@@ -7,7 +7,9 @@ import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.momentWeight
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stat.regression.pearsonCorrelation
 import com.eignex.kumulant.stat.summary.VarianceResult
@@ -119,18 +121,17 @@ class UnivariateRegressionStat(
         lock.guarded {
             val oldW = w.load()
             val nextW = w.addAndGet(weight)
-            val fraction = weight / nextW
 
             val dx = x - mx.load()
             val dy = y - my.load()
 
-            mx.add(dx * fraction)
-            my.add(dy * fraction)
+            mx.add(weightedMeanIncrement(dx, weight, nextW))
+            my.add(weightedMeanIncrement(dy, weight, nextW))
 
-            val factor = oldW * fraction
-            sxx.add(dx * dx * factor)
-            syy.add(dy * dy * factor)
-            sxy.add(dx * dy * factor)
+            val factor = momentWeight(oldW, weight, nextW)
+            sxx.add(factor * dx * dx)
+            syy.add(factor * dy * dy)
+            sxy.add(factor * dx * dy)
         }
     }
 
@@ -148,14 +149,13 @@ class UnivariateRegressionStat(
         val syy2 = values.y.variance * w2
         val sxy2 = values.sxy
 
-        val fraction = w2 / nextW
-        val factor = w1 * fraction
-        sxx.add(sxx2 + dx * dx * factor)
-        syy.add(syy2 + dy * dy * factor)
-        sxy.add(sxy2 + dx * dy * factor)
+        val factor = momentWeight(w1, w2, nextW)
+        sxx.add(sxx2 + factor * dx * dx)
+        syy.add(syy2 + factor * dy * dy)
+        sxy.add(sxy2 + factor * dx * dy)
 
-        mx.add(dx * fraction)
-        my.add(dy * fraction)
+        mx.add(weightedMeanIncrement(dx, w2, nextW))
+        my.add(weightedMeanIncrement(dy, w2, nextW))
         w.add(w2)
     }
 

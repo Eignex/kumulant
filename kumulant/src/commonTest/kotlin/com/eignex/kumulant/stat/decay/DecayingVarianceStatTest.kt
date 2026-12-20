@@ -14,6 +14,21 @@ private const val T3 = 11_000_000_000L
 class DecayingVarianceStatTest {
 
     @Test
+    fun `large prior weights preserve a finite variance increment`() {
+        for (merge in listOf(false, true)) {
+            val stat = DecayingVarianceStat(1.seconds)
+            stat.update(0.0, T0, weight = 1e308)
+            if (merge) {
+                stat.merge(DecayingVarianceResult(2.0, 0.0, 1.0, T0))
+            } else {
+                stat.update(2.0, T0)
+            }
+
+            assertEquals(4e-308, stat.read(T0).variance, 1e-322, "merge=$merge")
+        }
+    }
+
+    @Test
     fun `a fractional first weight gives zero variance`() {
         val stat = DecayingVarianceStat(1.seconds)
         stat.update(3.0, T0, weight = 0.1)

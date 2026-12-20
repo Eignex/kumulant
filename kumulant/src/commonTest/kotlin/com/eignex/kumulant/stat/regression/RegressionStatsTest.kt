@@ -11,6 +11,32 @@ private const val APPROX = 1e-6
 class OLSTest {
 
     @Test
+    fun `a tiny relative weight still contributes to the fitted slope`() {
+        for (merge in listOf(false, true)) {
+            val stat = UnivariateRegressionStat()
+            stat.update(0.0, 0.0, weight = 1e200)
+            if (merge) {
+                val other = stat.create()
+                other.update(1e100, 1e100, weight = 1e-200)
+                stat.merge(other.read())
+            } else {
+                stat.update(1e100, 1e100, weight = 1e-200)
+            }
+
+            assertEquals(1.0, stat.read().slope, EPS, "merge=$merge")
+        }
+    }
+
+    @Test
+    fun `a large observation shifts the mean even when its weight fraction underflows`() {
+        val stat = UnivariateRegressionStat()
+        stat.update(0.0, 0.0, weight = 1e200)
+        stat.update(1e100, 1e100, weight = 1e-200)
+
+        assertEquals(1e-300, stat.read().x.mean, 1e-314)
+    }
+
+    @Test
     fun `a dominant observation retains the earlier point when fitting the slope`() {
         val stat = UnivariateRegressionStat()
         stat.update(0.0, 0.0)
