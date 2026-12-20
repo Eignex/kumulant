@@ -8,6 +8,7 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.arrays.argsortBy
@@ -85,17 +86,27 @@ fun TDigestResult.toSparseHistogram(): SparseHistogramResult {
     val lowers = DoubleArray(n)
     val uppers = DoubleArray(n)
     for (i in 0 until n) {
-        val left = if (i == 0) means[0] else means[i - 1] / 2.0 + means[i] / 2.0
-        val right = if (i == n - 1) means[n - 1] else means[i] / 2.0 + means[i + 1] / 2.0
+        val left = if (i == 0) means[0] else uppers[i - 1]
+        val right = if (i == n - 1) means[i] else midpoint(means[i], means[i + 1])
         lowers[i] = left
         uppers[i] = right
     }
     return SparseHistogramResult(lowers, uppers, weights.copyOf())
 }
 
-private fun interpolate(lo: Double, hi: Double, fraction: Double): Double {
+private fun midpoint(lo: Double, hi: Double): Double {
+    val sum = lo + hi
+    return if (sum.isInfinite()) lo / 2.0 + hi / 2.0 else sum / 2.0
+}
+
+private fun interpolate(lo: Double, hi: Double, leftWeight: Double, rightWeight: Double, total: Double): Double {
     val span = hi - lo
-    return if (span.isFinite()) lo + fraction * span else (1.0 - fraction) * lo + fraction * hi
+    // Anchor at the heavier endpoint so the smaller weight need never be recovered by subtraction.
+    return when {
+        !span.isFinite() -> weightedMeanIncrement(lo, leftWeight, total) + weightedMeanIncrement(hi, rightWeight, total)
+        leftWeight >= rightWeight -> lo + weightedMeanIncrement(span, rightWeight, total)
+        else -> hi - weightedMeanIncrement(span, leftWeight, total)
+    }
 }
 
 /**
@@ -246,7 +257,7 @@ class TDigestStat(
                 (curM.isNaN() && nextM.isNaN())
             if (mergeable && kRight - kLeft <= 1.0) {
                 val mergedW = curW + nextW
-                if (nextM != curM) curM = interpolate(curM, nextM, nextW / mergedW)
+                if (nextM != curM) curM = interpolate(curM, nextM, curW, nextW, mergedW)
                 curW = mergedW
             } else {
                 outM[outLen] = curM
@@ -390,16 +401,17 @@ class TDigestStat(
                     }
                 }
                 val span = centers[idx + 1] - centers[idx]
-                val frac = if (span <= 0.0) 0.0 else (targetRank - centers[idx]) / span
+                val leftWeight = centers[idx + 1] - targetRank
+                val rightWeight = targetRank - centers[idx]
                 val lo = means[idx]
                 val hi = means[idx + 1]
                 q = when {
-                    lo == hi -> lo
+                    lo == hi || span <= 0.0 -> lo
 
                     // No interpolation toward an infinite centroid; take the nearer one.
-                    !lo.isFinite() || !hi.isFinite() -> if (frac < 0.5) lo else hi
+                    !lo.isFinite() || !hi.isFinite() -> if (leftWeight > rightWeight) lo else hi
 
-                    else -> interpolate(lo, hi, frac)
+                    else -> interpolate(lo, hi, leftWeight, rightWeight, span)
                 }
             }
             computed[pi] = q

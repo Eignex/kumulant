@@ -10,6 +10,30 @@ import kotlin.test.assertTrue
 class TDigestTest {
 
     @Test
+    fun `a tiny centroid weight still shifts the compressed mean`() {
+        for (value in listOf(-1e100, 1e100)) {
+            for (merge in listOf(false, true)) {
+                val stat = TDigestStat(compression = 1.0)
+                stat.update(0.0, weight = 1e200)
+                val source = if (merge) stat.create() else stat
+                source.update(value, weight = 1e-200)
+                if (merge) stat.merge(source.read())
+
+                val expected = if (value < 0.0) -1e-300 else 1e-300
+                assertEquals(expected, stat.read().means.single(), 1e-314, "value=$value merge=$merge")
+            }
+        }
+    }
+
+    @Test
+    fun `a shared histogram boundary preserves equal subnormal values`() {
+        val stat = TDigestStat()
+        repeat(2) { stat.update(Double.MIN_VALUE) }
+
+        assertEquals(Double.MIN_VALUE, stat.read().toSparseHistogram().upperBounds.first())
+    }
+
+    @Test
     fun `a merged digest retains the weight of NaN observations`() {
         val source = TDigestStat()
         source.update(Double.NaN, weight = 2.0)
