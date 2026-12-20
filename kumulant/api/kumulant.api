@@ -5,25 +5,21 @@ public abstract interface class com/eignex/kumulant/bandit/Bandit : com/eignex/k
 }
 
 public final class com/eignex/kumulant/bandit/BanditFactoryKt {
-	public static final fun materialize (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;)Lcom/eignex/kumulant/bandit/Bandit;
+	public static final fun materialize (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/bandit/Bandit;
 	public static final fun materialize (Lcom/eignex/kumulant/bandit/contextual/RegressionContextualSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/bandit/contextual/RegressionContextualBandit;
-	public static final fun materialize (Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;)Lcom/eignex/kumulant/bandit/TrackedContextualBandit;
 	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/BanditPolicySpec;)Lcom/eignex/kumulant/bandit/univariate/BanditPolicy;
 	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/Exp3Spec;Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/Exp3Bandit;
 	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/MultiArmedSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/bandit/univariate/MultiArmedBandit;
 	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/RouletteWheelSpec;Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/RouletteWheelBandit;
 	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/TopTwoThompsonSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/bandit/univariate/TopTwoThompsonBandit;
-	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;)Lcom/eignex/kumulant/bandit/TrackedUnivariateBandit;
-	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;)Lcom/eignex/kumulant/bandit/Bandit;
-	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/Bandit;
+	public static final fun materialize (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;)Lcom/eignex/kumulant/bandit/Bandit;
+	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/Bandit;
 	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/contextual/RegressionContextualSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/contextual/RegressionContextualBandit;
-	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/TrackedContextualBandit;
 	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/Exp3Spec;Lkotlin/random/Random;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/univariate/Exp3Bandit;
 	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/MultiArmedSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/univariate/MultiArmedBandit;
 	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/RouletteWheelSpec;Lkotlin/random/Random;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/univariate/RouletteWheelBandit;
 	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/TopTwoThompsonSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/univariate/TopTwoThompsonBandit;
-	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/TrackedUnivariateBandit;
-	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/Bandit;
+	public static synthetic fun materialize$default (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/Bandit;
 }
 
 public abstract interface class com/eignex/kumulant/bandit/ContextualBandit : com/eignex/kumulant/bandit/Bandit {
@@ -58,42 +54,6 @@ public abstract interface class com/eignex/kumulant/bandit/Snapshotable {
 	public abstract fun snapshot ()Ljava/lang/Object;
 }
 
-public final class com/eignex/kumulant/bandit/TrackedContextualBandit : com/eignex/kumulant/bandit/ContextualBandit {
-	public fun <init> (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/ContextualBandit;ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun choose (Lcom/eignex/util/linalg/Vector;)I
-	public final fun chooseResult ()Lcom/eignex/kumulant/core/Result;
-	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public final fun getContextFeatureSize ()I
-	public final fun getInner ()Lcom/eignex/kumulant/bandit/ContextualBandit;
-	public fun getNbrArms ()I
-	public fun getRandom ()Lkotlin/random/Random;
-	public fun reset ()V
-	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (ILcom/eignex/util/linalg/Vector;DD)V
-	public final fun updateArmRewardResult ()Lcom/eignex/kumulant/core/Result;
-	public final fun updateJointResult ()Lcom/eignex/kumulant/core/Result;
-	public final fun updateMarginalResult ()Lcom/eignex/kumulant/core/Result;
-	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
-}
-
-public final class com/eignex/kumulant/bandit/TrackedUnivariateBandit : com/eignex/kumulant/bandit/UnivariateBandit {
-	public fun <init> (Lcom/eignex/kumulant/bandit/UnivariateBandit;Lcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;)V
-	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/UnivariateBandit;Lcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun choose ()I
-	public final fun chooseResult ()Lcom/eignex/kumulant/core/Result;
-	public fun exportState ()Lcom/eignex/kumulant/core/StatState;
-	public final fun getInner ()Lcom/eignex/kumulant/bandit/UnivariateBandit;
-	public fun getNbrArms ()I
-	public fun getRandom ()Lkotlin/random/Random;
-	public fun reset ()V
-	public fun restoreState (Lcom/eignex/kumulant/core/StatState;)V
-	public fun update (IDD)V
-	public fun updateAll ([I[D[D)V
-	public final fun updateArmRewardResult ()Lcom/eignex/kumulant/core/Result;
-	public fun validateState (Lcom/eignex/kumulant/core/StatState;)V
-}
-
 public abstract interface class com/eignex/kumulant/bandit/UnivariateBandit : com/eignex/kumulant/bandit/Bandit {
 	public abstract fun choose ()I
 	public abstract fun update (IDD)V
@@ -120,7 +80,6 @@ public final class com/eignex/kumulant/bandit/contextual/RegressionContextualBan
 	public fun <init> (ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/stat/regression/RegressionPosterior;DLcom/eignex/kumulant/core/RegressionStat;Lkotlin/random/Random;)V
 	public synthetic fun <init> (ILcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/stat/regression/RegressionPosterior;DLcom/eignex/kumulant/core/RegressionStat;Lkotlin/random/Random;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun armResult (I)Lcom/eignex/kumulant/core/Result;
-	public final fun armStat (I)Lcom/eignex/kumulant/core/RegressionStat;
 	public fun choose (Lcom/eignex/util/linalg/Vector;)I
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/contextual/RegressionContextualBandit;
@@ -176,44 +135,6 @@ public final synthetic class com/eignex/kumulant/bandit/contextual/RegressionCon
 
 public final class com/eignex/kumulant/bandit/contextual/RegressionContextualSpec$Companion {
 	public final fun serializer (Lkotlinx/serialization/KSerializer;)Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/bandit/contextual/TrackedContextualSpec : com/eignex/kumulant/bandit/contextual/ContextualBanditSpec {
-	public static final field Companion Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec$Companion;
-	public fun <init> (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;ILcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;)V
-	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;ILcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;
-	public final fun component2 ()I
-	public final fun component3 ()Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;
-	public final fun component4 ()Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;
-	public final fun component5 ()Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;
-	public final fun component6 ()Lcom/eignex/kumulant/schema/spec/PairedStatSpec;
-	public final fun copy (Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;ILcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;)Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;ILcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getChooseTemplate ()Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;
-	public final fun getContextFeatureSize ()I
-	public final fun getInner ()Lcom/eignex/kumulant/bandit/contextual/ContextualBanditSpec;
-	public final fun getUpdateArmRewardTemplate ()Lcom/eignex/kumulant/schema/spec/PairedStatSpec;
-	public final fun getUpdateJointTemplate ()Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;
-	public final fun getUpdateMarginalTemplate ()Lcom/eignex/kumulant/schema/spec/RegressionStatSpec;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class com/eignex/kumulant/bandit/contextual/TrackedContextualSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/bandit/contextual/TrackedContextualSpec;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/bandit/contextual/TrackedContextualSpec$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public abstract interface class com/eignex/kumulant/bandit/univariate/Arm {
@@ -796,7 +717,6 @@ public final class com/eignex/kumulant/bandit/univariate/MultiArmedBandit : com/
 	public fun <init> (ILcom/eignex/kumulant/bandit/univariate/BanditPolicy;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;)V
 	public synthetic fun <init> (ILcom/eignex/kumulant/bandit/univariate/BanditPolicy;Lkotlin/random/Random;Lcom/eignex/kumulant/core/Concurrency;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun armResult (I)Lcom/eignex/kumulant/core/Result;
-	public final fun armStat (I)Lcom/eignex/kumulant/core/SeriesStat;
 	public fun choose ()I
 	public synthetic fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/Snapshotable;
 	public fun create (Lkotlin/random/Random;)Lcom/eignex/kumulant/bandit/univariate/MultiArmedBandit;
@@ -1113,38 +1033,6 @@ public final synthetic class com/eignex/kumulant/bandit/univariate/TopTwoThompso
 
 public final class com/eignex/kumulant/bandit/univariate/TopTwoThompsonSpec$Companion {
 	public final fun serializer (Lkotlinx/serialization/KSerializer;)Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec : com/eignex/kumulant/bandit/univariate/UnivariateBanditSpec {
-	public static final field Companion Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec$Companion;
-	public fun <init> (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lcom/eignex/kumulant/schema/spec/SeriesStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;)V
-	public synthetic fun <init> (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lcom/eignex/kumulant/schema/spec/SeriesStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;
-	public final fun component2 ()Lcom/eignex/kumulant/schema/spec/SeriesStatSpec;
-	public final fun component3 ()Lcom/eignex/kumulant/schema/spec/PairedStatSpec;
-	public final fun copy (Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lcom/eignex/kumulant/schema/spec/SeriesStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;)Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;
-	public static synthetic fun copy$default (Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;Lcom/eignex/kumulant/schema/spec/SeriesStatSpec;Lcom/eignex/kumulant/schema/spec/PairedStatSpec;ILjava/lang/Object;)Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getChooseTemplate ()Lcom/eignex/kumulant/schema/spec/SeriesStatSpec;
-	public final fun getInner ()Lcom/eignex/kumulant/bandit/univariate/UnivariateBanditSpec;
-	public final fun getUpdateArmRewardTemplate ()Lcom/eignex/kumulant/schema/spec/PairedStatSpec;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class com/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class com/eignex/kumulant/bandit/univariate/TrackedUnivariateSpec$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/eignex/kumulant/bandit/univariate/UCB1 : com/eignex/kumulant/bandit/univariate/SampleCountingPolicy {

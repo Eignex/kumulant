@@ -42,7 +42,6 @@ class ArmIndexContractSweepTest {
                     "update" to { i -> multiArmed.update(i, 1.0) },
                     "evaluate" to { i -> multiArmed.evaluate(i) },
                     "armResult" to { i -> multiArmed.armResult(i) },
-                    "armStat" to { i -> multiArmed.armStat(i) },
                 ),
             ),
             Probe(
@@ -73,7 +72,6 @@ class ArmIndexContractSweepTest {
                     "update" to { i -> regression.update(i, x, 1.0) },
                     "evaluate" to { i -> regression.evaluate(i, x) },
                     "armResult" to { i -> regression.armResult(i) },
-                    "armStat" to { i -> regression.armStat(i) },
                 ),
             ),
         )

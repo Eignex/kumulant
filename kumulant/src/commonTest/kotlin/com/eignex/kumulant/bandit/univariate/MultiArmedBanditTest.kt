@@ -10,15 +10,6 @@ import kotlin.test.assertTrue
 class MultiArmedBanditTest {
 
     @Test
-    fun `armStat exposes the live per-arm SeriesStat`() {
-        val mab = MultiArmedBandit(nbrArms = 2, policy = NormalTS(), random = Random(0))
-        val stat = mab.armStat(1)
-        repeat(5) { mab.update(1, 4.0) }
-        val view = stat.read(0L)
-        assertTrue(view.totalWeights >= 5.0)
-    }
-
-    @Test
     fun `armResult matches snapshot at index`() {
         val mab = MultiArmedBandit(nbrArms = 3, policy = BetaBernoulliTS(), random = Random(0))
         mab.update(0, 1.0)
@@ -133,6 +124,6 @@ class MultiArmedBanditTest {
 
         val replica = bandit.create(Random(1))
 
-        assertEquals(Concurrency.Relaxed, replica.armStat(0).concurrency)
+        assertEquals(Concurrency.Relaxed, replica.concurrency)
     }
 }

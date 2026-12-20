@@ -3,12 +3,9 @@ package com.eignex.kumulant.core
 import com.eignex.kumulant.bandit.Bandit
 import com.eignex.kumulant.bandit.ContextualBandit
 import com.eignex.kumulant.bandit.Snapshotable
-import com.eignex.kumulant.bandit.TrackedContextualBandit
-import com.eignex.kumulant.bandit.TrackedUnivariateBandit
 import com.eignex.kumulant.bandit.UnivariateBandit
 import com.eignex.kumulant.bandit.contextual.ContextualBanditSpec
 import com.eignex.kumulant.bandit.contextual.RegressionContextualSpec
-import com.eignex.kumulant.bandit.contextual.TrackedContextualSpec
 import com.eignex.kumulant.bandit.materialize
 import com.eignex.kumulant.bandit.univariate.BernoulliArm
 import com.eignex.kumulant.bandit.univariate.BetaPosterior
@@ -31,7 +28,6 @@ import com.eignex.kumulant.bandit.univariate.PoissonGammaPosterior
 import com.eignex.kumulant.bandit.univariate.RouletteWheelSpec
 import com.eignex.kumulant.bandit.univariate.ThompsonSamplingSpec
 import com.eignex.kumulant.bandit.univariate.TopTwoThompsonSpec
-import com.eignex.kumulant.bandit.univariate.TrackedUnivariateSpec
 import com.eignex.kumulant.bandit.univariate.Ucb1Spec
 import com.eignex.kumulant.bandit.univariate.UcbVSpec
 import com.eignex.kumulant.bandit.univariate.UnivariateBanditSpec
@@ -633,12 +629,6 @@ class RestorableTest {
         "RouletteWheel" to RouletteWheelSpec(ARMS, segmentLength = 7),
         "Exp3" to Exp3Spec(ARMS),
         "TopTwoThompson" to TopTwoThompsonSpec(ARMS, ThompsonSamplingSpec(NormalArm(), NormalGammaPosterior)),
-        "Tracked" to TrackedUnivariateSpec(
-            MultiArmedSpec(ARMS, BoltzmannSpec()),
-            chooseTemplate = ClassCounts(numClasses = ARMS),
-            updateArmRewardTemplate = UnivariateRegression(),
-        ),
-        "TrackedPartially" to TrackedUnivariateSpec(Exp3Spec(ARMS), updateArmRewardTemplate = PairedSum),
     )
 
     private val contextualBanditSpecs: List<Pair<String, ContextualBanditSpec>> = listOf(
@@ -672,14 +662,6 @@ class RestorableTest {
             ThompsonTreePosterior(),
         ),
         "Forest" to RegressionContextualSpec(ARMS, forestRegression, UcbTreePosterior()),
-        "Tracked" to TrackedContextualSpec(
-            RegressionContextualSpec(ARMS, DiagonalRegression(FEATURES), FactorisedGaussian),
-            contextFeatureSize = FEATURES,
-            chooseTemplate = DiagonalRegression(FEATURES),
-            updateJointTemplate = BayesianRegression(FEATURES + 1),
-            updateMarginalTemplate = StochasticRegression(FEATURES),
-            updateArmRewardTemplate = Covariance,
-        ),
     )
 
     // Policies whose choice is a function of the state alone, so choices are compared too.
@@ -703,22 +685,7 @@ class RestorableTest {
 
     private fun nextReward(random: Random): Double = if (random.nextBoolean()) 1.0 else random.nextDouble(0.05, 1.0)
 
-    private fun banditRead(bandit: Bandit): String = when (bandit) {
-        is Snapshotable<*> -> bandit.snapshot().toString()
-
-        is TrackedUnivariateBandit<*> ->
-            listOf(banditRead(bandit.inner), bandit.chooseResult(), bandit.updateArmRewardResult()).toString()
-
-        is TrackedContextualBandit<*> -> listOf(
-            banditRead(bandit.inner),
-            bandit.chooseResult(),
-            bandit.updateJointResult(),
-            bandit.updateMarginalResult(),
-            bandit.updateArmRewardResult(),
-        ).toString()
-
-        else -> error("no read for ${bandit::class.simpleName}")
-    }
+    private fun banditRead(bandit: Bandit): String = (bandit as Snapshotable<*>).snapshot().toString()
 
     // One round: usually choose and reward the chosen arm, sometimes reward another arm, reward an arm
     // without choosing or choose without feedback. A feedback-only round rewards an arm without choosing.
@@ -841,9 +808,7 @@ class RestorableTest {
         is MultiArmedSpec<*> -> listOf(spec::class) + sweptTypes(spec.policy)
         is TopTwoThompsonSpec<*> -> listOf(spec::class) + sweptTypes(spec.policy)
         is ThompsonSamplingSpec<*> -> listOf(spec::class, spec.arm::class, spec.posterior::class)
-        is TrackedUnivariateSpec -> listOf(spec::class) + sweptTypes(spec.inner)
         is RegressionContextualSpec<*> -> listOf(spec::class, spec.posterior::class)
-        is TrackedContextualSpec -> listOf(spec::class) + sweptTypes(spec.inner)
         else -> listOf(spec::class)
     }
 
@@ -903,11 +868,6 @@ class RestorableTest {
                 "pooling",
                 fedBandit(linear.copy(globalRegression = BayesianRegression(FEATURES)), 20),
                 fedBandit(linear, 5),
-            ),
-            Triple(
-                "tracker",
-                fedBandit(TrackedUnivariateSpec(Exp3Spec(ARMS), chooseTemplate = Count), 20),
-                fedBandit(TrackedUnivariateSpec(Exp3Spec(ARMS)), 5),
             ),
         )
         val violations = mutableListOf<String>()

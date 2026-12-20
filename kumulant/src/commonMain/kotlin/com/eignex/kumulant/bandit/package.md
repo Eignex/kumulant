@@ -78,10 +78,9 @@ its state with `exportState()`, encode it with any format that installs
 [statStateModule][com.eignex.kumulant.schema.statStateModule], and restore it
 into a fresh bandit materialised from the same spec with `restoreState()`. The
 restored bandit continues like the original up to floating-point rounding:
-exploration schedules continue from the same step, Exp3 answers pulls chosen
-before the restore with their recorded play probabilities, and a tracked bandit
-keeps its trackers. The random source is not part of the state; the restored
-bandit draws from the one it was built with.
+exploration schedules continue from the same step and Exp3 answers pulls chosen
+before the restore with their recorded play probabilities. The restored bandit
+draws from the random source it was built with.
 
 ## Subpackages
 

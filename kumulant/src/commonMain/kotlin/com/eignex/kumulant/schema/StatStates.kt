@@ -1,7 +1,5 @@
 package com.eignex.kumulant.schema
 
-import com.eignex.kumulant.bandit.TrackedContextualState
-import com.eignex.kumulant.bandit.TrackedUnivariateState
 import com.eignex.kumulant.bandit.contextual.RegressionContextualState
 import com.eignex.kumulant.bandit.univariate.Exp3State
 import com.eignex.kumulant.bandit.univariate.MultiArmedState
@@ -127,7 +125,5 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(Exp3State::class)
         subclass(RouletteWheelState::class)
         subclass(RegressionContextualState::class)
-        subclass(TrackedUnivariateState::class)
-        subclass(TrackedContextualState::class)
     }
 }

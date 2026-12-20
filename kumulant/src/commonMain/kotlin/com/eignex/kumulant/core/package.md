@@ -76,10 +76,9 @@ target's structure or configuration is rejected before anything changes.
 Bandits export their arms' stat states plus what later rounds need beyond them:
 the step that drives a multi-armed bandit's exploration schedule, Exp3's pulls
 still awaiting feedback with their play probabilities, the open segment of a
-roulette wheel, a contextual bandit's pooling regressor and a tracked bandit's
-trackers. Policy counters such as UCB's total sample weight are rebuilt from the
-restored arms. A bandit's random source is never part of its state; a restored
-bandit draws from the source it was built with.
+roulette wheel and a contextual bandit's pooling regressor. Policy counters such
+as UCB's total sample weight are rebuilt from the restored arms. A restored
+bandit draws from the random source it was built with.
 
 States use typed fields, so any kotlinx.serialization format can persist them;
 install [com.eignex.kumulant.schema.statStateModule] to decode one through

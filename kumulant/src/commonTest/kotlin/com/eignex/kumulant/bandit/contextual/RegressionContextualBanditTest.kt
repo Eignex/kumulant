@@ -80,7 +80,7 @@ class RegressionContextualBanditTest {
     }
 
     @Test
-    fun `armStat exposes the live per-arm regressor`() {
+    fun `armResult matches the snapshot at the arm index`() {
         val bandit = RegressionContextualBandit(
             nbrArms = 2,
             template = BayesianRegressionStat(featureSize = 2),
@@ -89,7 +89,6 @@ class RegressionContextualBanditTest {
         )
         bandit.update(0, feat(1.0, 0.0), 5.0)
         bandit.update(0, feat(1.0, 0.0), 5.0)
-        assertEquals(bandit.armResult(0), bandit.armStat(0).read(0L))
         assertEquals(bandit.snapshot()[0], bandit.armResult(0))
     }
 
