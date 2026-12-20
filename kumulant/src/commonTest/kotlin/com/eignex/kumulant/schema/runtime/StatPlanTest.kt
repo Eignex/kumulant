@@ -6,16 +6,21 @@ import com.eignex.kumulant.feat
 import com.eignex.kumulant.schema.expr.Center
 import com.eignex.kumulant.schema.expr.Low
 import com.eignex.kumulant.schema.expr.MinMax
+import com.eignex.kumulant.schema.expr.Ref
 import com.eignex.kumulant.schema.expr.Standardize
 import com.eignex.kumulant.schema.expr.V
 import com.eignex.kumulant.schema.expr.VIndex
 import com.eignex.kumulant.schema.expr.X
+import com.eignex.kumulant.schema.expr.bind
 import com.eignex.kumulant.schema.expr.div
 import com.eignex.kumulant.schema.expr.eq
 import com.eignex.kumulant.schema.expr.minus
+import com.eignex.kumulant.schema.expr.vectorOf
 import com.eignex.kumulant.schema.ops.band
 import com.eignex.kumulant.schema.ops.filter
 import com.eignex.kumulant.schema.ops.transform
+import com.eignex.kumulant.schema.ops.transformVector
+import com.eignex.kumulant.schema.ops.vectorized
 import com.eignex.kumulant.schema.ops.weightBy
 import com.eignex.kumulant.schema.ops.withFeedback
 import com.eignex.kumulant.schema.ops.withWeight
@@ -226,6 +231,9 @@ class StatPlanTest {
     fun `expressions reading inputs their context lacks are rejected before updates`() {
         val cases = listOf(
             Mean.transform(V(0)) to "expr: V",
+            Mean.transform(Ref("x").bind(mapOf("x" to V(0)))) to "expr: V",
+            Mean.filter((Ref("i") eq 0.0).bind(mapOf("i" to VIndex))) to "pred: VIndex",
+            Mean.vectorized(1).transformVector(vectorOf(Ref("c")).bind(mapOf("c" to Center))) to "expr: Center",
             Mean.filter(VIndex eq 0.0) to "pred: VIndex",
             Mean.weightBy(Center) to "expr: Center",
             Mean.withFeedback(Variance, VIndex) to "project: VIndex",

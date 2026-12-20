@@ -570,14 +570,7 @@ val seasonalExponentialSmoothingStatSpec = seriesStatSpec(
     reference = ::seasonalLevelReference,
 )
 
-// Rate stats need real elapsed time to produce meaningful values: rate =
-// totalValue / elapsed_seconds. The workload progresses timestamps in 1 ms
-// strides, and [StatSpec.readAt] takes the snapshot just past the last update.
-
-// RateStat measures elapsed from the *first* observation's timestamp, not from
-// zero. Our workload puts the first update at 1 ms, so elapsedSec = readAt - 1ms.
-private const val WORKLOAD_STRIDE_NANOS = 1_000_000L
-
+// RateStat measures elapsed time from the first observation to the snapshot after the last update.
 private fun elapsedSeconds(list: List<Update>): Double {
     if (list.isEmpty()) return 0.0
     return (readAtFor(list.size) - list.first().timestampNanos) / 1_000_000_000.0
@@ -588,13 +581,6 @@ private fun rateReference(seq: Sequence<Update>): Double {
     val elapsedSec = elapsedSeconds(list)
     if (elapsedSec <= 0.0) return 0.0
     return list.sumOf { it.value * it.weight } / elapsedSec
-}
-
-private fun counterReference(seq: Sequence<Update>): Double {
-    val list = seq.toList()
-    val elapsedSec = elapsedSeconds(list)
-    if (elapsedSec <= 0.0) return 0.0
-    return list.last().value / elapsedSec
 }
 
 private fun readAtFor(n: Int): Long = timeProgressingElapsedNanos(n)

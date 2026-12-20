@@ -178,6 +178,7 @@ import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 private val number = Regex("""-?\d+(\.\d+)?([eE][-+]?\d+)?|NaN|-?Infinity""")
 
@@ -559,6 +560,22 @@ class RestorableTest {
 
     private fun fedVector(spec: VectorStatSpec<*>, dimensions: Int): Stat<*> = spec.materialize().apply {
         for (x in doubleArrayOf(0.5, 3.0, 1.5)) update(DoubleArray(dimensions) { x }, 0L)
+    }
+
+    @Test
+    fun `an invalid final tree leaves every tree in the forest unchanged`() {
+        val specs = listOf(forestRegression.copy(bagging = false), forestClassifier.copy(bagging = false))
+        for (spec in specs) {
+            val forest = spec.materialize()
+            val empty = forest.exportState() as StateList
+            val invalid = StateList(empty.states.dropLast(1) + empty)
+            forest.update(DoubleArray(FEATURES), 1.0, 0L)
+            val before = stateText(forest)
+
+            assertFailsWith<IllegalArgumentException> { forest.restoreState(invalid) }
+
+            assertEquals(before, stateText(forest))
+        }
     }
 
     @Test

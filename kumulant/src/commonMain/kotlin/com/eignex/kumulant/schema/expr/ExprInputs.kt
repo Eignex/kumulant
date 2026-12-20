@@ -5,15 +5,11 @@ import com.eignex.kumulant.core.HasMinMax
 import com.eignex.kumulant.core.Result
 
 // Inputs an expression reads beyond x and y, each named by the first node that reads it.
-internal class ExprInputs {
-    var vectorNode: String? = null
-        private set
-    var indexNode: String? = null
-        private set
-    var centerScaleNode: String? = null
-        private set
-    var minMaxNode: String? = null
-        private set
+internal class ExprInputs(private val path: String, private val inspectBindings: Boolean = true) {
+    private var vectorNode: String? = null
+    private var indexNode: String? = null
+    private var centerScaleNode: String? = null
+    private var minMaxNode: String? = null
 
     val readsFeedback: Boolean get() = centerScaleNode != null || minMaxNode != null
 
@@ -24,7 +20,7 @@ internal class ExprInputs {
         IndexedFeedback(vector = false, feedback = true, indexed = true),
     }
 
-    fun requireScope(path: String, scope: Scope) {
+    fun requireScope(scope: Scope) {
         vectorNode?.let {
             require(scope.vector) { "$path: $it reads a vector input that this context does not provide" }
         }
@@ -46,9 +42,14 @@ internal class ExprInputs {
         }
     }
 
+    // A bound subtree has already resolved its references. Only scope checks need to inspect its inputs.
+    private inline fun visitBound(visit: () -> Unit) {
+        if (inspectBindings) visit()
+    }
+
     fun scalar(expr: ScalarExpr) {
         when (expr) {
-            is BoundScalarExpr -> scalar(expr.resolved)
+            is BoundScalarExpr -> visitBound { scalar(expr.resolved) }
 
             is V -> vectorNode = vectorNode ?: "V"
 
@@ -100,11 +101,14 @@ internal class ExprInputs {
             }
 
             is Switch -> {
-                scalar(expr.on, expr.otherwise)
+                scalar(expr.on)
                 expr.cases.forEach { scalar(it.then) }
+                scalar(expr.otherwise)
             }
 
-            X, Y, is Const, is Ref -> Unit
+            is Ref -> throw IllegalArgumentException("$path: Unresolved reference '${expr.name}'")
+
+            X, Y, is Const -> Unit
         }
     }
 
@@ -115,7 +119,7 @@ internal class ExprInputs {
 
     fun boolean(expr: BoolExpr) {
         when (expr) {
-            is BoundBoolExpr -> boolean(expr.resolved)
+            is BoundBoolExpr -> visitBound { boolean(expr.resolved) }
 
             is Gt -> scalar(expr.l, expr.r)
 
@@ -155,14 +159,28 @@ internal class ExprInputs {
 
     fun vector(expr: VectorExpr) {
         when (expr) {
-            is BoundVectorExpr -> vector(expr.resolved)
+            is BoundVectorExpr -> visitBound { vector(expr.resolved) }
             is VElements -> expr.exprs.forEach(::scalar)
         }
     }
 }
 
-internal fun ScalarExpr.inputs(): ExprInputs = ExprInputs().also { it.scalar(this) }
+internal fun ScalarExpr.requireBound(path: String) = ExprInputs(path, inspectBindings = false).scalar(this)
 
-internal fun BoolExpr.inputs(): ExprInputs = ExprInputs().also { it.boolean(this) }
+internal fun BoolExpr.requireBound(path: String) = ExprInputs(path, inspectBindings = false).boolean(this)
 
-internal fun VectorExpr.inputs(): ExprInputs = ExprInputs().also { it.vector(this) }
+private inline fun checkInputs(path: String, scope: ExprInputs.Scope, collect: (ExprInputs) -> Unit): ExprInputs {
+    val inputs = ExprInputs(path)
+    collect(inputs)
+    inputs.requireScope(scope)
+    return inputs
+}
+
+internal fun ScalarExpr.requireInputs(path: String, scope: ExprInputs.Scope): ExprInputs =
+    checkInputs(path, scope) { it.scalar(this) }
+
+internal fun BoolExpr.requireInputs(path: String, scope: ExprInputs.Scope): ExprInputs =
+    checkInputs(path, scope) { it.boolean(this) }
+
+internal fun VectorExpr.requireInputs(path: String, scope: ExprInputs.Scope): ExprInputs =
+    checkInputs(path, scope) { it.vector(this) }

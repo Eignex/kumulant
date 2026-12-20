@@ -1,8 +1,11 @@
 package com.eignex.kumulant.stat.regression.tree
 
 import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.core.StatState
+import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.isNotPositiveWeight
+import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.util.random.CounterRandom
 import com.eignex.util.random.nextPoissonOne
@@ -47,6 +50,14 @@ internal class BaggedTrees<T>(
         seedRng.reset()
         baggingRng.reset()
         trees = grow()
+    }
+
+    // Prepare every tree before installing any, so an invalid state leaves the forest unchanged.
+    fun prepareRestore(owner: Any, state: StatState, prepareTree: T.(TreeState) -> () -> Unit): () -> Unit {
+        val states = state.requireState<StateList>(owner).states
+        require(states.size == nbrTrees) { "forest state holds ${states.size} trees, expected $nbrTrees" }
+        val installs = trees.zip(states) { tree, saved -> tree.prepareTree(saved.requireState<TreeState>(owner)) }
+        return { for (install in installs) install() }
     }
 
     /** A seed for a replica forest, distinct on every call. */
