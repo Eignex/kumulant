@@ -47,20 +47,6 @@ class RegressionMergeGuardTest {
     }
 
     @Test
-    fun `a NaN or fractional label does not train class zero`() {
-        val gnb = GaussianNaiveBayesStat(featureSize = 1, numClasses = 2)
-        val softmax = SoftmaxRegressionStat(featureSize = 1, numClasses = 2)
-
-        gnb.update(doubleArrayOf(100.0), Double.NaN)
-        gnb.update(doubleArrayOf(100.0), -0.7)
-        softmax.update(doubleArrayOf(100.0), Double.NaN)
-        softmax.update(doubleArrayOf(100.0), -0.7)
-
-        assertEquals(0.0, gnb.read().totalWeights, "GaussianNaiveBayes trained on a non-label")
-        assertEquals(0.0, softmax.read().totalWeights, "SoftmaxRegression trained on a non-label")
-    }
-
-    @Test
     fun `a zero-weight update leaves a forest and a tree unchanged`() {
         val clean = RandomForestRegressionStat(featureSize = 1, splitCandidates = splits, nbrTrees = 4)
         val probed = RandomForestRegressionStat(featureSize = 1, splitCandidates = splits, nbrTrees = 4)

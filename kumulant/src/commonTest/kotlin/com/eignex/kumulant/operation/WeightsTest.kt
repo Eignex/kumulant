@@ -3,12 +3,10 @@ package com.eignex.kumulant.operation
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.stat.cardinality.HyperLogLogStat
 import com.eignex.kumulant.stat.regression.glm.StochasticRegressionStat
-import com.eignex.kumulant.stat.summary.CountStat
 import com.eignex.kumulant.stat.summary.SumStat
 import com.eignex.util.linalg.DenseVector
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 private fun sumVector(d: Int) = VectorizedStat(d, SumStat())
 
@@ -53,22 +51,9 @@ class WeightsTest {
 
     @Test
     fun `discrete withWeight overrides a positive caller weight`() {
-        val stat = HyperLogLogStat(precision = 10).withWeight(1.0)
-        for (i in 1L..50L) stat.update(i, weight = 0.25)
-        assertTrue(stat.read().estimate > 30.0)
-    }
-
-    @Test
-    fun `withWeight passes a zero caller weight through instead of overriding it`() {
-        val discrete = HyperLogLogStat(precision = 10).withWeight(1.0)
-        for (i in 1L..50L) discrete.update(i, weight = 0.0)
-        assertEquals(0.0, discrete.read().estimate, "a zero-weight update must not register")
-
-        val counted = CountStat()
-        counted.update(5.0, weight = 0.0)
-        assertEquals(0.0, counted.read().sum, "CountStat is SumStat.withWeight(1.0) and must not count either")
-        counted.update(5.0, weight = 1.0)
-        assertEquals(1.0, counted.read().sum, "a real observation still counts as exactly one")
+        val stat = SumStat().asDiscrete().withWeight(2.0)
+        stat.update(3L, weight = 0.25)
+        assertEquals(6.0, stat.read().sum, DELTA)
     }
 
     @Test

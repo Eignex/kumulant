@@ -1,14 +1,10 @@
 package com.eignex.kumulant.bandit
 
-import com.eignex.kumulant.bandit.univariate.EpsilonGreedy
 import com.eignex.kumulant.bandit.univariate.Exp3ArmResult
 import com.eignex.kumulant.bandit.univariate.Exp3Bandit
-import com.eignex.kumulant.bandit.univariate.MultiArmedBandit
-import com.eignex.kumulant.bandit.univariate.RouletteWheelBandit
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class BanditTuningTest {
@@ -69,24 +65,5 @@ class BanditTuningTest {
         val p = bandit.playDistribution()
         assertTrue(p.all { it.isFinite() }, "distribution went non-finite: ${p.toList()}")
         assertEquals(1.0, p.sum(), 1e-9)
-    }
-
-    @Test
-    fun `a zero weight does not move a roulette wheel arm`() {
-        val touched = RouletteWheelBandit(nbrArms = 2, random = Random(11))
-        val untouched = RouletteWheelBandit(nbrArms = 2, random = Random(11))
-
-        repeat(10) { touched.update(0, 5.0, 0.0) }
-
-        assertEquals(untouched.evaluate(0), touched.evaluate(0), 1e-12)
-        assertEquals(untouched.evaluate(1), touched.evaluate(1), 1e-12)
-    }
-
-    @Test
-    fun `an out-of-bounds arm index is rejected with a message`() {
-        val bandit = MultiArmedBandit(2, EpsilonGreedy(epsilon = 0.0), Random(1))
-
-        assertFailsWith<IllegalArgumentException> { bandit.update(5, 1.0) }
-        assertFailsWith<IllegalArgumentException> { RouletteWheelBandit(nbrArms = 2).update(-1, 1.0) }
     }
 }

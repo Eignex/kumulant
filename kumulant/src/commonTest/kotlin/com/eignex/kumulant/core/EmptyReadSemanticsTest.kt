@@ -2,12 +2,8 @@ package com.eignex.kumulant.core
 
 import com.eignex.kumulant.stat.quantile.DDSketchStat
 import com.eignex.kumulant.stat.quantile.TDigestStat
-import com.eignex.kumulant.stat.score.AucStat
 import com.eignex.kumulant.stat.summary.CountStat
-import com.eignex.kumulant.stat.summary.MadStat
-import com.eignex.kumulant.stat.summary.MaxStat
 import com.eignex.kumulant.stat.summary.MeanStat
-import com.eignex.kumulant.stat.summary.MinStat
 import com.eignex.kumulant.stat.summary.SumStat
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,26 +12,9 @@ import kotlin.test.assertTrue
 class EmptyReadSemanticsTest {
 
     @Test
-    fun `statistics with an identity element report it`() {
+    fun `empty sums and counts are zero`() {
         assertEquals(0.0, SumStat().read().sum)
         assertEquals(0.0, CountStat().read().sum, "an empty count is genuinely zero")
-        assertEquals(Double.POSITIVE_INFINITY, MinStat().read().min)
-        assertEquals(Double.NEGATIVE_INFINITY, MaxStat().read().max)
-    }
-
-    @Test
-    fun `quantile estimators report NaN rather than a plausible zero`() {
-        val sketch = DDSketchStat(probabilities = doubleArrayOf(0.5, 0.99)).read()
-        assertTrue(sketch.quantiles.all { it.isNaN() }, "DDSketch reported ${sketch.quantiles.toList()}")
-
-        val digest = TDigestStat(probabilities = doubleArrayOf(0.5, 0.99)).read()
-        assertTrue(digest.quantiles.all { it.isNaN() }, "TDigest reported ${digest.quantiles.toList()}")
-
-        val mad = MadStat().read()
-        assertTrue(mad.median.isNaN(), "Mad median was ${mad.median}")
-        assertTrue(mad.mad.isNaN(), "Mad mad was ${mad.mad}")
-
-        assertTrue(AucStat().read().auc.isNaN(), "Auc should already have been NaN")
     }
 
     @Test

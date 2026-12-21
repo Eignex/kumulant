@@ -1,5 +1,6 @@
 package com.eignex.kumulant.stat.regression
 
+import com.eignex.kumulant.schema.optimizer.Adam
 import com.eignex.kumulant.schema.optimizer.Sgd
 import com.eignex.kumulant.stat.regression.glm.ConstantRate
 import com.eignex.kumulant.stat.regression.glm.StepDecay
@@ -146,35 +147,37 @@ class SoftmaxRegressionStatTest {
 
     @Test
     fun `learns a separable three-class problem`() {
-        val stat = SoftmaxRegressionStat(featureSize = 2, numClasses = 3, optimizer = Sgd(ConstantRate(0.2)))
-        val rng = Random(123L)
-        val centers = arrayOf(
-            doubleArrayOf(2.0, 0.0),
-            doubleArrayOf(-2.0, 2.0),
-            doubleArrayOf(-2.0, -2.0),
-        )
-        repeat(3000) {
-            val c = rng.nextInt(3)
-            val x = doubleArrayOf(
-                centers[c][0] + rng.nextDouble() * 0.4 - 0.2,
-                centers[c][1] + rng.nextDouble() * 0.4 - 0.2,
+        for (optimizer in listOf(Sgd(ConstantRate(0.2)), Adam(ConstantRate(0.05)))) {
+            val stat = SoftmaxRegressionStat(featureSize = 2, numClasses = 3, optimizer = optimizer)
+            val rng = Random(123L)
+            val centers = arrayOf(
+                doubleArrayOf(2.0, 0.0),
+                doubleArrayOf(-2.0, 2.0),
+                doubleArrayOf(-2.0, -2.0),
             )
-            stat.update(x, c.toDouble(), 1.0)
-        }
-        val r = stat.read()
-        var correct = 0
-        val n = 600
-        repeat(n) {
-            val c = rng.nextInt(3)
-            val x = DenseVector.of(
-                doubleArrayOf(
+            repeat(3000) {
+                val c = rng.nextInt(3)
+                val x = doubleArrayOf(
                     centers[c][0] + rng.nextDouble() * 0.4 - 0.2,
                     centers[c][1] + rng.nextDouble() * 0.4 - 0.2,
-                ),
-            )
-            if (r.predict(x) == c) correct++
+                )
+                stat.update(x, c.toDouble(), 1.0)
+            }
+            val r = stat.read()
+            var correct = 0
+            val n = 600
+            repeat(n) {
+                val c = rng.nextInt(3)
+                val x = DenseVector.of(
+                    doubleArrayOf(
+                        centers[c][0] + rng.nextDouble() * 0.4 - 0.2,
+                        centers[c][1] + rng.nextDouble() * 0.4 - 0.2,
+                    ),
+                )
+                if (r.predict(x) == c) correct++
+            }
+            assertTrue(correct.toDouble() / n > 0.95, "$optimizer accuracy=${correct.toDouble() / n}")
         }
-        assertTrue(correct.toDouble() / n > 0.95, "accuracy=${correct.toDouble() / n}")
     }
 
     @Test

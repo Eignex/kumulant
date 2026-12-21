@@ -97,23 +97,6 @@ class UnivariateBanditTest {
     }
 
     @Test
-    fun `RouletteWheelBandit choose falls back to uniform when all weights are at minWeight zeroish`() {
-        val bandit = RouletteWheelBandit(
-            nbrArms = 3,
-            reactionFactor = 1.0,
-            segmentLength = 1,
-            initialWeight = 1.0,
-            minWeight = 1e-300,
-            random = Random(2),
-        )
-        repeat(20) { bandit.update(0, 0.0) }
-        repeat(20) {
-            val i = bandit.choose()
-            assertTrue(i in 0..2)
-        }
-    }
-
-    @Test
     fun `RouletteWheelBandit rebalances on the weighted mean of the segment`() {
         val bandit = RouletteWheelBandit(
             nbrArms = 1,

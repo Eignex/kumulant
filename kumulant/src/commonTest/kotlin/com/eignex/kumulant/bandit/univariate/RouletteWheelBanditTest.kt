@@ -84,13 +84,15 @@ class RouletteWheelBanditTest {
     }
 
     @Test
-    fun `a negative observation weight is ignored`() {
-        val bandit = RouletteWheelBandit(nbrArms = 2, segmentLength = 2, random = Random(1))
+    fun `non-positive observation weights do not advance the segment`() {
+        for (weight in listOf(0.0, -1.0)) {
+            val bandit = RouletteWheelBandit(nbrArms = 2, segmentLength = 2, random = Random(1))
 
-        bandit.update(0, 5.0, -1.0)
-        bandit.update(0, 1.0)
+            bandit.update(0, 5.0, weight)
+            bandit.update(0, 1.0)
 
-        assertEquals(RouletteWheelArmResult(1.0, 1.0, 1.0), bandit.snapshot()[0])
+            assertEquals(RouletteWheelArmResult(1.0, 1.0, 1.0), bandit.snapshot()[0], "weight=$weight")
+        }
     }
 }
 

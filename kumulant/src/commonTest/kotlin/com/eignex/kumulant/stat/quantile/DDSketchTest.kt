@@ -80,18 +80,11 @@ class DDSketchTest {
     }
 
     @Test
-    fun `p50 of 1 to 100 is near 50`() {
-        val sketch = DDSketchStat(relativeError = 0.01, probabilities = doubleArrayOf(0.5))
+    fun `median and 90th percentile track their ranks`() {
+        val sketch = DDSketchStat(relativeError = 0.01, probabilities = doubleArrayOf(0.5, 0.9))
         for (i in 1..100) sketch.update(i.toDouble())
-        val q50 = sketch.read().quantiles[0]
+        val (q50, q90) = sketch.read().quantiles
         assertTrue(q50 in 45.0..56.0, "p50=$q50")
-    }
-
-    @Test
-    fun `p90 of 1 to 100 is near 90`() {
-        val sketch = DDSketchStat(relativeError = 0.01, probabilities = doubleArrayOf(0.9))
-        for (i in 1..100) sketch.update(i.toDouble())
-        val q90 = sketch.read().quantiles[0]
         assertTrue(q90 in 85.0..96.0, "p90=$q90")
     }
 

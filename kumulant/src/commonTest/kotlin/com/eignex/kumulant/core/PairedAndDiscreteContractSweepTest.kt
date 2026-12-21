@@ -44,110 +44,42 @@ class PairedAndDiscreteContractSweepTest {
         "SpaceSaving" to SpaceSaving(capacity = 8),
     )
 
-    private val pairs = listOf(0.1 to 0.0, 0.9 to 1.0, 0.4 to 0.0, 0.75 to 1.0, 0.55 to 1.0, 0.2 to 0.0)
+    private val pairs = listOf(0.0 to 0.0, 1.0 to 1.0, 0.4 to 0.0, 0.75 to 1.0, 0.55 to 1.0, 0.2 to 0.0)
     private val keys = longArrayOf(0L, 1L, 2L, 1L, 0L, 2L, 1L)
+    private val inertWeights = doubleArrayOf(0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
     private val readAt = 8_000_000_000L
 
     @Test
-    fun `a zero weight is a no-op for every paired stat`() {
-        val violations = mutableListOf<String>()
+    fun `zero and non-finite weights leave every paired stat unchanged`() {
+        // Integer predictions also reach the classifiers' weight handling.
         for ((name, spec) in pairedSpecs) {
-            for (probe in listOf(0.99 to 0.0, 0.01 to 1.0)) {
-                val stat = spec.materialize()
-                pairs.forEachIndexed { i, (x, y) -> stat.update(x, y, i.toLong() * 1_000_000_000L, 1.0) }
-                val before = stat.read(readAt)
+            for (weight in inertWeights) {
+                for ((x, y) in listOf(1.0 to 0.0, 0.0 to 1.0)) {
+                    val stat = spec.materialize()
+                    pairs.forEachIndexed { i, (a, b) -> stat.update(a, b, i.toLong() * 1_000_000_000L, 1.0) }
+                    val before = stat.read(readAt)
 
-                stat.update(probe.first, probe.second, readAt, 0.0)
+                    stat.update(x, y, readAt, weight)
 
-                val after = stat.read(readAt)
-                if (before != after) violations += "$name absorbed a zero-weight $probe: $before -> $after"
-            }
-        }
-        assertEquals(emptyList(), violations.toList(), "zero-weight updates must not change state")
-    }
-
-    @Test
-    fun `a zero weight is a no-op for every discrete stat`() {
-        val violations = mutableListOf<String>()
-        for ((name, spec) in discreteSpecs) {
-            val stat = spec.materialize()
-            keys.forEachIndexed { i, k -> stat.update(k, i.toLong() * 1_000_000_000L, 1.0) }
-            val before = stat.read(readAt)
-
-            stat.update(2L, readAt, 0.0)
-
-            val after = stat.read(readAt)
-            if (before != after) violations += "$name absorbed a zero-weight key: $before -> $after"
-        }
-        assertEquals(emptyList(), violations.toList(), "zero-weight updates must not change state")
-    }
-
-    @Test
-    fun `a NaN weight is a no-op for every paired and discrete stat`() {
-        val violations = mutableListOf<String>()
-        for ((name, spec) in pairedSpecs) {
-            val stat = spec.materialize()
-            pairs.forEachIndexed { i, (x, y) -> stat.update(x, y, i.toLong() * 1_000_000_000L, 1.0) }
-            val before = stat.read(readAt)
-
-            val thrown = runCatching { stat.update(0.99, 0.0, readAt, Double.NaN) }.exceptionOrNull()
-            if (thrown != null) {
-                violations += "$name threw on a NaN weight: ${thrown.message}"
-                continue
-            }
-
-            val after = stat.read(readAt)
-            if (before != after) violations += "$name absorbed a NaN weight: $before -> $after"
-        }
-        for ((name, spec) in discreteSpecs) {
-            val stat = spec.materialize()
-            keys.forEachIndexed { i, k -> stat.update(k, i.toLong() * 1_000_000_000L, 1.0) }
-            val before = stat.read(readAt)
-
-            val thrown = runCatching { stat.update(2L, readAt, Double.NaN) }.exceptionOrNull()
-            if (thrown != null) {
-                violations += "$name threw on a NaN weight: ${thrown.message}"
-                continue
-            }
-
-            val after = stat.read(readAt)
-            if (before != after) violations += "$name absorbed a NaN weight: $before -> $after"
-        }
-        assertEquals(emptyList(), violations.map { it.take(110) }, "a NaN weight must not change state")
-    }
-
-    @Test
-    fun `an infinite weight is a no-op for every paired and discrete stat`() {
-        val violations = mutableListOf<String>()
-        for (weight in doubleArrayOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
-            for ((name, spec) in pairedSpecs) {
-                val stat = spec.materialize()
-                pairs.forEachIndexed { i, (x, y) -> stat.update(x, y, i.toLong() * 1_000_000_000L, 1.0) }
-                val before = stat.read(readAt)
-
-                val thrown = runCatching { stat.update(0.99, 0.0, readAt, weight) }.exceptionOrNull()
-                if (thrown != null) {
-                    violations += "$name threw on a weight of $weight: ${thrown.message}"
-                    continue
+                    assertEquals(before, stat.read(readAt), "$name x=$x y=$y weight=$weight")
                 }
-
-                if (stat.read(readAt) != before) violations += "$name absorbed a $weight weight"
-            }
-            for ((name, spec) in discreteSpecs) {
-                val stat = spec.materialize()
-                keys.forEachIndexed { i, k -> stat.update(k, i.toLong() * 1_000_000_000L, 1.0) }
-                val before = stat.read(readAt)
-
-                val thrown = runCatching { stat.update(2L, readAt, weight) }.exceptionOrNull()
-                if (thrown != null) {
-                    violations += "$name threw on a weight of $weight: ${thrown.message}"
-                    continue
-                }
-
-                if (stat.read(readAt) != before) violations += "$name absorbed a $weight weight"
             }
         }
-        assertEquals(emptyList(), violations.map { it.take(110) }, "an infinite weight must not change state")
+    }
+
+    @Test
+    fun `zero and non-finite weights leave every discrete stat unchanged`() {
+        for ((name, spec) in discreteSpecs) {
+            for (weight in inertWeights) {
+                val stat = spec.materialize()
+                keys.forEachIndexed { i, key -> stat.update(key, i.toLong() * 1_000_000_000L, 1.0) }
+                val before = stat.read(readAt)
+
+                stat.update(PROBE_KEY, readAt, weight)
+
+                assertEquals(before, stat.read(readAt), "$name weight=$weight")
+            }
+        }
     }
 
     @Test

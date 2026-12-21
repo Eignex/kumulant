@@ -96,32 +96,17 @@ class OperatorContractSweepTest {
         regression("regression sample(0.5)") { StochasticRegressionStat(featureSize = 2).sample(0.5, seed = 42L) },
     )
 
-    private fun sweep(weight: Double, label: String) {
-        val violations = mutableListOf<String>()
+    @Test
+    fun `zero and non-finite weights leave every stateful operator unchanged`() {
+        val weights = doubleArrayOf(0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
         for (case in cases) {
-            for (probe in doubleArrayOf(999.0, -999.0)) {
-                val withProbe = case.read(weight, probe)
-                val without = case.read(null, probe)
-                if (withProbe != without) violations += "${case.name} absorbed a $label $probe"
+            val baseline = case.read(null, 0.0)
+            for (weight in weights) {
+                for (probe in doubleArrayOf(999.0, -999.0)) {
+                    assertEquals(baseline, case.read(weight, probe), "${case.name} value=$probe weight=$weight")
+                }
             }
         }
-        assertEquals(emptyList(), violations.toList(), "$label updates must not move an operator")
-    }
-
-    @Test
-    fun `a zero weight is a no-op for every stateful operator`() {
-        sweep(0.0, "zero-weight")
-    }
-
-    @Test
-    fun `a NaN weight is a no-op for every stateful operator`() {
-        sweep(Double.NaN, "NaN-weighted")
-    }
-
-    @Test
-    fun `an infinite weight is a no-op for every stateful operator`() {
-        sweep(Double.POSITIVE_INFINITY, "+Infinity-weighted")
-        sweep(Double.NEGATIVE_INFINITY, "-Infinity-weighted")
     }
 
     @Test

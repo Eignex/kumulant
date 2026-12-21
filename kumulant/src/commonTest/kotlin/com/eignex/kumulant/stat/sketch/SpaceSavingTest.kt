@@ -153,16 +153,9 @@ class SpaceSavingTest {
         ss.update(4L)
         val r = ss.read()
         val kv = r.keys.zip(r.counts.toList()).toMap()
-        assertEquals(3, kv.size)
-        assertTrue(1L in kv.keys && 2L in kv.keys && 4L in kv.keys)
-        assertTrue(3L !in kv.keys)
-        assertEquals(3L, kv[1L])
-        assertEquals(2L, kv[2L])
-        assertEquals(2L, kv[4L])
+        assertEquals(mapOf(1L to 3L, 2L to 2L, 4L to 2L), kv)
         val errMap = r.keys.zip(r.errors.toList()).toMap()
-        assertEquals(1L, errMap[4L])
-        assertEquals(0L, errMap[1L])
-        assertEquals(0L, errMap[2L])
+        assertEquals(mapOf(1L to 0L, 2L to 0L, 4L to 1L), errMap)
     }
 
     @Test

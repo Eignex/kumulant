@@ -11,7 +11,7 @@ import com.eignex.kumulant.stat.regression.tree.RandomForestRegressionStat
 import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
 import com.eignex.util.linalg.DenseVector
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 private const val FEATURES = 3
@@ -33,41 +33,18 @@ class RegressionArityGuardTest {
     )
 
     @Test
-    fun `every regression stat rejects a wrong-arity context vector`() {
-        val violations = mutableListOf<String>()
+    fun `every regression stat rejects a wrong-arity vector with the actual and expected sizes`() {
         for ((name, stat) in stats) {
+            stat.update(DenseVector.of(DoubleArray(FEATURES) { 1.0 }), 1.0)
             for (size in listOf(FEATURES - 1, FEATURES + 1)) {
                 val x = DenseVector.of(DoubleArray(size) { 1.0 })
-                val thrown = runCatching { stat.update(x, 1.0) }.exceptionOrNull()
-                when {
-                    thrown == null -> violations += "$name accepted a vector of size $size"
 
-                    thrown !is IllegalArgumentException ->
-                        violations += "$name threw ${thrown::class.simpleName} rather than IllegalArgumentException"
-                }
+                val error = assertFailsWith<IllegalArgumentException>("$name size=$size") { stat.update(x, 1.0) }
+
+                val message = error.message.orEmpty()
+                assertTrue("x.size=$size" in message, "$name did not report the size it got: $message")
+                assertTrue("expected $FEATURES" in message, "$name did not report the size it wanted: $message")
             }
-        }
-        assertEquals(emptyList(), violations.toList(), "a wrong-arity vector must be rejected")
-    }
-
-    @Test
-    fun `the rejection names both the size it got and the size it wanted`() {
-        for ((name, stat) in stats) {
-            val thrown = runCatching {
-                stat.update(DenseVector.of(doubleArrayOf(1.0)), 1.0)
-            }.exceptionOrNull()
-            val message = thrown?.message.orEmpty()
-            assertTrue("x.size=1" in message, "$name did not report the size it got: $message")
-            assertTrue("expected $FEATURES" in message, "$name did not report the size it wanted: $message")
-        }
-    }
-
-    @Test
-    fun `a correctly sized vector is still accepted`() {
-        for ((name, stat) in stats) {
-            val x = DenseVector.of(DoubleArray(FEATURES) { 1.0 })
-            val thrown = runCatching { stat.update(x, 1.0) }.exceptionOrNull()
-            assertEquals(null, thrown?.message, "$name rejected a correctly sized vector")
         }
     }
 }

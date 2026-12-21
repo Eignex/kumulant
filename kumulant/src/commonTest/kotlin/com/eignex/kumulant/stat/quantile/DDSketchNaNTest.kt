@@ -36,14 +36,4 @@ class DDSketchNaNTest {
         assertEquals(3.0, r.totalWeights, 0.0, "the filter must drop the NaN before the sketch sees it")
         assertEquals(0.0, r.zeroCount, 0.0, "and nothing must reach the zero bucket")
     }
-
-    @Test
-    fun `a NaN weight is a no-op even though a NaN value is not`() {
-        val sketch = DDSketchStat(relativeError = 0.01, probabilities = doubleArrayOf(0.5))
-
-        listOf(10.0, 20.0, 30.0).forEach { sketch.update(it) }
-        sketch.update(15.0, 0L, Double.NaN)
-
-        assertEquals(3.0, sketch.read().totalWeights, 0.0, "a NaN weight carries no observation")
-    }
 }

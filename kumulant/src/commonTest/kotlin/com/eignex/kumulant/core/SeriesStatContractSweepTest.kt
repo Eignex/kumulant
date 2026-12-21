@@ -91,64 +91,20 @@ class SeriesStatContractSweepTest {
     }
 
     @Test
-    fun `a zero weight is a no-op for every series stat`() {
-        val violations = mutableListOf<String>()
+    fun `zero and non-finite weights leave every series stat unchanged`() {
+        val weights = doubleArrayOf(0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
         for ((name, spec) in specs) {
-            for (probe in doubleArrayOf(999.0, -999.0)) {
-                val stat = primed(spec)
-                val before = stat.read(readAt)
-
-                stat.update(probe, readAt, 0.0)
-
-                val after = stat.read(readAt)
-                if (before != after) violations += "$name absorbed a zero-weight $probe: $before -> $after"
-            }
-        }
-        assertEquals(emptyList(), violations.toList(), "zero-weight updates must not change state")
-    }
-
-    @Test
-    fun `a NaN weight is a no-op for every series stat`() {
-        val violations = mutableListOf<String>()
-        for ((name, spec) in specs) {
-            for (probe in doubleArrayOf(999.0, -999.0)) {
-                val stat = primed(spec)
-                val before = stat.read(readAt)
-
-                val thrown = runCatching { stat.update(probe, readAt, Double.NaN) }.exceptionOrNull()
-                if (thrown != null) {
-                    violations += "$name threw on a NaN weight: ${thrown.message}"
-                    continue
-                }
-
-                val after = stat.read(readAt)
-                if (before != after) violations += "$name absorbed a NaN-weighted $probe: $before -> $after"
-            }
-        }
-        assertEquals(emptyList(), violations.toList(), "a NaN weight must not change state")
-    }
-
-    @Test
-    fun `an infinite weight is a no-op for every series stat`() {
-        val violations = mutableListOf<String>()
-        for ((name, spec) in specs) {
-            for (weight in doubleArrayOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            for (weight in weights) {
                 for (probe in doubleArrayOf(999.0, -999.0)) {
                     val stat = primed(spec)
                     val before = stat.read(readAt)
 
-                    val thrown = runCatching { stat.update(probe, readAt, weight) }.exceptionOrNull()
-                    if (thrown != null) {
-                        violations += "$name threw on a weight of $weight: ${thrown.message}"
-                        continue
-                    }
+                    stat.update(probe, readAt, weight)
 
-                    val after = stat.read(readAt)
-                    if (before != after) violations += "$name absorbed a $weight-weighted $probe: $after"
+                    assertEquals(before, stat.read(readAt), "$name value=$probe weight=$weight")
                 }
             }
         }
-        assertEquals(emptyList(), violations.map { it.take(110) }, "an infinite weight must not change state")
     }
 
     @Test
@@ -272,8 +228,6 @@ class SeriesStatContractSweepTest {
     }
 
     private companion object {
-        val NAN_EXEMPT = setOf("RunLength")
-
         val NO_INVERSE = setOf(
             "DDSketch",
             "DecayingVariance",
