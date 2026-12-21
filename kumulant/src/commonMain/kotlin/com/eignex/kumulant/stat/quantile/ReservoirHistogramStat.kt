@@ -147,7 +147,8 @@ fun ReservoirResult.toSparseHistogram(binCount: Int): SparseHistogramResult {
  * (Efraimidis & Spirakis). The top `k` priorities by `u^(1/w)` are retained.
  * Priorities near zero or one use `ln(w) - ln(-ln(u))` to preserve their ordering
  * below or above the ordinary keys. Snapshots retain the keys and observation count, so
- * restoring with the same seed continues the sequence of draws.
+ * restoring with the same seed continues the sequence of draws. Windows derive each
+ * slice seed from its start timestamp so polling cannot change future admissions.
  *
  * **Use cases:** keeping a representative sample of a stream you intend to
  * post-process; model training over a uniform/weighted subsample, ad-hoc
@@ -269,10 +270,8 @@ class ReservoirHistogramStat(
     /**
      * Derives the copy's seed rather than passing this stat's own.
      *
-     * A windowed reservoir builds one of these per slice, and slices sharing a seed would draw the
-     * same admission keys in the same order - so whether an observation survived would turn on its
-     * position within its slice rather than on its weight. The trees and forests derive for the same
-     * reason; advancing a counter here is what makes each copy distinct.
+     * Independent replicas need distinct admission keys for observations at matching positions.
+     * Their merged sample would otherwise favour some positions in every replica.
      */
     override fun create(concurrency: Concurrency?) = ReservoirHistogramStat(
         capacity,

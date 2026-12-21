@@ -25,6 +25,10 @@ internal data class CounterRateState(
     val lastCounter: Double?,
     /** Epoch timestamp of [lastCounter]. */
     val lastTimestampNanos: Long,
+    val firstCounter: Double? = null,
+    val firstWeight: Double = 1.0,
+    val hasReset: Boolean = false,
+    val mergedDelta: Double = 0.0,
 ) : StatState
 
 /**
@@ -45,7 +49,12 @@ internal data class CounterRateState(
  * OS counter readings, replicated request counts). Pair with a Prometheus-style
  * scraper that periodically samples an external counter.
  *
- * **Memory:** O(1); total delta + start timestamp + `(lastCounter, lastTs)`.
+ * **Merge:** Independent snapshots pool totals and start times. They omit counter readings.
+ * Windows also use the first and last readings to join adjacent slices. When ignoring
+ * decreases, a slice that straddles the preceding high-water mark uses its average
+ * increment weight for the part above that mark.
+ *
+ * **Memory:** O(1) including the first and last readings.
  *
  * **Update:** O(1) per observation under the per-stat lock.
  *
@@ -76,6 +85,10 @@ class CounterRateStat(
     private val startTimestampNanos = concurrency.firstWriterMode().newLong(Long.MAX_VALUE)
     private val lastCounter = mode.newDouble(Double.NaN)
     private val lastTimestampNanos = mode.newLong(Long.MIN_VALUE)
+    private var firstCounter: Double? = null
+    private var firstWeight = 1.0
+    private var hasReset = false
+    private var mergedDelta = 0.0
 
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         // Only positive finite weights advance the high-water mark, preserving future counter deltas.
@@ -88,6 +101,8 @@ class CounterRateStat(
         val previousTimestamp = lastTimestampNanos.load()
 
         if (previousCounter.isNaN()) {
+            firstCounter = value
+            firstWeight = weight
             lastCounter.store(value)
             lastTimestampNanos.store(timestampNanos)
             casMin(startTimestampNanos, timestampNanos)
@@ -108,6 +123,8 @@ class CounterRateStat(
             treatDecreaseAsReset -> {
                 // Every decrease, including a reset to zero, resets the total and time anchor together.
                 // Both describe the same post-reset interval.
+                hasReset = true
+                mergedDelta = 0.0
                 totalDelta.store((value * weight).coerceAtLeast(0.0))
                 startTimestampNanos.store(timestampNanos)
                 lastCounter.store(value)
@@ -137,6 +154,7 @@ class CounterRateStat(
 
     override fun merge(values: RateResult, timestampNanos: Long) = lock.guarded {
         totalDelta.add(values.totalValue)
+        mergedDelta += values.totalValue
 
         // See RateStat.merge: an untouched shard reports its read timestamp as the start and so has no
         // window to adopt, but a zero total does not imply an untouched shard.
@@ -145,7 +163,42 @@ class CounterRateStat(
         casMin(startTimestampNanos, values.startTimestampNanos)
     }
 
-    override fun exportState(): StatState = lock.guarded {
+    // Called on the private read accumulator, with a coherent copy of each live slice.
+    internal fun appendSlice(slice: CounterRateStat) {
+        val state = slice.snapshot()
+        val previous = lastCounter.load()
+        val first = state.firstCounter
+        val last = state.lastCounter
+        if (state.hasReset) {
+            restoreState(state)
+            return
+        }
+        if (!treatDecreaseAsReset && first != null && last != null && first < previous) {
+            // Independent shard totals are unrelated to the local counter's high-water mark.
+            totalDelta.add(state.mergedDelta)
+            state.startTimestampNanos?.let { casMin(startTimestampNanos, it) }
+            if (last > previous) {
+                val share = (last - previous) / (last - first)
+                totalDelta.add((state.totalDelta - state.mergedDelta) * share)
+                lastCounter.store(last)
+                lastTimestampNanos.store(state.lastTimestampNanos)
+            }
+            return
+        }
+        if (first != null) {
+            updateLocked(first, state.startTimestampNanos ?: state.lastTimestampNanos, state.firstWeight)
+        }
+        totalDelta.add(state.totalDelta)
+        state.startTimestampNanos?.let { casMin(startTimestampNanos, it) }
+        if (last != null) {
+            lastCounter.store(last)
+            lastTimestampNanos.store(state.lastTimestampNanos)
+        }
+    }
+
+    override fun exportState(): StatState = snapshot()
+
+    private fun snapshot(): CounterRateState = lock.guarded {
         val start = startTimestampNanos.load()
         val last = lastCounter.load()
         CounterRateState(
@@ -153,6 +206,10 @@ class CounterRateStat(
             startTimestampNanos = if (start == Long.MAX_VALUE) null else start,
             lastCounter = if (last.isNaN()) null else last,
             lastTimestampNanos = lastTimestampNanos.load(),
+            firstCounter = firstCounter,
+            firstWeight = firstWeight,
+            hasReset = hasReset,
+            mergedDelta = mergedDelta,
         )
     }
 
@@ -167,6 +224,10 @@ class CounterRateStat(
             startTimestampNanos.store(restored.startTimestampNanos ?: Long.MAX_VALUE)
             lastCounter.store(restored.lastCounter ?: Double.NaN)
             lastTimestampNanos.store(restored.lastTimestampNanos)
+            firstCounter = restored.firstCounter
+            firstWeight = restored.firstWeight
+            hasReset = restored.hasReset
+            mergedDelta = restored.mergedDelta
         }
     }
 
@@ -174,6 +235,10 @@ class CounterRateStat(
         totalDelta.store(0.0)
         lastCounter.store(Double.NaN)
         lastTimestampNanos.store(Long.MIN_VALUE)
+        firstCounter = null
+        firstWeight = 1.0
+        hasReset = false
+        mergedDelta = 0.0
         startTimestampNanos.store(Long.MAX_VALUE)
     }
 }
