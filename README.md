@@ -172,8 +172,3 @@ for snapshot consistency and locking details.
 val hits = SumStat(concurrency = Concurrency.HighWrite)
 val ols = UnivariateRegressionStat(concurrency = Concurrency.Strict)
 ```
-
-The [kumulant-bench](kumulant-bench) module provides registry-based
-quality and throughput runs. Its concurrency checks cover sum, mean,
-and variance updates, merges, and snapshots under Strict, Relaxed,
-and HighWrite.

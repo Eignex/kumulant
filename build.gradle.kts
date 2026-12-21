@@ -6,5 +6,5 @@ plugins {
     id("com.eignex.publish.github") apply false
     kotlin("plugin.allopen") version "2.5.0" apply false
     kotlin("plugin.serialization") apply false
-    id("org.jetbrains.kotlinx.benchmark") version "0.4.17" apply false
+    id("org.jetbrains.kotlinx.benchmark") version "0.6.0" apply false
 }

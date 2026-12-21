@@ -6,8 +6,12 @@ import org.openjdk.jmh.runner.options.Options
 import org.openjdk.jmh.runner.options.OptionsBuilder
 import org.openjdk.jmh.runner.options.TimeValue
 
+internal val sharedStats = listOf("SumStat", "MeanStat", "VarianceStat")
+internal val sharedLevels = listOf("Strict", "Relaxed", "HighWrite")
+
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
+        "--cases" -> workloads.forEach { println(it.id) }
         "--quality" -> {
             analyzeQuality()
             analyzeCholeskyAccuracy()
@@ -35,7 +39,7 @@ internal fun benchmarkOptions(
 ): Options {
     val concurrent = options.threads.orElse(1) != 1
     val names = options.getParameter("name").orElse(
-        if (smoke) listOf("SumStat") else if (concurrent) listOf("SumStat", "MeanStat", "VarianceStat")
+        if (smoke) listOf("SumStat") else if (concurrent) sharedStats
         else allSpecs.map {
             it.name
         },
@@ -46,8 +50,8 @@ internal fun benchmarkOptions(
             "Concurrent timing selects shared stat updates; omit the benchmark filter"
         }
         require(
-            names.all { it in listOf("SumStat", "MeanStat", "VarianceStat") } &&
-                levels.all { it in listOf("Strict", "Relaxed", "HighWrite") }) {
+            names.all { it in sharedStats } &&
+                levels.all { it in sharedLevels }) {
             "Concurrent timing requires sum/mean/variance and synchronized concurrency levels"
         }
     }
