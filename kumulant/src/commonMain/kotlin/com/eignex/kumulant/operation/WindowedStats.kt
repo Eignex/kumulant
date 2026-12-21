@@ -11,6 +11,7 @@ import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.schema.runtime.StatGroup
+import com.eignex.kumulant.stat.event.CrossingSlice
 import com.eignex.kumulant.stat.event.CrossingStat
 import com.eignex.kumulant.stat.quantile.ReservoirHistogramStat
 import com.eignex.kumulant.stat.rate.CounterRateStat
@@ -71,7 +72,7 @@ private inline fun <R : Result, S : Stat<R>> S.windowedOutsideOrInside(
 internal fun <R : Result> Stat<R>.appendWindowSlice(slice: Stat<R>, timestampNanos: Long) {
     when {
         this is CounterRateStat && slice is CounterRateStat -> appendSlice(slice)
-        this is CrossingStat && slice is CrossingStat -> appendSlice(slice.read(timestampNanos))
+        this is CrossingStat && slice is CrossingSlice -> appendSlice(slice.exportState())
         this is StatGroup && slice is StatGroup -> appendSlice(slice, timestampNanos)
         else -> merge(slice.read(timestampNanos), timestampNanos)
     }
@@ -80,6 +81,7 @@ internal fun <R : Result> Stat<R>.appendWindowSlice(slice: Stat<R>, timestampNan
 // Draws belong to an epoch. Reads, validation and lost rotation races must not advance its seed.
 @Suppress("UNCHECKED_CAST")
 internal fun <R : Result> SeriesStat<R>.createWindowSlice(mode: Concurrency, start: Long): SeriesStat<R> = when (this) {
+    is CrossingStat -> CrossingSlice(level, mode) as SeriesStat<R>
     is ReservoirHistogramStat -> ReservoirHistogramStat(capacity, deriveChildSeed(seed, start), mode) as SeriesStat<R>
     is StatGroup -> createSlice(mode, start) as SeriesStat<R>
     else -> create(mode)

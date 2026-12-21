@@ -228,6 +228,7 @@ class RestorableTest {
         "RunLength" to RunLength,
         "Recency" to Recency,
         "Crossing" to Crossing(level = 1.0),
+        "WindowedCrossing" to Crossing(level = 1.0).windowed(WINDOW_MILLIS, 4),
         "Cusum" to Cusum(),
         "PageHinkley" to PageHinkley(),
         "Moments" to Moments,

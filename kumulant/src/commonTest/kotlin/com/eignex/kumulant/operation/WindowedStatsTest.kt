@@ -11,6 +11,7 @@ import com.eignex.kumulant.schema.spec.Crossing
 import com.eignex.kumulant.schema.spec.GroupStatSpec
 import com.eignex.kumulant.schema.spec.ReservoirHistogram
 import com.eignex.kumulant.schema.spec.Sum
+import com.eignex.kumulant.stat.event.CrossingResult
 import com.eignex.kumulant.stat.event.RunLengthStat
 import com.eignex.kumulant.stat.rate.RateResult
 import com.eignex.kumulant.stat.summary.MeanStat
@@ -129,6 +130,29 @@ class WindowedStatsTest {
         }
 
         assertEquals(plain.read(T9), window.read(T9))
+    }
+
+    @Test
+    fun `merged crossings do not change the first side of a populated slice`() {
+        val window = Crossing(0.0).specWindowed(10_000).materialize()
+        window.update(-1.0, T0)
+        window.update(-1.0, T3)
+        window.merge(CrossingResult(0.0, 1, 0, true), T3)
+
+        assertEquals(CrossingResult(0.0, 1, 0, false), window.read(T9))
+    }
+
+    @Test
+    fun `restored crossing windows use a donated baseline only after the local predecessor expires`() {
+        val window = Crossing(0.0).specWindowed(10_000).materialize()
+        window.update(-1.0, T0)
+        window.merge(CrossingResult(0.0, 1, 0, true), T3)
+        window.update(-1.0, T3 + 1L)
+        val restored = window.create()
+        restored.restoreState(window.exportState())
+
+        assertEquals(CrossingResult(0.0, 1, 0, false), restored.read(T9))
+        assertEquals(CrossingResult(0.0, 1, 1, false), restored.read(T11))
     }
 
     @Test

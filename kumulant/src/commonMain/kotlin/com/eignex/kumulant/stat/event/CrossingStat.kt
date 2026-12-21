@@ -103,20 +103,19 @@ class CrossingStat(
         }
     }
 
-    internal fun appendSlice(values: CrossingResult) {
-        val end = values.endedAtOrAboveLevel
+    internal fun appendSlice(slice: CrossingSliceState) {
+        val previous = if (initialized.load() == 0L) slice.donatedBaseline else lastSide.load() == 1L
+        val start = slice.firstSide
+        if (previous != null && start != null && previous != start) {
+            if (start) ups.add(1L) else downs.add(1L)
+        }
+        val end = slice.counts.endedAtOrAboveLevel ?: previous
         if (end != null) {
-            // Each crossing flips sides, so parity recovers the first side without storing it.
-            val odd = (values.upCrossings + values.downCrossings) % 2L != 0L
-            val start = end xor odd
-            if (initialized.load() != 0L && start != (lastSide.load() == 1L)) {
-                if (start) ups.add(1L) else downs.add(1L)
-            }
             lastSide.store(if (end) 1L else 0L)
             initialized.store(1L)
         }
-        ups.add(values.upCrossings)
-        downs.add(values.downCrossings)
+        ups.add(slice.counts.upCrossings)
+        downs.add(slice.counts.downCrossings)
     }
 
     override fun reset() {
