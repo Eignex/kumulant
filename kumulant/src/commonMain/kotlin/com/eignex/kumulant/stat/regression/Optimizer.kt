@@ -3,13 +3,21 @@ package com.eignex.kumulant.stat.regression
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.kumulant.schema.expr.ScalarExpr
+import com.eignex.kumulant.schema.optimizer.Adam
+import com.eignex.kumulant.schema.optimizer.OptimizerSpec
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.DoubleCell
 import com.eignex.util.concurrent.DoubleCellArray
 import com.eignex.util.concurrent.LongCell
 import com.eignex.util.concurrent.getValue
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlin.math.pow
 import kotlin.math.sqrt
+
+// Adam decays moments and moves coefficients even where a sparse input omits a zero.
+internal fun Vector.gradientFeatures(optimizer: OptimizerSpec): Vector =
+    if (optimizer is Adam && this !is DenseVector) DenseVector.wrap(toDoubleArray()) else this
 
 /**
  * Online optimizer strategy. Given a per-coordinate raw gradient, returns the

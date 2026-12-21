@@ -14,8 +14,10 @@ import com.eignex.kumulant.schema.optimizer.Sgd
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stat.regression.Optimizer
 import com.eignex.kumulant.stat.regression.exportMoments
+import com.eignex.kumulant.stat.regression.gradientFeatures
 import com.eignex.kumulant.stat.regression.restoreMoments
 import com.eignex.kumulant.stat.regression.validateMoments
+import com.eignex.kumulant.stream.serializedLock
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.DoubleCell
@@ -48,12 +50,12 @@ import kotlin.math.pow
  *
  * **Memory:** O([featureSize]); weights vector, bias, plus optimizer aux state.
  *
- * **Update:** O(nnz(x)) per observation under [Penalty.None]; the L1/L2 paths add
- * lazy-update bookkeeping with the same asymptotic cost.
+ * **Update:** SGD visits stored features, with an occasional full pass to rescale L2
+ * coefficients. Adam visits all features because momentum persists at zero gradient.
  *
- * **Concurrency:** Welford-coupled per-slot atomic under [Concurrency.Relaxed]
- * (HOGWILD-style asynchronous SGD), serialised under [Concurrency.Strict] /
- * [Concurrency.HighWrite].
+ * **Concurrency:** Unpenalised [Concurrency.Relaxed] updates use per-slot atomics.
+ * Lazy penalties couple every coefficient to shared state and serialise all concurrent
+ * updates. [Concurrency.Strict] and [Concurrency.HighWrite] also lock unpenalised updates.
  *
  * @sample com.eignex.kumulant.samples.regressionUpdate
  */
@@ -85,7 +87,7 @@ class StochasticRegressionStat(
     private val biasOpt: Optimizer = biasOptimizer.materialize(1, concurrency)
 
     private val mode = concurrency.welfordMode()
-    private val lock = concurrency.welfordLock()
+    private val lock = if (penalty == Penalty.None) concurrency.welfordLock() else concurrency.serializedLock()
     private val weightsCell = mode.newDoubleArray(featureSize)
     private val biasCell = mode.newDouble(0.0)
     private val totalWeightsCell = mode.newDouble(0.0)
@@ -133,20 +135,17 @@ class StochasticRegressionStat(
         x.requireFeatureSize(featureSize)
         if (weight.isNotPositiveWeight()) return
         lock.guarded {
-            stepCell.addAndGet(1L)
-
             var dot = 0.0
             x.forEachStored { i, v -> dot += effectiveWeight(i) * v }
             val etaPred = biasCell.load() + dot
             val mu = link.invMean(etaPred)
             val negResidual = mu - y
-            sseCell.add(link.loss(etaPred, y) * weight)
 
             when (val p = penalty) {
                 Penalty.None -> {
                     weightOpt.advance()
                     biasOpt.advance()
-                    x.forEachStored { i, v ->
+                    x.gradientFeatures(optimizer).forEachStored { i, v ->
                         val grad = negResidual * v
                         weightsCell.add(i, weightOpt.computeDelta(i, grad, weight))
                     }
@@ -154,88 +153,55 @@ class StochasticRegressionStat(
                 }
 
                 is Penalty.L2 -> {
-                    val eta = requireSgdLearningRate().eval(stepCell.load().toDouble())
-                    val etaBias = requireSgdBiasRate().eval(stepCell.load().toDouble())
+                    val eta = requireSgdLearningRate().eval((stepCell.load() + 1L).toDouble())
+                    val etaBias = requireSgdBiasRate().eval((stepCell.load() + 1L).toDouble())
                     // Compounded over the weight rather than linearised: a weight-w observation is
                     // w unit updates, and 1 - eta*w*lambda goes non-positive on legal caller data.
                     val decay = 1.0 - eta * p.lambda
                     require(decay > 0.0) {
                         "L2 decay factor must stay positive: 1 - eta*lambda = $decay"
                     }
-                    val factor = decay.pow(weight)
-                    val scale = casMultiply(requireL2Scale(), factor)
+                    val scale = decayWeights(decay.pow(weight))
                     val coeff = -eta * weight * negResidual
                     x.forEachStored { i, v -> weightsCell.add(i, coeff * v / scale) }
-                    if (scale < 1e-12) foldL2Scale()
                     biasCell.add(-etaBias * weight * negResidual)
                 }
 
                 is Penalty.L1 -> {
-                    val eta = requireSgdLearningRate().eval(stepCell.load().toDouble())
-                    val etaBias = requireSgdBiasRate().eval(stepCell.load().toDouble())
+                    val eta = requireSgdLearningRate().eval((stepCell.load() + 1L).toDouble())
+                    val etaBias = requireSgdBiasRate().eval((stepCell.load() + 1L).toDouble())
                     val pending = requireL1Pending().addAndGet(eta * weight * p.lambda)
                     val coeff = -eta * weight * negResidual
                     x.forEachStored { i, v -> applyL1AndStep(i, pending, coeff * v) }
                     biasCell.add(-etaBias * weight * negResidual)
                 }
             }
+            stepCell.add(1L)
+            sseCell.add(link.loss(etaPred, y) * weight)
             totalWeightsCell.add(weight)
         }
     }
 
-    private fun casMultiply(cell: DoubleCell, factor: Double): Double {
-        while (true) {
-            val current = cell.load()
-            val next = current * factor
-            if (cell.compareAndSet(current, next)) return next
+    private fun decayWeights(factor: Double): Double {
+        val cell = requireL2Scale()
+        val scale = cell.load() * factor
+        if (scale >= 1e-12) {
+            cell.store(scale)
+            return scale
         }
-    }
-
-    private fun foldL2Scale() {
-        val scaleCell = requireL2Scale()
-        val scale = scaleCell.load()
-        if (scale == 1.0) return
-        if (!scaleCell.compareAndSet(scale, 1.0)) return
-        for (i in 0 until featureSize) {
-            while (true) {
-                val w = weightsCell.load(i)
-                if (weightsCell.compareAndSet(i, w, w * scale)) break
-            }
-        }
+        // Fold before dividing the gradient by the scale, which can underflow to zero.
+        for (i in 0 until featureSize) weightsCell.store(i, weightsCell.load(i) * scale)
+        cell.store(1.0)
+        return 1.0
     }
 
     private fun applyL1AndStep(i: Int, pending: Double, delta: Double) {
-        val lastAppliedCell = requireL1LastApplied()
-        val threshold = pending - lastAppliedCell.load(i)
-        while (true) {
-            val stored = weightsCell.load(i)
-            val thresholded = softThreshold(stored, threshold)
-            val next = thresholded + delta
-            if (weightsCell.compareAndSet(i, stored, next)) {
-                lastAppliedCell.store(i, pending)
-                return
-            }
-        }
+        weightsCell.store(i, effectiveWeight(i) + delta)
+        requireL1LastApplied().store(i, pending)
     }
 
     override fun read(timestampNanos: Long): StochasticRegressionResult = lock.guarded {
         val materialised = DoubleArray(featureSize) { effectiveWeight(it) }
-        when (penalty) {
-            Penalty.None -> {}
-
-            is Penalty.L2 -> {
-                for (i in 0 until featureSize) weightsCell.store(i, materialised[i])
-                requireL2Scale().store(1.0)
-            }
-
-            is Penalty.L1 -> {
-                val pending = requireL1Pending().load()
-                for (i in 0 until featureSize) {
-                    weightsCell.store(i, materialised[i])
-                    requireL1LastApplied().store(i, pending)
-                }
-            }
-        }
         StochasticRegressionResult(
             weights = DenseVector.wrap(materialised),
             bias = biasCell.load(),
@@ -279,16 +245,14 @@ class StochasticRegressionStat(
         }
     }
 
-    // Reading folds any lazy penalty into the weights, so the weights alone carry it on.
-    override fun exportState(): StatState {
-        val snapshot = read()
-        return StochasticRegressionState(
-            weights = snapshot.weights.values,
-            bias = snapshot.bias,
-            totalWeights = snapshot.totalWeights,
-            step = snapshot.step,
-            link = snapshot.link,
-            sse = snapshot.sse,
+    override fun exportState(): StatState = lock.guarded {
+        StochasticRegressionState(
+            weights = DoubleArray(featureSize) { effectiveWeight(it) },
+            bias = biasCell.load(),
+            totalWeights = totalWeightsCell.load(),
+            step = stepCell.load(),
+            link = link,
+            sse = sseCell.load(),
             updaterState = weightOpt.exportMoments() + biasOpt.exportMoments(),
         )
     }

@@ -17,6 +17,18 @@ import kotlin.test.assertTrue
 
 class SoftmaxRegressionStatTest {
     @Test
+    fun `Adam applies momentum at implicit zero features`() {
+        val dense = SoftmaxRegressionStat(2, 3, Adam())
+        val sparse = dense.create()
+        for (stat in listOf(dense, sparse)) stat.update(doubleArrayOf(1.0, 0.0), 1.0)
+
+        dense.update(doubleArrayOf(0.0, 1.0), 2.0)
+        sparse.update(SparseVector.of(2, intArrayOf(1), doubleArrayOf(1.0)), 2.0)
+
+        assertTrue(dense.read().weights.values.contentEquals(sparse.read().weights.values))
+    }
+
+    @Test
     fun `editing snapshot parameters does not change the model`() {
         val stat = SoftmaxRegressionStat(featureSize = 2, numClasses = 3)
         stat.update(DenseVector.of(doubleArrayOf(2.0, -3.0)), 1.0)
