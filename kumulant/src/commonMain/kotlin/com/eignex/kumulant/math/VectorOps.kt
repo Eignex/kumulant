@@ -23,7 +23,7 @@ internal infix fun Vector.dot(other: DoubleArray): Double {
     return dotDense(other, 0, 1)
 }
 
-private fun Vector.dotDense(data: DoubleArray, offset: Int, stride: Int): Double {
+internal fun Vector.dotDense(data: DoubleArray, offset: Int, stride: Int): Double {
     if (this is DenseVector) return koblas.dot(size, data, values, offset, stride, this.offset, this.stride)
     var total = 0.0
     forEachStored { i, value -> total += value * data[offset + i * stride] }
@@ -58,14 +58,10 @@ private fun sparseDot(a: SparseVector, b: SparseVector): Double {
     return total
 }
 
-internal fun Vector.sum(): Double = when (this) {
-    is DenseVector -> koblas.sum(size, values, offset, stride)
-    is SparseVector -> koblas.sum(nnz, values)
-    else -> {
-        var total = 0.0
-        for (i in 0 until size) total += this[i]
-        total
-    }
+internal fun Vector.sum(): Double {
+    var total = 0.0
+    forEachStored { _, value -> total += value }
+    return total
 }
 
 internal fun Vector.norm(): Double = when (this) {

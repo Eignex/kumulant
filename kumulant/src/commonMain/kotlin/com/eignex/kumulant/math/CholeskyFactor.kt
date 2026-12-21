@@ -150,7 +150,12 @@ class CholeskyFactor internal constructor(private val lower: DenseMatrix) {
         val result = DenseMatrix.zero(order, order)
         for (j in 0 until size) {
             lower.values.copyInto(result.values, j * order, j * size, (j + 1) * size)
-            for (i in 0 until added) result[size + i, j] = projected[j, i]
+            if (added > 0) {
+                koblas.copy(
+                    added, projected.values, result.values,
+                    xOffset = j, xStride = size, yOffset = j * order + size,
+                )
+            }
         }
         for (j in 0 until added) {
             schur.values.copyInto(result.values, (size + j) * order + size, j * added, (j + 1) * added)

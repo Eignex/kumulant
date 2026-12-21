@@ -38,7 +38,7 @@ data class ClassCountsResult(
     }
 
     /** Total weight summed across all classes. */
-    override val totalWeights: Double get() = koblas.sum(numClasses, counts)
+    override val totalWeights: Double get() = counts.sum()
 
     /** Class probabilities; uniform when no observations have been seen yet. */
     fun probabilities(): DoubleArray {

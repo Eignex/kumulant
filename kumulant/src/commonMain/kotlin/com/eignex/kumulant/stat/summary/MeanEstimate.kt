@@ -1,8 +1,8 @@
 package com.eignex.kumulant.stat.summary
 
 import com.eignex.koblas.koblas
+import com.eignex.kumulant.math.copyInto
 import com.eignex.kumulant.math.dot
-import com.eignex.kumulant.math.sum
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector
 import com.eignex.util.linalg.forEachStored
@@ -58,7 +58,8 @@ fun estimateMean(values: Vector, weights: Vector? = null, noiseVariances: Vector
     }
     require(maximum > 0.0)
     for (i in 0 until normalized.size) normalized[i] = normalized[i] / maximum
-    koblas.scale(normalized.size, 1.0 / normalized.sum(), normalized.values)
+    val total = koblas.asum(normalized.size, normalized.values)
+    koblas.scale(normalized.size, 1.0 / total, normalized.values)
     val squareSum = normalized dot normalized
     val moments = VarianceStat()
     for (i in 0 until values.size) moments.update(values[i], 0L, normalized[i])
@@ -90,5 +91,12 @@ fun estimateMean(values: Vector, weights: Vector? = null, noiseVariances: Vector
 /** Estimate paired left-minus-right differences without assuming independent responses within a pair. */
 fun pairedMeanDifference(left: Vector, right: Vector): MeanEstimate {
     require(left.size == right.size)
-    return estimateMean(DenseVector.wrap(DoubleArray(left.size) { left[it] - right[it] }))
+    val differences = DoubleArray(left.size)
+    left.copyInto(differences)
+    if (right is DenseVector) {
+        koblas.axpy(right.size, -1.0, right.values, differences, xOffset = right.offset, xStride = right.stride)
+    } else {
+        right.forEachStored { i, value -> differences[i] -= value }
+    }
+    return estimateMean(DenseVector.wrap(differences))
 }

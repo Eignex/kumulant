@@ -89,50 +89,6 @@ internal fun DenseMatrix.choleskySolveInto(b: DoubleArray, out: DoubleArray): Do
     return out
 }
 
-internal fun DenseMatrix.choleskyInverse(): DenseMatrix = choleskyInvertInto(DenseMatrix.zero(rows, cols))
-
-internal fun DenseMatrix.choleskyInvertInto(out: DenseMatrix): DenseMatrix {
-    require(rows == cols) { "cholesky factor must be square" }
-    require(out.rows == rows && out.cols == rows) { "inverse destination must be ${rows}x$rows" }
-    require(out.values !== values) { "inverse destination must not share the factor's storage" }
-    val n = rows
-    if (offset != 0 || leadingDimension != n || values.size != n * n) {
-        val factor = copy()
-        return factor.choleskyInvertInto(out)
-    }
-    if (out.offset != 0 || out.leadingDimension != n || out.values.size != n * n) {
-        val inverse = choleskyInverse()
-        out.copyFrom(inverse)
-        return out
-    }
-    if (n > CHOLESKY_BLOCK) return invertCholeskyPanels(out)
-    val ld = values
-    val kernels = koblas
-    val invd = out.values
-    val y = DoubleArray(n)
-    for (j in 0 until n) {
-        y.fill(0.0, j, n)
-        y[j] = 1.0
-        for (c in j until n) {
-            val base = c + c * n
-            val yc = y[c] / ld[base]
-            y[c] = yc
-            if (yc != 0.0) {
-                kernels.axpy(n - c - 1, -yc, ld, y, xOffset = base + 1, yOffset = c + 1)
-            }
-        }
-        for (i in n - 1 downTo j) {
-            val base = i + i * n
-            y[i] = (y[i] - kernels.dot(n - i - 1, ld, y, xOffset = base + 1, yOffset = i + 1)) / ld[base]
-        }
-        for (i in j until n) {
-            invd[i + j * n] = y[i]
-            invd[j + i * n] = y[i]
-        }
-    }
-    return out
-}
-
 internal fun DenseMatrix.cholesky(policy: CholeskyPolicy = CholeskyPolicy.Strict): DenseMatrix =
     choleskyInto(DenseMatrix.zero(rows, cols), policy)
 

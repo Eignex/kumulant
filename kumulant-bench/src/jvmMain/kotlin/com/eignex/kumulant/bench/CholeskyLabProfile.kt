@@ -45,7 +45,9 @@ fun main(arguments: Array<String>) {
     val backends = if ("--simd-only" in args) listOf("simd") else listOf("scalar", "simd")
     for (backend in backends) {
         val directory = File(output, backend).apply { check(mkdir()) }
-        val command = listOf(java, "--enable-native-access=ALL-UNNAMED", "-Xms512m", "-Xmx512m") +
+        val command = listOf(
+            java, "-Dkoblas.engine=$backend", "--enable-native-access=ALL-UNNAMED", "-Xms512m", "-Xmx512m",
+        ) +
             (if (backend == "simd") listOf("--add-modules=jdk.incubator.vector") else emptyList()) +
             listOf("-cp", classpath, "com.eignex.kumulant.bench.BenchmarkMainKt")
         File(directory, "run.txt").writeText(
@@ -56,7 +58,7 @@ fun main(arguments: Array<String>) {
         val quality = ProcessBuilder(command + "--quality").redirectErrorStream(true)
             .redirectOutput(File(directory, "quality.txt")).start()
         check(quality.waitFor() == 0) { "$backend quality failed" }
-        val expected = if (backend == "simd") "KoblasEngine(simd(" else "KoblasEngine(scalar/"
+        val expected = if (backend == "simd") "backend=jvm-simd" else "backend=scalar"
         check(File(directory, "quality.txt").readText().contains(expected)) {
             "$backend backend did not resolve; inspect quality.txt"
         }

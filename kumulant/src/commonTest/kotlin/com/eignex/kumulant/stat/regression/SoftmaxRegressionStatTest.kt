@@ -118,6 +118,19 @@ class SoftmaxRegressionStatTest {
     }
 
     @Test
+    fun `single class logits respect matrix views and reversed feature strides`() {
+        val weights = DenseMatrix.zero(5, 4).view(1, 1, 3, 2)
+        weights[1, 0] = 2.0
+        weights[1, 1] = -3.0
+        val result = SoftmaxRegressionResult(
+            2, 3, weights, DenseVector.of(doubleArrayOf(0.0, 0.5, 0.0)), 0.0, 0L, 0.0,
+        )
+        val features = DenseVector.wrap(doubleArrayOf(4.0, 99.0, 5.0), 2, 2, -2)
+
+        assertEquals(-1.5, result.logit(features, 1))
+    }
+
+    @Test
     fun `destination scoring accepts dense sparse strided and custom vectors`() {
         val result = SoftmaxRegressionResult(
             featureSize = 2,

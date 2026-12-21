@@ -12,6 +12,7 @@ import com.eignex.kumulant.core.requireFeatureSize
 import com.eignex.kumulant.core.requirePositiveFeatureSize
 import com.eignex.kumulant.core.requireState
 import com.eignex.kumulant.math.PROBABILITY_FLOOR
+import com.eignex.kumulant.math.dotDense
 import com.eignex.kumulant.math.softmaxInPlace
 import com.eignex.kumulant.schema.optimizer.OptimizerSpec
 import com.eignex.kumulant.stat.StatDefaults
@@ -61,12 +62,9 @@ data class SoftmaxRegressionResult(
     /** Linear predictor for class [k]: `biases[k] + weights[k] . x`. */
     fun logit(x: Vector, k: Int): Double {
         x.requireFeatureSize(featureSize)
-        var s = biases[k]
-        // Walk what x stores rather than every feature index. Reading a sparse x position by
-        // position binary-searches its stored indices on each one, so a handful of nonzeros would
-        // cost featureSize searches; an unstored position contributes nothing to the sum anyway.
-        x.forEachStored { i, v -> s += weights[k, i] * v }
-        return s
+        val bias = biases[k]
+        if (featureSize == 0) return bias
+        return bias + x.dotDense(weights.values, weights.offset + k, weights.leadingDimension)
     }
 
     /** Writes the per-class logits for [x] into [destination]. */

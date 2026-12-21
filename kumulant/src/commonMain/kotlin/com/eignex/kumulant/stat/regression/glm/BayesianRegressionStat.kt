@@ -23,6 +23,7 @@ import com.eignex.kumulant.math.choleskyRankUpdate
 import com.eignex.kumulant.math.choleskySolveInto
 import com.eignex.kumulant.math.copyInto
 import com.eignex.kumulant.math.dot
+import com.eignex.kumulant.math.mirrorLowerTriangle
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.serializedLock
 import com.eignex.util.concurrent.guarded
@@ -135,7 +136,7 @@ class BayesianRegressionStat(
 
     // priorInfo = H_prior * mu_prior, the natural-form contribution from the prior.
     private val priorInfo = DoubleArray(featureSize).also {
-        koblas.gemv(featureSize, featureSize, 1.0, priorPrecisionMatrix.values, initialWeights, 0.0, it)
+        koblas.symv(featureSize, 1.0, priorPrecisionMatrix.values, initialWeights, 0.0, it)
     }
 
     private val lock = concurrency.serializedLock()
@@ -378,7 +379,7 @@ class BayesianRegressionStat(
             }
 
             val weights = DoubleArray(snapshots.size) { weight(snapshots[it]) }
-            val wTotal = koblas.sum(weights.size, weights)
+            val wTotal = weights.sum()
             require(wTotal > 0.0) { "fitPopulationPrior: sum of weights must be positive, got $wTotal" }
 
             // mu_pop = weighted mean of per-instance posterior means.
@@ -413,10 +414,7 @@ class BayesianRegressionStat(
                 koblas.axpy(n, -1.0, muPop, deviation)
                 koblas.syr(n, wi, deviation, sigmaPop.values, lower = true)
             }
-            // Reflect the lower triangle after syr to publish a symmetric covariance.
-            for (i in 0 until n) {
-                for (j in i + 1 until n) sigmaPop[i, j] = sigmaPop[j, i]
-            }
+            sigmaPop.mirrorLowerTriangle()
 
             return PopulationPrior(
                 mean = DenseVector.of(muPop),

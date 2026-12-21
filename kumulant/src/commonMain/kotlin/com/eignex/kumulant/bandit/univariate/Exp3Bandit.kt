@@ -113,7 +113,7 @@ class Exp3Bandit(
     /** Current play distribution: weight-normalised softmax blended with uniform [gamma]. */
     fun playDistribution(): DoubleArray {
         val w = relativeWeights()
-        val sumW = koblas.sum(w.size, w)
+        val sumW = koblas.asum(w.size, w)
         // Invalid totals cannot be normalised; uniform sampling keeps every arm reachable.
         if (!(sumW > 0.0) || !sumW.isFinite()) return DoubleArray(nbrArms) { 1.0 / nbrArms }
         val uniform = gamma / nbrArms
@@ -143,7 +143,7 @@ class Exp3Bandit(
     /** Current per-arm weights, normalised to sum to 1. */
     internal fun armWeights(): DoubleArray {
         val out = relativeWeights()
-        val s = koblas.sum(out.size, out)
+        val s = koblas.asum(out.size, out)
         if (s > 0.0) koblas.scale(out.size, 1.0 / s, out)
         return out
     }

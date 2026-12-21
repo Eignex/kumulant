@@ -105,6 +105,15 @@ class MeanEstimateTest {
     }
 
     @Test
+    fun `paired differences align sparse and strided observations by index`() {
+        val sparse = SparseVector.of(3, intArrayOf(0, 2), doubleArrayOf(1.0, 3.0))
+        val strided = DenseVector.wrap(doubleArrayOf(5.0, 9.0, 2.0, 9.0, 3.0), 4, 3, -2)
+
+        assertEquals(2.0, pairedMeanDifference(strided, sparse).mean)
+        assertEquals(-2.0, pairedMeanDifference(sparse, strided).mean)
+    }
+
+    @Test
     fun `paired differences retain correlation instead of summing marginal variances`() {
         val result = pairedMeanDifference(
             DenseVector.of(doubleArrayOf(101.0, 201.0, 301.0)),

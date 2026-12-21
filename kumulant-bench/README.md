@@ -162,8 +162,8 @@ its selected operation. The prepared Native runner first runs scalar JVM referen
 quality, then Native Cholesky diagnostics and optional Native stress checks.
 Native fixture tests run during preparation. Native stat/bandit timing is serial;
 the Native concurrency preservation checks and multithreaded timing are unavailable.
-Native selects the host's default Koblas engine, which can include an installed
-vendor library; its actual backend, vendor, library and thread evidence are retained.
+Native uses the default Koblas engine unless `KOBLAS_ENGINE` selects another.
+Reports record the engine name and any bound BLAS vendor.
 
 The planner declares both Native executables as SDK inputs, so preparation hashes
 and relocates them with the source bundle. Runtime resolves them from

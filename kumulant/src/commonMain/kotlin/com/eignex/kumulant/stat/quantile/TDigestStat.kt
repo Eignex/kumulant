@@ -163,7 +163,7 @@ class TDigestStat(
     private fun drainLocked() {
         val size = bufferSize
         if (size == 0) return
-        val bufferedWeight = koblas.sum(size, bufferWeights)
+        val bufferedWeight = koblas.asum(size, bufferWeights)
         totalWeight += bufferedWeight
         compressInto(buffer, bufferWeights, size)
         bufferSize = 0
