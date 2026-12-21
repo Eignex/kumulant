@@ -1,6 +1,7 @@
 package com.eignex.kumulant.operation
 
 import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.serializedLock
@@ -27,11 +28,12 @@ internal class LagBuffer(private val k: Int, concurrency: Concurrency) {
         }
     }
 
-    /** The values still to be paired with a later update, oldest first. */
-    fun export(): List<Double> = lock.guarded {
+    // A checkpoint must pair the history with the delegate at the same tick.
+    inline fun export(exportDelegate: () -> StatState): LagState = lock.guarded {
         val n = tick.load()
         val held = minOf(n, k.toLong()).toInt()
-        List(held) { i -> ring.load(((n - held + i) % k).toInt()) }
+        val history = List(held) { i -> ring.load(((n - held + i) % k).toInt()) }
+        LagState(history, exportDelegate())
     }
 
     fun validate(history: List<Double>) =

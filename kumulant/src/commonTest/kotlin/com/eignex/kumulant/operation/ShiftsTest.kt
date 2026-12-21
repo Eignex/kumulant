@@ -1,7 +1,12 @@
 package com.eignex.kumulant.operation
 
 import com.eignex.kumulant.DELTA
+import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.stat.summary.RangeResult
+import com.eignex.kumulant.stat.summary.RangeStat
 import com.eignex.kumulant.stat.summary.SumStat
+import com.eignex.kumulant.stream.runConcurrently
+import com.eignex.util.concurrent.AtomicCells
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,6 +14,37 @@ import kotlin.test.assertFailsWith
 private const val NS_PER_SEC = 1_000_000_000L
 
 class ShiftsTest {
+
+    @Test
+    fun `concurrent samples from a straight line have a constant derivative`() {
+        val stat = RangeStat(Concurrency.Strict).derivative()
+        val time = AtomicCells.newLong()
+        stat.update(0.0, 0L)
+
+        runConcurrently(4, 2000) { _, _ ->
+            val seconds = time.addAndGet(1L)
+            stat.update(seconds.toDouble(), seconds * NS_PER_SEC)
+        }
+
+        assertEquals(RangeResult(1.0, 1.0), stat.read())
+    }
+
+    @Test
+    fun `restoring concurrent difference checkpoints preserves the telescoping sum`() {
+        val stat = SumStat(Concurrency.Strict).diff()
+        val copy = stat.create()
+        stat.update(0.0)
+
+        runConcurrently(2, 1000) { thread, i ->
+            if (thread == 0) {
+                stat.update(i.toDouble())
+            } else {
+                copy.restoreState(stat.exportState())
+                copy.update(1000.0)
+                assertEquals(1000.0, copy.read().sum)
+            }
+        }
+    }
 
     @Test
     fun `lag of 1 forwards previous value and suppresses the first update`() {

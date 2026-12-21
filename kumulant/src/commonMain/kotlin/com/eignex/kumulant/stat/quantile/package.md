@@ -59,8 +59,8 @@ independent additive cells.
 Concurrent modes preserve per-cell updates, with JVM striped adders under
 [com.eignex.kumulant.core.Concurrency.HighWrite]; multi-bin reads are not atomic.
 [ReservoirHistogramStat] locks updates, merges, and reads under Strict and
-HighWrite. Relaxed admission uses CAS with a separate RNG lock and can expose
-mismatched keys and values during a read. [FrugalQuantileStat] locks steps under
+HighWrite. Relaxed admission draws from an atomic counter and uses CAS to
+keep each key and value together. Reads can span several updates. [FrugalQuantileStat] locks steps under
 Strict and HighWrite and uses atomic updates under Relaxed; estimates depend
 on observation order. [TDigestStat] locks its body under every concurrent mode.
 [com.eignex.kumulant.core.Concurrency.None] provides no synchronisation.

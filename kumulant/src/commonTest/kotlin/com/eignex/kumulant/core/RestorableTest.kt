@@ -905,7 +905,6 @@ class RestorableTest {
     // Stats whose updates draw random numbers; a restore starts them on a fresh stream.
     private val randomized: Set<StatSpec> = setOf(
         Moments.sample(0.5, seed = 3L),
-        ReservoirHistogram(capacity = 16, seed = 5L),
         forestRegression,
         forestClassifier,
         pairedSample,

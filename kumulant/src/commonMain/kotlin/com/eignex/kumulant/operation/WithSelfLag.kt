@@ -33,7 +33,7 @@ internal class WithSelfLagSeriesStat<R : Result>(private val delegate: PairedSta
 
     override fun reset() = history.reset { delegate.reset() }
 
-    override fun exportState(): LagState = LagState(history.export(), delegate.exportState())
+    override fun exportState(): LagState = history.export { delegate.exportState() }
 
     override fun validateState(state: StatState) {
         val restored = state.requireState<LagState>(this)

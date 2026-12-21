@@ -7,8 +7,10 @@ import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
+import com.eignex.kumulant.core.momentCorrection
 import com.eignex.kumulant.core.requireLiveWeight
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.core.weightedMeanIncrement
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.guarded
@@ -92,8 +94,8 @@ class VarianceStat(override val concurrency: Concurrency = Concurrency.None) : S
         val w2 = values.totalWeights
         val nextW = totalWeights.addAndGet(w2)
         val delta = values.mean - mean.load()
-        mean.add(delta * (w2 / nextW))
-        sst.add(values.variance * w2 + (delta * delta) * (w1 * w2 / nextW))
+        mean.add(weightedMeanIncrement(delta, w2, nextW))
+        sst.add(values.variance * w2 + momentCorrection(w1, w2, nextW, delta))
     }
 
     override fun reset() = lock.guarded {

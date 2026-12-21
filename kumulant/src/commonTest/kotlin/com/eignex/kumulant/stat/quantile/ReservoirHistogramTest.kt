@@ -2,12 +2,65 @@ package com.eignex.kumulant.stat.quantile
 
 import com.eignex.kumulant.core.Concurrency
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ReservoirHistogramTest {
+
+    @Test
+    fun `restored admission continues the seeded stream after rejected draws`() {
+        val original = ReservoirHistogramStat(capacity = 5, seed = 42)
+        repeat(100) { original.update(it.toDouble()) }
+        val restored = ReservoirHistogramStat(capacity = 5, seed = 42)
+        restored.restoreState(original.exportState())
+
+        for (i in 100 until 200) {
+            original.update(i.toDouble())
+            restored.update(i.toDouble())
+        }
+
+        assertEquals(original.read(), restored.read())
+    }
+
+    @Test
+    fun `uniform weight scaling preserves reservoir selection at both priority extremes`() {
+        val unit = ReservoirHistogramStat(capacity = 5, seed = 42)
+        repeat(1000) { unit.update(it.toDouble()) }
+        for (weight in listOf(Double.MIN_VALUE, 1e-9, 1e13, 1e18, Double.MAX_VALUE)) {
+            val scaled = ReservoirHistogramStat(capacity = 5, seed = 42)
+
+            repeat(1000) { scaled.update(it.toDouble(), weight = weight) }
+
+            assertContentEquals(unit.read().values, scaled.read().values, "weight=$weight")
+        }
+    }
+
+    @Test
+    fun `extreme priorities remain ordered across merges with ordinary keys`() {
+        val stat = ReservoirHistogramStat(capacity = 2, seed = 1)
+        val shard = ReservoirHistogramStat(capacity = 2, seed = 2)
+        shard.update(1.0, weight = 1e-9)
+        shard.update(3.0, weight = 1e18)
+        stat.update(2.0)
+
+        stat.merge(shard.read())
+
+        assertEquals(setOf(2.0, 3.0), stat.read().values.toSet())
+    }
+
+    @Test
+    fun `raw and logarithmic priorities compete on the same scale`() {
+        val stat = ReservoirHistogramStat(capacity = 1, seed = 42)
+        val raw = ReservoirResult(doubleArrayOf(1.0), doubleArrayOf(1.0 - 1e-14), 1, 1L, 1.0)
+        stat.restoreState(raw)
+
+        stat.update(2.0, weight = 1e10)
+
+        assertEquals(1.0, stat.read().values.single())
+    }
 
     @Test
     fun `weighted admission matches sequential scan across modes`() {

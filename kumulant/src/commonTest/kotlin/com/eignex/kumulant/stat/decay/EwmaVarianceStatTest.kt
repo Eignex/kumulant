@@ -2,11 +2,32 @@ package com.eignex.kumulant.stat.decay
 
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import kotlin.math.exp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class EwmaVarianceStatTest {
+
+    @Test
+    fun `a single observation contributes no variance even when its mean rounds up`() {
+        val stat = EwmaVarianceStat(alpha = 0.2)
+
+        stat.update(7.0)
+
+        assertEquals(0.0, stat.read().variance)
+    }
+
+    @Test
+    fun `variance of close observations at a large offset matches their decayed weights`() {
+        val stat = EwmaVarianceStat(alpha = 0.2)
+        val decay = exp(-stat.alpha)
+
+        stat.update(3e9)
+        stat.update(3e9 + 2.0)
+
+        assertEquals(4.0 * decay / ((1.0 + decay) * (1.0 + decay)), stat.read().variance, 1e-6)
+    }
 
     @Test
     fun `EwmaVarianceStat tracking volatility shift`() {
