@@ -100,7 +100,9 @@ class ResampleTest {
     fun `a rejected downdate leaves the bucket as it was`() {
         val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Mean)
         stat.update(value = 10.0, timestampNanos = 10_000_000L, weight = 1.0)
-        runCatching { stat.update(value = 20.0, timestampNanos = 50_000_000L, weight = -1.0) }
+        assertFailsWith<IllegalArgumentException> {
+            stat.update(value = 20.0, timestampNanos = 50_000_000L, weight = -1.0)
+        }
         stat.update(value = 7.0, timestampNanos = 150_000_000L, weight = 1.0)
         assertEquals(10.0, stat.read().sum, DELTA)
     }

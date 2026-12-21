@@ -444,7 +444,7 @@ class RestorableTest {
             val right = Random(11)
             for (step in 1..CONTINUATION) {
                 time += left.nextLong(1L, 1_000_000_000L)
-                right.nextLong(1L, 1_000_000_000L)
+                val _ = right.nextLong(1L, 1_000_000_000L)
                 original.feed(left, time)
                 restored.feed(right, time)
                 if (randomized || step % READ_EVERY != 0) continue
@@ -759,7 +759,7 @@ class RestorableTest {
             val originalRandom = ReseedableRandom(3)
             val original = build(originalRandom, concurrency)
             val prefix = Random(7)
-            repeat(PREFIX) { original.play(prefix, false) }
+            repeat(PREFIX) { val _ = original.play(prefix, false) }
             val restoredRandom = ReseedableRandom(5)
             val restored = build(restoredRandom, concurrency)
             restored.restoreState(transfer(original.exportState()))

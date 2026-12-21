@@ -285,7 +285,9 @@ class ConcurrentStreamModesTest {
             listOf(
                 {
                     started.store(1)
-                    while (stop.load() == 0L) read()
+                    while (stop.load() == 0L) {
+                        val _ = read()
+                    }
                 },
                 {
                     try {

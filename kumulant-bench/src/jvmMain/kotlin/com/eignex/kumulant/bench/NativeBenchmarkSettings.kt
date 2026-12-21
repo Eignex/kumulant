@@ -58,7 +58,7 @@ internal class NativeBenchmarkSettings(arguments: List<String>, smoke: Boolean) 
         require(properties.filterKeys {
             it.startsWith("param.")
         }.values.all { value -> value.split(',').none(String::isBlank) }) { "Empty Native parameter value" }
-        Regex(properties.getValue("filter"))
+        val _ = Regex(properties.getValue("filter"))
     }
 
     fun arguments(): List<String> = properties.map { (key, value) -> "-Pbench.$key=$value" }

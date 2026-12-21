@@ -4,11 +4,21 @@ import com.eignex.kumulant.schema.KumulantJson
 import com.eignex.skema.serialization.CompactSerializer
 import com.eignex.skema.serialization.JsonNode
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.json.*
 import kotlin.reflect.KClass
 
 internal abstract class KumulantSerializer<T : Any>(base: KClass<T>, nodes: () -> List<JsonNode>) :
-    CompactSerializer<T>(base.qualifiedName!!, base, KumulantJson.catalog, nodes)
+    CompactSerializer<T>(base.qualifiedName!!, base, KumulantJson.catalog, nodes) {
+    override fun deserialize(decoder: Decoder): T = try {
+        super.deserialize(decoder)
+    } catch (failure: SerializationException) {
+        throw failure
+    } catch (failure: IllegalArgumentException) {
+        // Constructor validation can escape the generated serializer without a serialization wrapper.
+        throw SerializationException(failure.message, failure)
+    }
+}
 
 internal fun resolveKumulantNode(candidates: List<JsonNode>, payload: JsonElement): JsonNode {
     val source = candidates.filter { it.mapping is InputMapping }

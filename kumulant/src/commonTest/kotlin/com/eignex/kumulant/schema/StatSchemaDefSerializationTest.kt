@@ -97,7 +97,7 @@ class StatSchemaDefSerializationTest {
 
         assertEquals(encoded, reEncoded)
 
-        assertTrue(encoded.contains("\"requests\":\"sum\""))
+        assertTrue(encoded.contains(""""requests":"sum""""))
         assertTrue(encoded.contains("\"withWeight\":"))
         assertTrue(encoded.contains("\"transform\":"))
         assertTrue(encoded.contains("\"withFixedX\":"))
