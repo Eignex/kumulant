@@ -1,8 +1,5 @@
 import org.gradle.jvm.tasks.Jar
-
-import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 plugins {
     kotlin("multiplatform")
@@ -17,12 +14,6 @@ repositories {
     maven("https://central.sonatype.com/repository/maven-snapshots/") {
         mavenContent { snapshotsOnly() }
     }
-}
-
-// SIMD benchmarks require Java 25; the published library uses the shared Java 17 baseline.
-val benchJdk = 25
-
-repositories {
     exclusiveContent {
         forRepository {
             ivy {
@@ -36,6 +27,7 @@ repositories {
         filter { includeModule("com.eignex", "lab-bench") }
     }
 }
+val benchJdk = 25
 val labBenchVersion = providers.gradleProperty("labBenchVersion").getOrElse("0.1.1")
 
 kotlin {
@@ -55,7 +47,7 @@ kotlin {
             implementation("com.eignex:koblas:$koblasPin") {
                 version { strictly(koblasPin) }
             }
-            implementation("org.jetbrains.kotlinx:kotlinx-benchmark-runtime:0.4.17")
+            implementation("org.jetbrains.kotlinx:kotlinx-benchmark-runtime:0.6.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.12.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
         }
@@ -117,52 +109,26 @@ tasks.withType<KotlinJvmCompile>().configureEach {
     compilerOptions.freeCompilerArgs.add("-Xadd-modules=jdk.incubator.vector")
 }
 tasks.withType<Test>().configureEach {
+    dependsOn("jvmBenchmarkGenerate")
+    classpath += files(layout.buildDirectory.dir("benchmarks/jvm/resources"))
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     if (project.findProperty("kumulant.noSimd") != "true") {
         jvmArgs("--add-modules=jdk.incubator.vector")
     }
 }
 
-abstract class PrepareBenchmark : DefaultTask() {
-    @get:Input abstract val javaExecutable: Property<String>
-    @get:Input abstract val dependencyCoordinates: ListProperty<String>
-    @get:OutputFile abstract val javaFile: RegularFileProperty
-    @get:OutputFile abstract val dependencyFile: RegularFileProperty
-
-    @TaskAction
-    fun writeJava() {
-        javaFile.get().asFile.apply { parentFile.mkdirs(); writeText(javaExecutable.get() + "\n") }
-        dependencyFile.get().asFile.writeText(dependencyCoordinates.get().joinToString("\n", postfix = "\n"))
-    }
-}
-
-tasks.register<PrepareBenchmark>("prepareBenchmark") {
+tasks.register("prepareBenchmark") {
     group = "bench"
-    description = "Build the JMH harness and record its toolchain Java executable."
     dependsOn("jvmBenchmarkJar")
-    javaExecutable.set(javaToolchains.launcherFor {
+    val java = javaToolchains.launcherFor {
         languageVersion.set(JavaLanguageVersion.of(benchJdk))
-    }.map { it.executablePath.asFile.absolutePath })
-    javaFile.set(layout.buildDirectory.file("benchmark-java"))
-    dependencyFile.set(layout.buildDirectory.file("benchmark-dependencies.txt"))
-    for (name in listOf("jvmRuntimeClasspath", "linuxX64CompileKlibraries")) {
-        dependencyCoordinates.addAll(configurations.named(name).map { configuration ->
-            configuration.incoming.resolutionResult.allComponents
-                .mapNotNull { it.id as? ModuleComponentIdentifier }
-                .filter { it.group == "com.eignex" && it.module.startsWith("koblas") }
-                .map { "$name=${it.group}:${it.module}:${it.version}" }
-                .sorted()
-                .also { check(it.isNotEmpty()) { "Koblas is missing from $name" } }
-        })
-    }
+    }.map { it.executablePath.asFile.absolutePath }
+    val output = layout.buildDirectory.file("benchmark-java")
+    inputs.property("java", java)
+    outputs.file(output)
+    doLast { output.get().asFile.writeText(java.get() + "\n") }
 }
 
 tasks.withType<Jar>().matching { it.name == "jvmBenchmarkJar" }.configureEach {
     manifest.attributes["Multi-Release"] = "true"
-    dependsOn("jvmJar", ":kumulant:jvmJar")
-    // Project outputs must be inputs even when their JARs do not exist during configuration.
-    from(kotlin.jvm().compilations.getByName("main").output.allOutputs)
-    from(project(":kumulant").extensions.getByType<KotlinMultiplatformExtension>()
-        .jvm().compilations.getByName("main").output.allOutputs)
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

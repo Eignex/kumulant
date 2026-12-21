@@ -8,18 +8,21 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 internal fun analyzeQuality() {
-    analyzeNormalSamplingQuality()
     val simd = KoblasEngine.simd?.let { koblas.name == it.name || koblas.name == KoblasEngine.owned.name } ?: false
+    check(simd == ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent) {
+        "Unexpected Koblas backend: ${koblas.name}, simd=$simd"
+    }
+    analyzeNormalSamplingQuality()
     println("backend=${koblas.name}; simd=$simd; stat seed=0; updates=$STAT_BENCHMARK_BATCH_SIZE")
     println("stat,actual,reference,scaled_error")
     allSpecs.forEach { statQuality(it) }
-    println("bandit,mean_pseudo_regret,standard_error; seeds=0..4; rounds=512")
+    println("bandit,mean_pseudo_regret,standard_error; seeds=0..4; rounds=$BANDIT_ROUNDS")
     for (spec in allBanditSpecs) {
         val regrets = (0..4).map { seed ->
             val workload = BanditWorkload(spec, seed)
             workload.rewards.indices.sumOf { round ->
                 workload.expected[round].max() - workload.expected[round][workload.play(round)]
-            }.also { check(it.isFinite() && it in 0.0..512.0) }
+            }.also { check(it.isFinite() && it in 0.0..BANDIT_ROUNDS.toDouble()) }
         }
         val mean = regrets.average()
         val error = sqrt(regrets.sumOf { (it - mean) * (it - mean) } / (regrets.size - 1) / regrets.size)

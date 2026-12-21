@@ -28,7 +28,9 @@ open class BanditBenchmark {
     }
 }
 
-internal class BanditWorkload(spec: BanditSpec<*>, seed: Int, rounds: Int = 512) {
+internal const val BANDIT_ROUNDS = 512
+
+internal class BanditWorkload(spec: BanditSpec<*>, seed: Int, rounds: Int = BANDIT_ROUNDS) {
     private val bandit = spec.build(Random(seed))
     private val random = Random(seed xor 0xC0FFEE)
     private val contexts = List(rounds) { DenseVector.of(doubleArrayOf(random.nextDouble(-1.0, 1.0))) }
