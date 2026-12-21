@@ -23,7 +23,7 @@ repositories {
 }
 
 val utilPin = "0.0.1-ci.50544410255.1-20261219.215402-1"
-val koblasPin = "0.1.1-ci.50547083846.1-20261219.222040-1"
+val koblasPin = "0.1.1-ci.50783716190.1-20261221.104854-1"
 val skemaPin = "0.4.1-20261215.102552-4"
 
 // Routine checks cover JVM + Linux x64; release validation opts into all desktop and cloud targets.

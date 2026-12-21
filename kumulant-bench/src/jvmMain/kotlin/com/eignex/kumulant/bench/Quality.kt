@@ -1,5 +1,6 @@
 package com.eignex.kumulant.bench
 
+import com.eignex.koblas.KoblasEngine
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
@@ -8,7 +9,7 @@ import kotlin.math.sqrt
 
 internal fun analyzeQuality() {
     analyzeNormalSamplingQuality()
-    val simd = koblas.providers.any { it.id == "jvm-simd" }
+    val simd = KoblasEngine.simd?.let { koblas.name == it.name || koblas.name == KoblasEngine.owned.name } ?: false
     println("backend=${koblas.name}; simd=$simd; stat seed=0; updates=$STAT_BENCHMARK_BATCH_SIZE")
     println("stat,actual,reference,scaled_error")
     allSpecs.forEach { statQuality(it) }

@@ -10,7 +10,7 @@ plugins {
     id("org.jetbrains.kotlinx.benchmark")
 }
 
-val koblasPin = "0.1.1-ci.50547083846.1-20261219.222040-1"
+val koblasPin = "0.1.1-ci.50783716190.1-20261221.104854-1"
 
 repositories {
     mavenCentral()

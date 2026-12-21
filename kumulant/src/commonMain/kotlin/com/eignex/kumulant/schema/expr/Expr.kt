@@ -423,26 +423,20 @@ sealed interface VectorExpr {
 }
 
 /**
- * Evaluate this scalar expression against a borrowed KoBLAS vector without materialising it.
+ * Evaluate this scalar expression against a borrowed [Vector] without materialising it.
  *
- * This overload is additive: [ScalarExpr.eval] with a [DoubleArray] remains the compatibility
- * surface for callers whose input is already dense.
- *
- * [VFoldOp.Sum] and [VFoldOp.Mean] reduce through koblas, which pairs terms across SIMD lanes for a
- * dense operand and accumulates in order for every other storage. Those associate differently, so
- * the same coordinates reduced from a dense vector and from a sparse one can disagree in the last
- * bits, and a snapshot carrying such a value is only equal to another that was fed the same storage.
- * Every other fold is order-independent and agrees exactly whatever the storage.
+ * [VFoldOp.Sum] and [VFoldOp.Mean] accumulate in coordinate order. The rounding of
+ * [VFoldOp.Norm2] and [VDot] can depend on vector storage and the selected BLAS engine.
  */
 fun ScalarExpr.eval(x: Double = 0.0, y: Double = 0.0, v: Vector, primary: Result? = null): Double =
     evaluate(x, y, v, primary, VectorInput)
 
-/** Evaluate this boolean expression against a borrowed KoBLAS vector without materialising it. */
+/** Evaluate this boolean expression against a borrowed [Vector] without materialising it. */
 fun BoolExpr.eval(x: Double = 0.0, y: Double = 0.0, v: Vector, primary: Result? = null): Boolean =
     evaluate(x, y, v, primary, VectorInput)
 
 /**
- * Evaluate this vector expression against a borrowed KoBLAS vector, allocating only its owned
+ * Evaluate this vector expression against a borrowed [Vector], allocating only its owned
  * output.
  */
 fun VectorExpr.eval(x: Double = 0.0, y: Double = 0.0, v: Vector, primary: Result? = null): DoubleArray =
@@ -614,7 +608,7 @@ private object ArrayInput : ExprInput<DoubleArray> {
     override fun get(v: DoubleArray, index: Int): Double = v[index]
 
     override fun fold(v: DoubleArray, op: VFoldOp): Double = when (op) {
-        VFoldOp.Sum -> koblas.sum(v.size, v)
+        VFoldOp.Sum -> v.sum()
 
         VFoldOp.Product -> {
             var p = 1.0
@@ -624,7 +618,7 @@ private object ArrayInput : ExprInput<DoubleArray> {
 
         VFoldOp.Mean -> {
             require(v.isNotEmpty()) { "VFold.Mean on empty vector" }
-            koblas.sum(v.size, v) / v.size
+            v.sum() / v.size
         }
 
         VFoldOp.Min -> {

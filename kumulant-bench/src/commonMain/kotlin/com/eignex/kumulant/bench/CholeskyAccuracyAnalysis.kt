@@ -9,7 +9,7 @@ import kotlin.math.ln
 import kotlin.math.sqrt
 
 internal fun analyzeCholeskyAccuracy() {
-    println("Cholesky accuracy: seed=${CholeskyFixtures.SEED}, backend=$koblas")
+    println("Cholesky accuracy: seed=${CholeskyFixtures.SEED}, backend=${koblas.name}")
     println("noiseVariance=${CholeskyFixtures.NOISE_VARIANCE}, jitter=${CholeskyFixtures.JITTER}")
     println("fixture,size,scale,relative_reconstruction,solve_backward_error")
     for (kind in listOf("precision", "rbf", "matern")) {
@@ -93,7 +93,7 @@ private fun analyzeExtensions() {
 internal fun analyzeCholeskyStress(order: Int) {
     require(order > STRESS_APPENDED) { "Stress order must exceed $STRESS_APPENDED" }
     val tolerance = 64 * 2.220446049250313e-16 * order / CholeskyFixtures.NOISE_VARIANCE
-    println("Cholesky stress: seed=${CholeskyFixtures.SEED}, order=$order, backend=$koblas")
+    println("Cholesky stress: seed=${CholeskyFixtures.SEED}, order=$order, backend=${koblas.name}")
     println("noiseVariance=${CholeskyFixtures.NOISE_VARIANCE}, jitter=${CholeskyFixtures.JITTER}, " +
         "matrixBytes=${8L * order * order}")
     println("stress_factor,kernel,order,relative_reconstruction,solve_backward_error," +

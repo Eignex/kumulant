@@ -449,7 +449,7 @@ class ExprTest {
                     val expected = fold.eval(0.0, 0.0, array)
                     val actual = fold.eval(v = input)
                     val message = "${fold.op} over ${input::class.simpleName} of ${array.size}"
-                    if (fold.op in reassociating && expected.isFinite()) {
+                    if (fold.op == VFoldOp.Norm2 && expected.isFinite()) {
                         assertEquals(expected, actual, abs(expected) * reassociationTolerance, message)
                     } else {
                         assertEquals(expected.toBits(), actual.toBits(), message)
@@ -573,10 +573,6 @@ class ExprTest {
             VDot(weights = listOf(1.0, 1.0)).eval(0.0, 0.0, doubleArrayOf(1.0, 2.0, 3.0))
         }
     }
-
-    // Dense Sum/Mean reductions reassociate across SIMD lanes, so they need rounding slack.
-    // Other folds must agree exactly across storage types.
-    private val reassociating = setOf(VFoldOp.Sum, VFoldOp.Mean, VFoldOp.Norm2)
 
     private val reassociationTolerance = 1e-12
 

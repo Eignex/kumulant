@@ -29,6 +29,16 @@ class ConfusionMatrixStatTest {
     }
 
     @Test
+    fun `matrix reductions preserve negative cell weights`() {
+        val result = ConfusionMatrixResult(2, doubleArrayOf(-2.0, 3.0, 4.0, 5.0))
+
+        assertEquals(10.0, result.totalWeights)
+        assertEquals(3.0, result.correct)
+        assertEquals(1.0, result.predictedTotal(0))
+        assertEquals(2.0, result.actualTotal(0))
+    }
+
+    @Test
     fun `mcc combines asymmetric multiclass margins`() {
         val result = ConfusionMatrixResult(3, DoubleArray(9) { it + 1.0 })
         val expected = -54.0 / sqrt(1188.0 * 1332.0)

@@ -184,7 +184,7 @@ internal class SortedBins {
 
     val size: Int get() = indices.size
 
-    val totalWeights: Double get() = koblas.sum(size, weights)
+    val totalWeights: Double get() = koblas.asum(size, weights)
 
     fun indexAt(position: Int): Int = indices[order[position]]
 

@@ -1,6 +1,5 @@
 package com.eignex.kumulant.stat.calibration
 
-import com.eignex.koblas.koblas
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
@@ -61,7 +60,7 @@ data class ReliabilityResult(
      * `|meanProbability[i] - outcomeRate[i]|`. Empty bins contribute 0.
      */
     fun expectedCalibrationError(): Double {
-        val totalW = koblas.sum(totalWeights.size, totalWeights)
+        val totalW = totalWeights.sum()
         if (totalW <= 0.0) return 0.0
         var ece = 0.0
         for (i in 0 until numBins) {

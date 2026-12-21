@@ -45,19 +45,25 @@ data class ConfusionMatrixResult(
     fun count(predicted: Int, truth: Int): Double = counts[predicted * numClasses + truth]
 
     /** Total weight across all cells. */
-    val totalWeights: Double get() = koblas.sum(counts.size, counts)
+    val totalWeights: Double get() = counts.sum()
 
     /** Sum of the diagonal (correctly classified weight). */
-    val correct: Double get() = koblas.sum(numClasses, counts, xStride = numClasses + 1)
+    val correct: Double get() = (0 until numClasses).sumOf { count(it, it) }
 
     /** Fraction of correctly classified weight; 0 on an empty stream. */
     val accuracy: Double get() = totalWeights.let { if (it > 0.0) correct / it else 0.0 }
 
     /** Predicted-class total: weight of all rows where prediction = [c]. */
-    fun predictedTotal(c: Int): Double = koblas.sum(numClasses, counts, xOffset = c * numClasses)
+    fun predictedTotal(c: Int): Double {
+        require(c in 0 until numClasses) { "Class index $c outside 0 until $numClasses" }
+        return (0 until numClasses).sumOf { count(c, it) }
+    }
 
     /** True-class total: weight of all columns where truth = [c]. */
-    fun actualTotal(c: Int): Double = koblas.sum(numClasses, counts, xOffset = c, xStride = numClasses)
+    fun actualTotal(c: Int): Double {
+        require(c in 0 until numClasses) { "Class index $c outside 0 until $numClasses" }
+        return (0 until numClasses).sumOf { count(it, c) }
+    }
 
     /** Per-class precision: `TP / (TP + FP)`; 0 when no predictions for class [c]. */
     fun precision(c: Int): Double {
