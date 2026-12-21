@@ -10,6 +10,18 @@ import kotlin.test.assertTrue
 class MultiArmedBanditTest {
 
     @Test
+    fun `inert feedback leaves the exploration bonus unchanged`() {
+        for (weight in listOf(0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            val bandit = MultiArmedBandit(2, UCB1())
+            val before = bandit.evaluate(1)
+
+            bandit.update(0, 1.0, weight)
+
+            assertEquals(before, bandit.evaluate(1), "weight=$weight")
+        }
+    }
+
+    @Test
     fun `armResult matches snapshot at index`() {
         val mab = MultiArmedBandit(nbrArms = 3, policy = BetaBernoulliTS(), random = Random(0))
         mab.update(0, 1.0)

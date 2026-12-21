@@ -189,7 +189,17 @@ class DDSketchStat(
             )
         }
 
-        fun computeQuantile(targetRank: Double): Double {
+        fun largestValue(): Double = when {
+            sortedPos.size > 0 -> valueFromIndex(sortedPos.indexAt(sortedPos.size - 1))
+            zeroSnap > 0.0 -> 0.0
+            sortedNeg.size > 0 -> -valueFromIndex(sortedNeg.indexAt(0))
+            else -> Double.NaN
+        }
+
+        fun computeQuantile(probability: Double): Double {
+            // A small final bin can disappear in the rounded total.
+            if (probability == 1.0) return largestValue()
+            val targetRank = probability * total
             var currentRank = 0.0
             for (position in sortedNeg.size - 1 downTo 0) {
                 currentRank += sortedNeg.weightAt(position)
@@ -206,18 +216,12 @@ class DDSketchStat(
                 currentRank += sortedPos.weightAt(position)
                 if (currentRank >= targetRank) return valueFromIndex(sortedPos.indexAt(position))
             }
-            // The per-bin weights sum to `total` by construction, so the loops above cover
-            // every reachable rank. Falling through means floating-point summation left
-            // the running rank a hair under the target, which is a rounding artefact
-            // rather than a missing bin: report the largest populated bucket.
-            if (sortedPos.size > 0) return valueFromIndex(sortedPos.indexAt(sortedPos.size - 1))
-            if (zeroSnap > 0.0) return 0.0
-            if (sortedNeg.size > 0) return -valueFromIndex(sortedNeg.indexAt(0))
-            return Double.NaN
+            // The running rank can round below the separately summed total.
+            return largestValue()
         }
 
         for (i in probabilities.indices) {
-            computedQuantiles[i] = computeQuantile(probabilities[i] * total)
+            computedQuantiles[i] = computeQuantile(probabilities[i])
         }
 
         return SketchResult(

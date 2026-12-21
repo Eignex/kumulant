@@ -3,6 +3,7 @@ package com.eignex.kumulant.bandit.univariate
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.stat.summary.BernoulliSumResult
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
@@ -115,6 +116,7 @@ abstract class SampleCountingPolicy<R : Result>(private val sampleWeight: (R) ->
     protected val armCount: Int get() = arms.load().toInt()
 
     override fun update(stat: SeriesStat<R>, value: Double, weight: Double) {
+        if (weight.isInertWeight()) return
         super.update(stat, value, weight)
         samples.add(weight)
     }

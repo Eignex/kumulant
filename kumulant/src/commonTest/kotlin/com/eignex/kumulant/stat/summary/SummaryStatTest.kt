@@ -8,6 +8,20 @@ import kotlin.test.assertFailsWith
 class SummaryStatTest {
 
     @Test
+    fun `restoring a NaN-only summary leaves the range unpopulated`() {
+        for (value in listOf(-5.0, 5.0)) {
+            val source = SummaryStat().apply { update(Double.NaN) }
+            val restored = SummaryStat()
+            restored.restoreState(source.exportState())
+
+            restored.update(value)
+
+            assertEquals(value, restored.read().min)
+            assertEquals(value, restored.read().max)
+        }
+    }
+
+    @Test
     fun `tracks mean variance and range together`() {
         val s = SummaryStat()
         for (v in listOf(1.0, 2.0, 3.0, 4.0, 5.0)) s.update(v)
