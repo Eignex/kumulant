@@ -13,51 +13,25 @@ import kotlin.time.Duration.Companion.milliseconds
 class ResampleTest {
 
     @Test
-    fun `mean aggregator forwards one update per closed bucket`() {
-        val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Mean)
-        stat.update(value = 1.0, timestampNanos = 10_000_000L)
-        stat.update(value = 3.0, timestampNanos = 50_000_000L)
-        stat.update(value = 7.0, timestampNanos = 150_000_000L)
-        assertEquals(2.0, stat.read().sum, DELTA)
-    }
+    fun `a closed bucket forwards the selected aggregate`() {
+        val cases = listOf(
+            ResampleAggregator.Mean to 3.75,
+            ResampleAggregator.Sum to 15.0,
+            ResampleAggregator.Last to 3.0,
+            ResampleAggregator.Min to 1.0,
+            ResampleAggregator.Max to 7.0,
+        )
+        for ((aggregator, expected) in cases) {
+            val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = aggregator)
+            stat.update(4.0, 10_000_000L)
+            stat.update(1.0, 30_000_000L)
+            stat.update(7.0, 50_000_000L)
+            stat.update(3.0, 80_000_000L)
 
-    @Test
-    fun `sum aggregator forwards the bucket total`() {
-        val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Sum)
-        stat.update(value = 1.0, timestampNanos = 10_000_000L)
-        stat.update(value = 3.0, timestampNanos = 50_000_000L)
-        stat.update(value = 7.0, timestampNanos = 150_000_000L)
-        assertEquals(4.0, stat.read().sum, DELTA)
-    }
+            stat.update(9.0, 150_000_000L)
 
-    @Test
-    fun `last aggregator forwards the last value in the bucket`() {
-        val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Last)
-        stat.update(value = 1.0, timestampNanos = 10_000_000L)
-        stat.update(value = 3.0, timestampNanos = 50_000_000L)
-        stat.update(value = 9.9, timestampNanos = 80_000_000L)
-        stat.update(value = 7.0, timestampNanos = 200_000_000L)
-        assertEquals(9.9, stat.read().sum, DELTA)
-    }
-
-    @Test
-    fun `min aggregator forwards the bucket minimum`() {
-        val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Min)
-        stat.update(value = 5.0, timestampNanos = 10_000_000L)
-        stat.update(value = 1.5, timestampNanos = 60_000_000L)
-        stat.update(value = 3.0, timestampNanos = 80_000_000L)
-        stat.update(value = 0.0, timestampNanos = 200_000_000L)
-        assertEquals(1.5, stat.read().sum, DELTA)
-    }
-
-    @Test
-    fun `max aggregator forwards the bucket maximum`() {
-        val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Max)
-        stat.update(value = 5.0, timestampNanos = 10_000_000L)
-        stat.update(value = 1.5, timestampNanos = 60_000_000L)
-        stat.update(value = 9.0, timestampNanos = 80_000_000L)
-        stat.update(value = 0.0, timestampNanos = 200_000_000L)
-        assertEquals(9.0, stat.read().sum, DELTA)
+            assertEquals(expected, stat.read().sum, DELTA, "aggregator=$aggregator")
+        }
     }
 
     @Test
@@ -80,15 +54,6 @@ class ResampleTest {
     }
 
     @Test
-    fun `a downdate emptying the open bucket is rejected`() {
-        val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Mean)
-        stat.update(value = 10.0, timestampNanos = 10_000_000L, weight = 1.0)
-        assertFailsWith<IllegalArgumentException> {
-            stat.update(value = 20.0, timestampNanos = 50_000_000L, weight = -1.0)
-        }
-    }
-
-    @Test
     fun `a downdate opening a bucket is rejected`() {
         val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Mean)
         assertFailsWith<IllegalArgumentException> {
@@ -97,7 +62,7 @@ class ResampleTest {
     }
 
     @Test
-    fun `a rejected downdate leaves the bucket as it was`() {
+    fun `a downdate emptying the bucket is rejected without changing it`() {
         val stat = SumStat().resampleByTime(bucket = 100.milliseconds, aggregator = ResampleAggregator.Mean)
         stat.update(value = 10.0, timestampNanos = 10_000_000L, weight = 1.0)
         assertFailsWith<IllegalArgumentException> {

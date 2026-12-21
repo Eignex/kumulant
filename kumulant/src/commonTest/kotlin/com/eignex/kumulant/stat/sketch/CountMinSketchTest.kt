@@ -29,22 +29,7 @@ class CountMinSketchTest {
     }
 
     @Test
-    fun `estimate is a one-sided overestimate of true counts`() {
-        val cms = CountMinSketchStat(depth = 5, width = 1024, seed = 17L)
-        val truth = mutableMapOf<Long, Long>()
-        for (i in 0 until 10_000) {
-            val v = (i % 100).toLong()
-            cms.update(v)
-            truth[v] = (truth[v] ?: 0L) + 1L
-        }
-        val r = cms.read()
-        for ((k, t) in truth) {
-            assertTrue(r.estimate(k) >= t, "estimate($k)=${r.estimate(k)} < true=$t")
-        }
-    }
-
-    @Test
-    fun `mean overestimate is small relative to total seen on uniform stream`() {
+    fun `estimates never undercount and have small mean error on a uniform stream`() {
         val width = 4096
         val cms = CountMinSketchStat(depth = 5, width = width, seed = 31L)
         val n = 100_000

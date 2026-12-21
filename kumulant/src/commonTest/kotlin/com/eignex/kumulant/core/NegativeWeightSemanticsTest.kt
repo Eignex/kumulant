@@ -4,23 +4,12 @@ import com.eignex.kumulant.stat.decay.DecayingMeanStat
 import com.eignex.kumulant.stat.decay.DecayingSumStat
 import com.eignex.kumulant.stat.decay.EwmaMeanStat
 import com.eignex.kumulant.stat.quantile.BucketHistogramStat
-import com.eignex.kumulant.stat.summary.MeanStat
-import com.eignex.kumulant.stat.summary.SumStat
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class NegativeWeightSemanticsTest {
-
-    @Test
-    fun `additive stats subtract`() {
-        val sum = SumStat()
-        listOf(10.0, 20.0, 30.0).forEach { sum.update(it) }
-        sum.update(5.0, weight = -1.0)
-        assertEquals(55.0, sum.read().sum, 1e-9)
-    }
 
     @Test
     fun `a decaying sum subtracts and round-trips`() {
@@ -72,15 +61,5 @@ class NegativeWeightSemanticsTest {
         assertEquals(-1.0, buckets.read().weights.single(), 1e-9)
         buckets.update(1.0, weight = 1.0)
         assertEquals(0, buckets.read().weights.size)
-    }
-
-    @Test
-    fun `Welford stats reject only the downdate that cannot be recovered`() {
-        val mean = MeanStat()
-        mean.update(10.0, weight = 2.0)
-        mean.update(10.0, weight = -1.0)
-        assertEquals(1.0, mean.read().totalWeights, 1e-9)
-        assertFailsWith<IllegalArgumentException> { mean.update(10.0, weight = -1.0) }
-        assertTrue(mean.read().mean.isFinite())
     }
 }

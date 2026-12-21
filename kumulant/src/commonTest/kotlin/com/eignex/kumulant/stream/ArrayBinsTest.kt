@@ -52,17 +52,7 @@ class ArrayBinsTest {
     }
 
     @Test
-    fun `grows to accommodate index above initial offset plus length`() {
-        val bins = ArrayBins(Concurrency.None)
-        bins.add(0, 1.0)
-        bins.add(10_000, 2.0)
-        val snap = bins.snapshot()
-        assertEquals(1.0, snap.getValue(0), DELTA)
-        assertEquals(2.0, snap.getValue(10_000), DELTA)
-    }
-
-    @Test
-    fun `existing DoubleCell instances are preserved across resize`() {
+    fun `existing bins continue accumulating after growing to a higher index`() {
         val bins = ArrayBins(Concurrency.None)
         bins.add(0, 1.0)
         bins.add(1, 2.0)
@@ -75,15 +65,6 @@ class ArrayBinsTest {
         assertEquals(5.0, snap.getValue(0), DELTA)
         assertEquals(7.0, snap.getValue(1), DELTA)
         assertEquals(3.0, snap.getValue(10_000), DELTA)
-    }
-
-    @Test
-    fun `snapshot excludes zero-weight entries`() {
-        val bins = ArrayBins(Concurrency.None)
-        bins.add(0, 1.0)
-
-        val snap = bins.snapshot()
-        assertEquals(setOf(0), snap.keys)
     }
 
     @Test

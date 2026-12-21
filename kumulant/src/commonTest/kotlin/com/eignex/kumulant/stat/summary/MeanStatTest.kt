@@ -4,7 +4,6 @@ import com.eignex.kumulant.DELTA
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class MeanStatTest {
 
@@ -54,7 +53,6 @@ class MeanStatTest {
         val r = mean.read()
         assertEquals(1.0, r.mean, DELTA)
         assertEquals(1.0, r.totalWeights, DELTA)
-        assertTrue(r.mean.isFinite())
     }
 
     @Test

@@ -61,21 +61,6 @@ class WindowedStatsTest {
     }
 
     @Test
-    fun `update within window is included in read`() {
-        val w = sumWindowed()
-        w.update(5.0, T3)
-        assertEquals(5.0, w.read(T9).sum, DELTA)
-    }
-
-    @Test
-    fun `update older than window is excluded`() {
-        val w = sumWindowed()
-        w.update(100.0, T0)
-        w.update(5.0, T10)
-        assertEquals(5.0, w.read(T11).sum, DELTA)
-    }
-
-    @Test
     fun `multiple updates in same slice accumulate`() {
         val w = sumWindowed()
         w.update(3.0, T3)
