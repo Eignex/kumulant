@@ -34,6 +34,7 @@ internal class LabSettings(p: Map<String, String>) {
     init {
         require(mode in setOf("jvm-scalar", "jvm-simd", "native"))
         require(platform in setOf("linux", "mac", "windows") && arch in setOf("arm64", "x86_64"))
+        // kotlinx-benchmark 0.6 times each Native iteration independently of warmup.
         require(warmups >= 0 && samples > 0 && targetMs in 1..60000 && forks > 0 && timeout in 1..7200)
         if (native) {
             require(platform == "linux" && arch == "x86_64") { "Native requires linux/x86_64" }

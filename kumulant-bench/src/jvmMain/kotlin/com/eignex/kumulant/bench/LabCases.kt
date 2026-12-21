@@ -15,7 +15,7 @@ internal data class Workload(
         "shared" -> "shared+${params.getValue("name")}+${params.getValue("concurrency")}+$threads"
         else -> operation + params.entries.joinToString("") { "+${it.key}=${it.value}" }
     }
-    // Native prepends its suite name to the fully qualified method, JMH uses the method alone.
+    // Native prefixes the suite only for filtering. Both JSON reports use the fully qualified method.
     val filter = "(^|[.])" + benchmark.replace(".", "[.]") + "$"
 }
 
