@@ -41,14 +41,12 @@ of state changes and timestamps rather than numeric aggregates.
 
 ## Merge
 
-[CrossingStat] and [RecencyStat] merge exactly: crossing counts sum cell-wise
-and recency takes the later last-seen timestamp. [RunLengthStat] merges approximately;
-run-length state is order-dependent, so the merge combines the extremes (longest
-run) without reconstructing the exact sequence.
+[CrossingStat] adds the crossing counts from each shard. [RecencyStat] takes
+the latest observation timestamp. [RunLengthStat] concatenates runs in merge
+order, joining the trailing and leading runs across each boundary.
 
 ## Concurrency
 
-[CrossingStat] and [RecencyStat] keep a single coupled "previous value
-+ counter" pair, locked under [com.eignex.kumulant.core.Concurrency.Strict]
-and [com.eignex.kumulant.core.Concurrency.HighWrite]. [RunLengthStat]
-tracks coupled run/longest cells; also locked.
+[CrossingStat] and [RecencyStat] use independent atomic cells in concurrent
+modes. [RunLengthStat] serializes updates, merges, and reads under one lock
+in every concurrent mode.

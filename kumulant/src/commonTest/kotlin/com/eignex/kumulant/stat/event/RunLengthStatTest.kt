@@ -1,9 +1,25 @@
 package com.eignex.kumulant.stat.event
 
+import com.eignex.kumulant.core.Concurrency
+import com.eignex.kumulant.stream.runConcurrently
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RunLengthStatTest {
+
+    @Test
+    fun `concurrent merges and updates preserve an unbroken run`() {
+        for (mode in listOf(Concurrency.Relaxed, Concurrency.Strict, Concurrency.HighWrite)) {
+            val stat = RunLengthStat(mode)
+            val one = RunLengthResult(1L, 1L)
+
+            runConcurrently(4, 1000) { writer, _ ->
+                if (writer == 0) stat.update(1.0) else stat.merge(one)
+            }
+
+            assertEquals(RunLengthResult(4000L, 4000L), stat.read(), "mode=$mode")
+        }
+    }
 
     @Test
     fun `tracks current and longest run`() {

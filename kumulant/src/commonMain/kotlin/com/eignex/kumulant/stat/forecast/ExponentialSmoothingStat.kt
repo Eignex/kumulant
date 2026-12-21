@@ -113,8 +113,8 @@ data class ExponentialSmoothingResult(
  * (0 additive, 1 multiplicative); every later update runs the recurrence above. Nothing seeds the
  * seasonal vector separately, so the first cycle carries little seasonal signal.
  *
- * Merge adopts a remote state while empty and otherwise averages level, trend, and
- * seasonal factors, using the remote seasonal phase.
+ * Merge ignores empty snapshots. An empty receiver adopts the incoming forecast. Otherwise
+ * it averages levels, trends, and seasonal factors and uses the incoming seasonal phase.
  * This is an approximate roll-up, not replay of the combined ordered observations.
  *
  * **Use cases:** smoothing a noisy series and producing short-horizon forecasts when a local trend,
@@ -240,6 +240,7 @@ class ExponentialSmoothingStat(
 
     override fun merge(values: ExponentialSmoothingResult, timestampNanos: Long) = lock.guarded {
         validateMerge(values)
+        if (!values.hasObservation) return@guarded
         if (initialized.addAndGet(1L) == 1L) {
             level.store(values.level)
             trend.store(values.trend)

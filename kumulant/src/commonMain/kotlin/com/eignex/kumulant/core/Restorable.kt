@@ -24,9 +24,10 @@ interface StatState
  * After `restored.restoreState(original.exportState())`, where `restored` is a fresh instance built
  * from the same spec, later updates and reads on `restored` behave like the same sequence on
  * `original` up to floating-point rounding. Unlike [Stat.merge], which may approximate, a restore
- * replaces the state and never combines it. Random number streams are not part of the state;
- * a restored instance draws from a fresh stream, and a restored bandit from the random source
- * it was built with.
+ * replaces the state and never combines it. Random number streams generally restart on restore.
+ * [ReservoirHistogramStat][com.eignex.kumulant.stat.quantile.ReservoirHistogramStat] derives
+ * draws from its seed and restored observation count. A restored bandit draws from the random
+ * source it was built with.
  *
  * States nest like the stats: a container exports its own state together with its children's,
  * and a stateless wrapper exports its inner stat's state.

@@ -7,6 +7,27 @@ import kotlin.test.assertTrue
 class ForecastMergeTest {
 
     @Test
+    fun `merging an empty forecast preserves the level and seasonal phase`() {
+        val stat = ExponentialSmoothingStat(alpha = 0.1, period = 4)
+        stat.update(100.0)
+        val before = stat.read()
+
+        stat.merge(stat.create().read())
+
+        assertEquals(before, stat.read())
+    }
+
+    @Test
+    fun `the first observation seeds the level after an empty merge`() {
+        val stat = ExponentialSmoothingStat(alpha = 0.1)
+        stat.merge(stat.create().read())
+
+        stat.update(100.0)
+
+        assertEquals(100.0, stat.read().level)
+    }
+
+    @Test
     fun `merging a seasonal trace brings its phase with its factors`() {
         val a = ExponentialSmoothingStat(alpha = 0.3, beta = 0.2, gamma = 0.1, period = 4)
         val b = ExponentialSmoothingStat(alpha = 0.3, beta = 0.2, gamma = 0.1, period = 4)

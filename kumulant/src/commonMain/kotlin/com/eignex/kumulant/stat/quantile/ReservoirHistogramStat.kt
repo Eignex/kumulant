@@ -7,18 +7,19 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isNotPositiveWeight
 import com.eignex.kumulant.core.preview
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.math.splitmix64
 import com.eignex.kumulant.stat.StatDefaults
 import com.eignex.kumulant.stream.monotonicMode
 import com.eignex.kumulant.stream.welfordLock
 import com.eignex.util.arrays.emptyDoubleArray
 import com.eignex.util.collections.IndexedMaxHeap
 import com.eignex.util.collections.MutableLongIntMap
-import com.eignex.util.concurrent.Mutex
 import com.eignex.util.concurrent.guarded
 import com.eignex.util.random.deriveChildSeed
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.math.pow
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.random.Random
 
 /**
@@ -33,7 +34,7 @@ import kotlin.random.Random
 data class ReservoirResult(
     /** Retained sample values; length up to [capacity]. */
     val values: DoubleArray,
-    /** Parallel A-Res priority keys used to drive merging. */
+    /** Ordered A-Res priorities for merging. Extreme weights can produce keys outside the unit interval. */
     val keys: DoubleArray,
     /** Reservoir size. */
     val capacity: Int,
@@ -143,8 +144,10 @@ fun ReservoirResult.toSparseHistogram(binCount: Int): SparseHistogramResult {
 
 /**
  * Weighted reservoir sample of size [capacity] via Algorithm A-Res
- * (Efraimidis & Spirakis): each item gets a key `u^(1/w)` and the top-`k`
- * keys are retained, giving an unbiased weight-proportional sample.
+ * (Efraimidis & Spirakis). The top `k` priorities by `u^(1/w)` are retained.
+ * Priorities near zero or one use `ln(w) - ln(-ln(u))` to preserve their ordering
+ * below or above the ordinary keys. Snapshots retain the keys and observation count, so
+ * restoring with the same seed continues the sequence of draws.
  *
  * **Use cases:** keeping a representative sample of a stream you intend to
  * post-process; model training over a uniform/weighted subsample, ad-hoc
@@ -159,7 +162,7 @@ fun ReservoirResult.toSparseHistogram(binCount: Int): SparseHistogramResult {
  *
  * **Concurrency:** [Concurrency.Strict] and [Concurrency.HighWrite] use an outer
  * lock across updates, merges, reads, and resets. [Concurrency.Relaxed] uses CAS
- * admission of each key/value pair and a separate RNG lock; reads are not an atomic
+ * admission of each key/value pair and an atomic draw counter. Reads are not an atomic
  * snapshot across slots, and no sampling-error bound is guaranteed under contention.
  * [Concurrency.None] runs without synchronisation.
  */
@@ -179,9 +182,8 @@ class ReservoirHistogramStat(
 
     private val outerLock = concurrency.welfordLock()
 
-    // Relaxed admission has no outer lock, so its mutable RNG needs a separate one.
-    private val rngLock = Mutex(concurrent = concurrency == Concurrency.Relaxed || concurrency == Concurrency.HighWrite)
-    private val random = Random(seed)
+    // Mixing before adding the draw index keeps adjacent seeds on distinct streams.
+    private val streamSeed = splitmix64(seed)
 
     // Copies made by `create`, so each gets its own admission stream. See `create`.
     private val copies = mode.newLong(0L)
@@ -191,7 +193,7 @@ class ReservoirHistogramStat(
     // already replaced its key, permanently pairing a key with the wrong value.
     private class Slot(val key: Double, val value: Double)
 
-    // Sentinel for "empty slot"; any real A-Res key (in (0, 1]) beats its key.
+    // Every generated priority is finite and beats the empty slot.
     private val emptySlot = Slot(Double.NEGATIVE_INFINITY, 0.0)
 
     private val slots = Array(capacity) { mode.newReference(emptySlot) }
@@ -200,8 +202,13 @@ class ReservoirHistogramStat(
     private val totalWeightCell = mode.newDouble(0.0)
 
     private fun drawKey(weight: Double): Double {
-        val u = rngLock.guarded { random.nextDouble() }
-        return if (weight == 1.0) u else u.pow(1.0 / weight)
+        // Midpoints of 52-bit intervals keep both logarithms finite, even at the endpoints.
+        val bits = splitmix64(streamSeed + totalSeenCell.addAndGet(1L)) ushr 12
+        val u = (bits.toDouble() + 0.5) / (1L shl 52).toDouble()
+        if (weight == 1.0 && u in ORDINARY_KEYS) return u
+        val arrival = -ln(u)
+        val key = exp(-arrival / weight)
+        return if (key in ORDINARY_KEYS) key else ln(weight) - ln(arrival)
     }
 
     private fun admit(value: Double, key: Double) {
@@ -255,7 +262,6 @@ class ReservoirHistogramStat(
         outerLock.guarded {
             val key = drawKey(weight)
             admit(value, key)
-            totalSeenCell.add(1L)
             totalWeightCell.add(weight)
         }
     }
@@ -284,7 +290,7 @@ class ReservoirHistogramStat(
         validateMerge(values)
         outerLock.guarded {
             for (i in values.values.indices) {
-                admit(values.values[i], values.keys[i])
+                admit(values.values[i], snapshotPriority(values.keys[i]))
             }
             totalSeenCell.add(values.totalSeen)
             totalWeightCell.add(values.totalWeight)
@@ -310,14 +316,13 @@ class ReservoirHistogramStat(
         }
     }
 
-    // The retained samples keep their priority keys; later admissions draw from a fresh stream.
     override fun restoreState(state: StatState) {
         validateState(state)
         val restored = state as ReservoirResult
         outerLock.guarded {
             for (slot in slots) slot.store(emptySlot)
             priorityIndex?.reset()
-            for (i in restored.values.indices) admit(restored.values[i], restored.keys[i])
+            for (i in restored.values.indices) admit(restored.values[i], snapshotPriority(restored.keys[i]))
             totalSeenCell.store(restored.totalSeen)
             totalWeightCell.store(restored.totalWeight)
         }
@@ -345,6 +350,19 @@ class ReservoirHistogramStat(
             totalWeight = totalWeightCell.load(),
         )
     }
+}
+
+// Keep the ordinary scale away from subnormals and leave about half the significand
+// for distinguishing distances from one. The log priorities in both tails lie outside [0, 1].
+private val ORDINARY_KEYS = 1e-300..0.99999999
+
+// Raw A-Res snapshots can also carry tail keys. At a rounded endpoint only the
+// rounding boundary is recoverable (half the gap to the nearest distinct Double).
+private fun snapshotPriority(key: Double): Double = when {
+    key in ORDINARY_KEYS || key !in 0.0..1.0 -> key
+    key == 0.0 -> -ln(-ln(Double.MIN_VALUE) + ln(2.0))
+    key == 1.0 -> 54.0 * ln(2.0)
+    else -> -ln(-ln(key))
 }
 
 private class ReservoirPriorityIndex(capacity: Int) {

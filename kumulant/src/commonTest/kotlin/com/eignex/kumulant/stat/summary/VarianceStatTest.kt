@@ -9,6 +9,18 @@ import kotlin.test.assertFalse
 class VarianceStatTest {
 
     @Test
+    fun `merging equal weights preserves variance across weight scales`() {
+        for (weight in listOf(1e-200, 1e200)) {
+            val left = VarianceStat().apply { update(1.0, weight = weight) }
+            val right = VarianceStat().apply { update(3.0, weight = weight) }
+
+            left.merge(right.read())
+
+            assertEquals(1.0, left.read().variance, DELTA, "weight=$weight")
+        }
+    }
+
+    @Test
     fun `test variance sequence`() {
         val vari = VarianceStat()
         (1..10).forEach { vari.update(it.toDouble(), 1.0) }

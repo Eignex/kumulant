@@ -74,17 +74,20 @@ class EwmaVarianceStat(
 
         val currentRawMean = biasedMean.load()
         val increment = a * (value - currentRawMean)
-        val newRawMean = currentRawMean + increment
 
-        // Centred on the debiased means, never the raw accumulators: those still carry the zero seed
-        // they started from, which would enter the variance as a term proportional to mean^2 and only
-        // decay at the smoothing rate. read() debiases M2, so the two sides have to agree.
+        // The new residual is the old residual times the surviving share of the old mass.
+        // Subtracting a rounded, debiased mean from a large first value can invent variance.
         val oldWeight = totalWeights.load()
-        val oldMean = weighting.debias(currentRawMean, oldWeight)
-        val newMean = weighting.debias(newRawMean, oldWeight + weight)
-
-        val currentBiasedM2 = biasedM2.load()
-        biasedM2.add(a * ((value - oldMean) * (value - newMean) - currentBiasedM2))
+        val oldCorrection = weighting.correction(oldWeight)
+        val oldMean = if (oldCorrection == 0.0) 0.0 else currentRawMean / oldCorrection
+        val correction = weighting.correction(oldWeight + weight)
+        val residual = value - oldMean
+        val newResidual = if (correction == 0.0) {
+            value
+        } else {
+            residual * ((1.0 - a) * (oldCorrection / correction))
+        }
+        biasedM2.add(a * (residual * newResidual - biasedM2.load()))
         biasedMean.add(increment)
         totalWeights.add(weight)
     }
