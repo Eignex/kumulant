@@ -7,6 +7,7 @@ plugins {
 eignexPublish {
     description.set("Streaming statistics, sketches, and online bandits for Kotlin/KMP.")
     githubRepo.set("Eignex/kumulant")
+    dokkaSourceLinkRef.set("main")
 }
 
 repositories {
@@ -94,13 +95,14 @@ kotlin {
 }
 
 // Dependency, generated serializer and test harness bytecode is outside this module's coverage report.
-kover {
-    currentProject {
-        instrumentation {
-            includedClasses.add("com.eignex.kumulant.*")
-            excludedClasses.addAll("com.eignex.kumulant.*Test", "com.eignex.kumulant.*Test\$*")
-            excludedClasses.add("com.eignex.kumulant.*\$\$serializer")
-        }
+tasks.withType<Test>().configureEach {
+    extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+        includes = listOf("com.eignex.kumulant.*")
+        excludes = listOf(
+            "com.eignex.kumulant.*Test",
+            "com.eignex.kumulant.*Test\$*",
+            "com.eignex.kumulant.*\$\$serializer",
+        )
     }
 }
 
@@ -128,15 +130,6 @@ dependencies {
 // src/commonMain/kotlin/com/eignex/kumulant/samples and are referenced with `@sample`.
 dokka {
     moduleName.set("kumulant")
-    dokkaSourceSets.configureEach {
-        sourceLink {
-            localDirectory.set(projectDir.resolve("src"))
-            val sub = projectDir.relativeTo(rootDir).invariantSeparatorsPath
-            val prefix = if (sub.isEmpty()) "src" else "$sub/src"
-            remoteUrl("https://github.com/Eignex/${rootProject.name}/blob/main/$prefix")
-            remoteLineSuffix.set("#L")
-        }
-    }
     dokkaSourceSets.named("commonMain") {
         includes.from(
             "module.md",

@@ -24,6 +24,7 @@ import com.eignex.kumulant.schema.spec.VectorGroupStatSpec
 import com.eignex.kumulant.schema.spec.VectorStatSpec
 import com.eignex.skema.Schema
 
+// Require subclassing so only schema declarations can use register and the modality helpers.
 /**
  * Declarative, typed schema for a group of stats, layered on top of
  * `com.eignex.skema.Schema<StatSpec>` so the entries map is wire-serializable.
@@ -40,8 +41,7 @@ import com.eignex.skema.Schema
  *
  * @sample com.eignex.kumulant.samples.schemaDeclarationAndRead
  */
-@Suppress("AbstractClassCanBeConcreteClass") // concrete class would expose `register` and the modality
-// helpers to direct callers; abstract enforces the "extend and declare stats" usage pattern.
+@Suppress("AbstractClassCanBeConcreteClass")
 abstract class StatSchema : Schema<StatSpec>() {
 
     /** Pure-data, serializable view of this schema using kumulant's wire field `stats`. */

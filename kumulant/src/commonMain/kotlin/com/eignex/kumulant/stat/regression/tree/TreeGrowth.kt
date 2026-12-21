@@ -302,7 +302,7 @@ internal class TreeGrowth<Row, S : Split<Row>, N : Any, SN : N, AL : N, P : HasO
             // Stash the pre-split aggregate as the new split's carryover so it shows up in subtree
             // aggregates without burdening the hot path. New leaves start empty, so prior-driven
             // Thompson/UCB exploration is not skewed by data the split already accounted for.
-            nbrNodes.addAndFetch(2)
+            val _ = nbrNodes.addAndFetch(2)
             shape.makeSplitNode(
                 split = candidates[ranked.bestIndex],
                 pos = newLeaf(depth + 1),
@@ -380,7 +380,7 @@ internal class TreeGrowth<Row, S : Split<Row>, N : Any, SN : N, AL : N, P : HasO
 
     // Cloning preserves snapshot shape even when its depth exceeds this tree configuration.
     private fun <R : Any, RS : R> cloneFromResult(node: R, results: TreeResultShape<S, R, RS, P>, depth: Int): N {
-        nbrNodes.addAndFetch(1)
+        val _ = nbrNodes.addAndFetch(1)
         val split = results.asSplitResult(node)
         if (split == null) {
             // newLeaf, not makeTerminalLeaf: a cloned leaf that cannot audit would freeze the merged

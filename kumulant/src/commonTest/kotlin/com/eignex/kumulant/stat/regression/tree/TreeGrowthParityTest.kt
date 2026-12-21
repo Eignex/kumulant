@@ -54,7 +54,12 @@ class TreeGrowthParityTest {
         assertEquals(
             regression.nodeCount,
             classification.nodeCount,
-            "regression:\n${regression.prettyPrint()}\nclassification:\n${classification.prettyPrint()}",
+            listOf(
+                "regression:",
+                regression.prettyPrint(),
+                "classification:",
+                classification.prettyPrint(),
+            ).joinToString("\n"),
         )
         assertEquals(
             regressionStructure(regression.rootNode()),
