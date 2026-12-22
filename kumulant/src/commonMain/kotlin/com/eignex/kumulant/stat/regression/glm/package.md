@@ -88,10 +88,11 @@ new regressors. The caller owns the snapshot collection and refit schedule.
 [com.eignex.kumulant.core.Concurrency.Strict] /
 [com.eignex.kumulant.core.Concurrency.HighWrite], racing with bounded drift
 under [com.eignex.kumulant.core.Concurrency.Relaxed]. [StochasticRegressionStat]
-runs lock-free asynchronous SGD (Hogwild) under
+runs unpenalised asynchronous SGD (Hogwild) under
 [com.eignex.kumulant.core.Concurrency.Relaxed] and serialises the update body
 under [com.eignex.kumulant.core.Concurrency.Strict] /
-[com.eignex.kumulant.core.Concurrency.HighWrite]. [DiagonalRegressionStat] and
+[com.eignex.kumulant.core.Concurrency.HighWrite]. Lazy L1 and L2 penalties serialise
+updates in every concurrent mode. [DiagonalRegressionStat] and
 [BayesianRegressionStat] serialise the whole update under any concurrent level
 (the coupled posterior update has no lock-free form); throughput is
 contention-bound, so shard and merge for higher write rates.

@@ -10,7 +10,7 @@ estimator produced the snapshot.
 | Stat | Reach for it when |
 |------|-------------------|
 | [RateStat] | End-to-end throughput where every `update` represents one event. Reports the accumulated value divided by the wall-clock span since the first update. |
-| [CounterRateStat] | The underlying signal is itself a monotonically-increasing counter (packet counter, byte counter, CPU cycle count pulled from another process). Differentiates the counter to recover an event rate; configurable whether a decrease means a reset or a negative rate. |
+| [CounterRateStat] | The underlying signal is itself a monotonically-increasing counter (packet counter, byte counter, CPU cycle count pulled from another process). Differentiates the counter to recover an event rate; configurable whether a decrease means a reset or an ignored sample. |
 | [DecayingSumStat][com.eignex.kumulant.stat.decay.DecayingSumStat] | You want a smooth, responsive metric. Its result's `rate` is the exponentially-decayed events-per-second; it tracks recent activity more sharply than [RateStat] (which weights uniformly since the start). |
 
 ## Result shapes
@@ -33,8 +33,8 @@ changes never move it backwards.
 counter reading (not a delta). If the counter decreases between two
 updates and `treatDecreaseAsReset = true`, the stat treats the decrease
 as a counter reset (e.g. process restart, counter rollover) and the
-rate floor is 0. With `treatDecreaseAsReset = false`, decreases produce
-negative rates.
+rate floor is 0. With `treatDecreaseAsReset = false`, decreases leave
+the high-water mark unchanged.
 
 ## Compose patterns
 
@@ -45,11 +45,12 @@ negative rates.
 
 ## Merge
 
-All three merge exactly. [RateStat] and [CounterRateStat] sum their event /
-delta totals cell-wise and take the earlier window start;
+[RateStat] and [CounterRateStat] sum totals and take the earlier start.
+Counter snapshots omit the readings needed to connect successive segments of
+the same counter. Use independent counters for shard merges. A window over a
+single counter retains the boundary readings and joins its slices in time order.
 [com.eignex.kumulant.stat.decay.DecayingSumStat] aligns the incoming sum to its
-landmark before adding it. Workers can track slices of the same stream and the
-coordinator merges snapshots without bias.
+landmark before adding it.
 
 ## Concurrency
 

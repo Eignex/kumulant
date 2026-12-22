@@ -4,12 +4,15 @@ import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.DiscreteStat
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.RegressionStat
+import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.combinedConcurrency
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.operation.appendWindowSlice
+import com.eignex.kumulant.operation.createWindowSlice
 import com.eignex.kumulant.schema.*
 import com.eignex.kumulant.schema.spec.*
 import com.eignex.util.linalg.Vector
@@ -91,6 +94,18 @@ class StatGroup(stats: List<BoundStat<*, out SeriesStat<*>, *>>, concurrency: Co
 
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         for ((_, stat) in stats) stat.update(value, timestampNanos, weight)
+    }
+
+    internal fun createSlice(mode: Concurrency, start: Long): StatGroup =
+        StatGroup(stats.map { (key, stat) -> toSpec(key, stat.createWindowSlice(mode, start)) }, mode)
+
+    // Both groups come from the same window template, so entries match by position and result type.
+    @Suppress("UNCHECKED_CAST")
+    internal fun appendSlice(slice: StatGroup, timestampNanos: Long) {
+        for (i in stats.indices) {
+            val child = stats[i].stat as Stat<Result>
+            child.appendWindowSlice(slice.stats[i].stat as Stat<Result>, timestampNanos)
+        }
     }
 
     override fun create(concurrency: Concurrency?): SeriesStat<GroupResult> {

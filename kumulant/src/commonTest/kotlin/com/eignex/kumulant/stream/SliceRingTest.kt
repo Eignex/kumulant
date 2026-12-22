@@ -14,7 +14,7 @@ class SliceRingTest {
         windowDuration = 10.seconds,
         slices = 10,
         concurrency = Concurrency.None,
-    ) { c -> SumStat(c) }
+    ) { c, _ -> SumStat(c) }
 
     @Test
     fun `slotFor maps negative timestamps in different slices to different slots`() {

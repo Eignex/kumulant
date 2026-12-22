@@ -16,7 +16,7 @@ internal class SliceRing<R : Result, S : Stat<R>>(
     windowDuration: Duration,
     slices: Int,
     private val concurrency: Concurrency,
-    private val factory: (Concurrency) -> S,
+    private val factory: (Concurrency, Long) -> S,
 ) {
     private val sliceDurationNanos: Long
     val windowDurationNanos: Long
@@ -35,7 +35,7 @@ internal class SliceRing<R : Result, S : Stat<R>>(
 
     private class Slot<R : Result, S : Stat<R>>(val startNanos: Long, val stat: S)
 
-    private val empty = Slot<R, S>(Long.MIN_VALUE, factory(concurrency))
+    private val empty = Slot<R, S>(Long.MIN_VALUE, factory(concurrency, Long.MIN_VALUE))
     private val buckets: Array<ReferenceCell<Slot<R, S>>> = Array(slices) {
         ringMode.newReference(empty)
     }
@@ -56,7 +56,7 @@ internal class SliceRing<R : Result, S : Stat<R>>(
             val currentSlot = bucketRef.load()
             if (currentSlot !== empty && currentSlot.startNanos == expectedStart) return currentSlot.stat
             if (currentSlot === empty || currentSlot.startNanos < expectedStart) {
-                val newSlot = Slot<R, S>(expectedStart, factory(concurrency))
+                val newSlot = Slot<R, S>(expectedStart, factory(concurrency, expectedStart))
                 if (bucketRef.compareAndSet(currentSlot, newSlot)) {
                     return newSlot.stat
                 }
@@ -101,7 +101,7 @@ internal class SliceRing<R : Result, S : Stat<R>>(
             require(slice.startNanos == Long.MIN_VALUE || slice.startNanos.mod(sliceDurationNanos) == 0L) {
                 "window slice start ${slice.startNanos} is not on a ${sliceDurationNanos}ns boundary"
             }
-            factory(concurrency).validateState(slice.state)
+            factory(concurrency, slice.startNanos).validateState(slice.state)
             bucketIndex(slice.startNanos)
         }
         require(indices.toSet().size == indices.size) { "window slices overlap in a ring of ${buckets.size}" }
@@ -111,7 +111,7 @@ internal class SliceRing<R : Result, S : Stat<R>>(
         validate(state)
         val restored = arrayOfNulls<Slot<R, S>>(buckets.size)
         for (slice in state.slices) {
-            val stat = factory(concurrency).also { it.restoreState(slice.state) }
+            val stat = factory(concurrency, slice.startNanos).also { it.restoreState(slice.state) }
             restored[bucketIndex(slice.startNanos)] = Slot(slice.startNanos, stat)
         }
         for ((i, bucketRef) in buckets.withIndex()) {

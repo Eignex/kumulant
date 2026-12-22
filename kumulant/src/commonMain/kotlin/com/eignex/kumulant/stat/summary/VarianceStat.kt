@@ -16,6 +16,7 @@ import com.eignex.kumulant.stream.welfordMode
 import com.eignex.util.concurrent.guarded
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
 
 /** Mean and population variance. */
 @Serializable
@@ -82,9 +83,10 @@ class VarianceStat(override val concurrency: Concurrency = Concurrency.None) : S
             requireLiveWeight(priorW, weight)
             val nextW = totalWeights.addAndGet(weight)
             val delta = value - mean.load()
-            val r = delta * (weight / nextW)
-            mean.add(r)
-            sst.add(priorW * delta * r)
+            val increment = weightedMeanIncrement(delta, abs(weight), nextW)
+            val correction = momentCorrection(priorW, abs(weight), nextW, delta)
+            mean.add(if (weight > 0.0) increment else -increment)
+            sst.add(if (weight > 0.0) correction else -correction)
         }
     }
 

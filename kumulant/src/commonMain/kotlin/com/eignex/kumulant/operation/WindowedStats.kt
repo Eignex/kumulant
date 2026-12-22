@@ -10,10 +10,16 @@ import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.schema.runtime.StatGroup
+import com.eignex.kumulant.stat.event.CrossingSlice
+import com.eignex.kumulant.stat.event.CrossingStat
+import com.eignex.kumulant.stat.quantile.ReservoirHistogramStat
+import com.eignex.kumulant.stat.rate.CounterRateStat
 import com.eignex.kumulant.stream.DEFAULT_WINDOW_SLICES
 import com.eignex.kumulant.stream.SliceRing
 import com.eignex.kumulant.stream.WindowState
 import com.eignex.util.linalg.Vector
+import com.eignex.util.random.deriveChildSeed
 import kotlin.time.Duration
 
 // Reads merge active slices; finer slices improve expiry granularity at a memory and merge cost.
@@ -62,13 +68,32 @@ private inline fun <R : Result, S : Stat<R>> S.windowedOutsideOrInside(
     outside()
 }
 
+// Adjacent slices have an order that independent shards do not.
+internal fun <R : Result> Stat<R>.appendWindowSlice(slice: Stat<R>, timestampNanos: Long) {
+    when {
+        this is CounterRateStat && slice is CounterRateStat -> appendSlice(slice)
+        this is CrossingStat && slice is CrossingSlice -> appendSlice(slice.exportState())
+        this is StatGroup && slice is StatGroup -> appendSlice(slice, timestampNanos)
+        else -> merge(slice.read(timestampNanos), timestampNanos)
+    }
+}
+
+// Draws belong to an epoch. Reads, validation and lost rotation races must not advance its seed.
+@Suppress("UNCHECKED_CAST")
+internal fun <R : Result> SeriesStat<R>.createWindowSlice(mode: Concurrency, start: Long): SeriesStat<R> = when (this) {
+    is CrossingStat -> CrossingSlice(level, mode) as SeriesStat<R>
+    is ReservoirHistogramStat -> ReservoirHistogramStat(capacity, deriveChildSeed(seed, start), mode) as SeriesStat<R>
+    is StatGroup -> createSlice(mode, start) as SeriesStat<R>
+    else -> create(mode)
+}
+
 internal abstract class WindowedStat<R : Result, S : Stat<R>> : Stat<R> {
     protected abstract val template: S
     protected abstract val ring: SliceRing<R, S>
 
     final override fun read(timestampNanos: Long): R {
         val acc = template.create(concurrency = Concurrency.None)
-        ring.forEachActive(timestampNanos) { acc.merge(it.read(timestampNanos), timestampNanos) }
+        ring.forEachActive(timestampNanos) { acc.appendWindowSlice(it, timestampNanos) }
         return acc.read(timestampNanos)
     }
 
@@ -100,7 +125,7 @@ internal class WindowedSeriesStat<R : Result>(
         windowDuration,
         slices,
         concurrency,
-    ) { c -> this.template.create(c) }
+    ) { c, start -> this.template.createWindowSlice(c, start) }
 
     override fun update(value: Double, timestampNanos: Long, weight: Double) {
         if (weight.isInertWeight()) return
@@ -123,7 +148,7 @@ internal class WindowedPairedStat<R : Result>(
         windowDuration,
         slices,
         concurrency,
-    ) { c -> this.template.create(c) }
+    ) { c, _ -> this.template.create(c) }
 
     override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) {
         if (weight.isInertWeight()) return
@@ -146,7 +171,7 @@ internal class WindowedDiscreteStat<R : Result>(
         windowDuration,
         slices,
         concurrency,
-    ) { c -> this.template.create(c) }
+    ) { c, _ -> this.template.create(c) }
 
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         if (weight.isInertWeight()) return
@@ -169,7 +194,7 @@ internal class WindowedVectorStat<R : Result>(
         windowDuration,
         slices,
         concurrency,
-    ) { c -> this.template.create(c) }
+    ) { c, _ -> this.template.create(c) }
 
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
         if (weight.isInertWeight()) return

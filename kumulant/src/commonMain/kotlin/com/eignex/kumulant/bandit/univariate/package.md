@@ -15,7 +15,7 @@ are just a policy swap on this shell.
 | Bandit | Selection rule |
 |--------|----------------|
 | [MultiArmedBandit] | Argmax over per-arm policy scores, or whatever else the policy implements (joint sampling, etc.). |
-| [Exp3Bandit] | Adversarial bandit with exponential-weights updates and a regret bound under non-stationary reward distributions. |
+| [Exp3Bandit] | Adversarial bandit with exponential-weights updates and fixed exploration by default. |
 | [RouletteWheelBandit] | Operator-selection roulette where arm probability is proportional to score. Used in meta-heuristics where each "arm" is a neighbourhood move and the score is the recent improvement rate. |
 | [TopTwoThompsonBandit] | Top-two Thompson sampling: draw two samples, play the second-best with probability `1 - beta`. Identifies the best arm faster than vanilla Thompson when many arms are competitive. |
 

@@ -6,8 +6,14 @@ import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
 import com.eignex.kumulant.schema.expr.X
 import com.eignex.kumulant.schema.runtime.materialize
+import com.eignex.kumulant.schema.spec.CounterRate
+import com.eignex.kumulant.schema.spec.Crossing
+import com.eignex.kumulant.schema.spec.GroupStatSpec
+import com.eignex.kumulant.schema.spec.ReservoirHistogram
 import com.eignex.kumulant.schema.spec.Sum
+import com.eignex.kumulant.stat.event.CrossingResult
 import com.eignex.kumulant.stat.event.RunLengthStat
+import com.eignex.kumulant.stat.rate.RateResult
 import com.eignex.kumulant.stat.summary.MeanStat
 import com.eignex.kumulant.stat.summary.SumResult
 import com.eignex.kumulant.stat.summary.SumStat
@@ -32,6 +38,153 @@ private const val T20 = 20_000_000_000L
 class WindowedStatsTest {
 
     private fun sumWindowed(slices: Int = 10) = SumStat().windowed(duration = 10.seconds, slices = slices)
+
+    @Test
+    fun `grouped counters and crossings preserve transitions across slices`() {
+        val spec = GroupStatSpec(mapOf("rate" to CounterRate(), "crossings" to Crossing(110.0)))
+        val window = spec.specWindowed(10_000).materialize()
+        val plain = spec.materialize()
+        for (stat in listOf(window, plain)) {
+            stat.update(100.0, T0)
+            stat.update(120.0, T3)
+        }
+
+        assertEquals(plain.read(T9), window.read(T9))
+    }
+
+    @Test
+    fun `counter increments use the weight of the first reading in each slice`() {
+        val window = CounterRate().specWindowed(10_000).materialize()
+        window.update(100.0, T0)
+        window.update(110.0, T3, weight = 3.0)
+        window.update(130.0, T9)
+
+        assertEquals(50.0 / 9.0, window.read(T9).rate, DELTA)
+    }
+
+    @Test
+    fun `counter windows exclude increments from expired predecessors`() {
+        val window = CounterRate().specWindowed(10_000).materialize()
+        window.update(100.0, T0)
+        window.update(110.0, T3)
+        window.update(130.0, T9)
+
+        assertEquals(20.0 / 8.0, window.read(T11).rate, DELTA)
+    }
+
+    @Test
+    fun `a counter reset discards earlier slices after restore`() {
+        val window = CounterRate().specWindowed(10_000).materialize()
+        window.update(80.0, T0)
+        window.update(100.0, T0 + 1L)
+        window.update(10.0, T3, weight = 2.0)
+        val restored = window.create()
+        restored.restoreState(window.exportState())
+        restored.update(15.0, T9)
+
+        assertEquals(25.0 / 6.0, restored.read(T9).rate, DELTA)
+    }
+
+    @Test
+    fun `a reset within a slice replaces progress from prior slices`() {
+        val window = CounterRate().specWindowed(10_000).materialize()
+        window.update(100.0, T0)
+        window.update(120.0, T3)
+        window.update(10.0, T3 + 1L)
+        val restored = window.create()
+        restored.restoreState(window.exportState())
+
+        assertEquals(10.0, restored.read(T9).totalValue)
+    }
+
+    @Test
+    fun `counter windows ignore repeated progress below the high water mark`() {
+        val window = CounterRate(treatDecreaseAsReset = false).specWindowed(10_000).materialize()
+        window.update(100.0, T0)
+        window.update(80.0, T3)
+        window.update(90.0, T9)
+        window.update(110.0, T9 + 1L, weight = 2.0)
+
+        assertEquals(20.0, window.read(T9 + 1L).totalValue)
+    }
+
+    @Test
+    fun `ignoring a counter decrease preserves independent deltas merged into the slice`() {
+        val window = CounterRate(treatDecreaseAsReset = false).specWindowed(10_000).materialize()
+        window.update(100.0, T0)
+        window.update(80.0, T3)
+        window.merge(RateResult(T3, 5.0, T9), T3)
+
+        assertEquals(5.0, window.read(T9).totalValue)
+    }
+
+    @Test
+    fun `crossings include transitions between slices and retain the final side`() {
+        val window = Crossing(0.0).specWindowed(10_000).materialize()
+        val plain = Crossing(0.0).materialize()
+        for (stat in listOf(window, plain)) {
+            stat.update(-1.0, T0)
+            stat.update(1.0, T3)
+            stat.update(-1.0, T3 + 1L)
+            stat.update(1.0, T9)
+        }
+
+        assertEquals(plain.read(T9), window.read(T9))
+    }
+
+    @Test
+    fun `merged crossings do not change the first side of a populated slice`() {
+        val window = Crossing(0.0).specWindowed(10_000).materialize()
+        window.update(-1.0, T0)
+        window.update(-1.0, T3)
+        window.merge(CrossingResult(0.0, 1, 0, true), T3)
+
+        assertEquals(CrossingResult(0.0, 1, 0, false), window.read(T9))
+    }
+
+    @Test
+    fun `restored crossing windows use a donated baseline only after the local predecessor expires`() {
+        val window = Crossing(0.0).specWindowed(10_000).materialize()
+        window.update(-1.0, T0)
+        window.merge(CrossingResult(0.0, 1, 0, true), T3)
+        window.update(-1.0, T3 + 1L)
+        val restored = window.create()
+        restored.restoreState(window.exportState())
+
+        assertEquals(CrossingResult(0.0, 1, 0, false), restored.read(T9))
+        assertEquals(CrossingResult(0.0, 1, 1, false), restored.read(T11))
+    }
+
+    @Test
+    fun `polling a window leaves future reservoir admissions unchanged`() {
+        val spec = ReservoirHistogram(capacity = 4, seed = 13L).specWindowed(10_000)
+        val polled = spec.materialize()
+        val control = spec.materialize()
+        for (i in 0 until 10) {
+            val time = i * 1_000_000_000L
+            polled.read(time)
+            polled.update(i.toDouble(), time)
+            control.update(i.toDouble(), time)
+        }
+
+        assertEquals(control.read(T9), polled.read(T9))
+    }
+
+    @Test
+    fun `restored reservoir windows continue draws in live and future slices`() {
+        val spec = ReservoirHistogram(capacity = 4, seed = 13L).specWindowed(10_000)
+        val original = spec.materialize()
+        original.update(1.0, T0)
+        val restored = spec.materialize()
+        restored.restoreState(original.exportState())
+
+        for (stat in listOf(original, restored)) {
+            stat.update(2.0, T0)
+            stat.update(3.0, T3)
+        }
+
+        assertEquals(original.read(T9), restored.read(T9))
+    }
 
     @Test
     fun `the earliest replay slice survives a state round trip`() {

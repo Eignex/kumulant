@@ -2,15 +2,90 @@ package com.eignex.kumulant.stat.regression.glm
 
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.fitLine
+import com.eignex.kumulant.schema.optimizer.Adam
 import com.eignex.kumulant.schema.optimizer.Sgd
+import com.eignex.kumulant.stream.runConcurrently
 import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.SparseVector
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 class StochasticRegressionStatTest {
+
+    @Test
+    fun `Adam applies momentum at implicit zero features`() {
+        val dense = StochasticRegressionStat(2, Adam())
+        val sparse = dense.create()
+        for (stat in listOf(dense, sparse)) stat.update(doubleArrayOf(1.0, 0.0), 1.0)
+
+        dense.update(doubleArrayOf(0.0, 1.0), 1.0)
+        sparse.update(SparseVector.of(2, intArrayOf(1), doubleArrayOf(1.0)), 1.0)
+
+        assertEquals(dense.read().weights[0], sparse.read().weights[0])
+    }
+
+    @Test
+    fun `a fully decayed L2 model retains the incoming gradient`() {
+        val stat = StochasticRegressionStat(1, Sgd(ConstantRate(0.5)), penalty = Penalty.L2(1.0))
+
+        stat.update(doubleArrayOf(1.0), 1.0, weight = 1100.0)
+
+        assertEquals(550.0, stat.read().weights[0])
+    }
+
+    @Test
+    fun `rejected L2 decay leaves the model unchanged`() {
+        val stat = StochasticRegressionStat(1, Sgd(ConstantRate(1.0)), penalty = Penalty.L2(1.0))
+        val before = stat.read()
+
+        assertFailsWith<IllegalArgumentException> { stat.update(doubleArrayOf(1.0), 2.0) }
+
+        assertEquals(before, stat.read())
+    }
+
+    @Test
+    fun `concurrent reads preserve penalised updates in relaxed mode`() {
+        val features = DoubleArray(32) { 1.0 }
+        for (penalty in listOf(Penalty.L1(0.1), Penalty.L2(0.1))) {
+            val stat = StochasticRegressionStat(32, penalty = penalty, concurrency = Concurrency.Relaxed)
+            val serial = stat.create(Concurrency.None)
+            repeat(100) { serial.update(features, 1.0) }
+
+            runConcurrently(threads = 2, iterationsPerThread = 100) { thread, _ ->
+                if (thread == 0) stat.update(features, 1.0) else stat.read()
+            }
+
+            assertEquals(serial.read(), stat.read(), "penalty=$penalty")
+        }
+    }
+
+    @Test
+    fun `Adam checkpoints resume from one complete step during concurrent updates`() {
+        val features = DoubleArray(32) { 1.0 }
+        for (mode in listOf(Concurrency.Strict, Concurrency.HighWrite)) {
+            val stat = StochasticRegressionStat(32, Adam(), concurrency = mode)
+            val serial = stat.create(Concurrency.None)
+            val expected = List(101) {
+                serial.update(features, 1.0)
+                serial.read()
+            }
+            val restored = stat.create(Concurrency.None)
+
+            runConcurrently(threads = 2, iterationsPerThread = 100) { thread, _ ->
+                if (thread == 0) {
+                    stat.update(features, 1.0)
+                } else {
+                    restored.restoreState(stat.exportState())
+                    restored.update(features, 1.0)
+                    assertEquals(expected[restored.step.toInt() - 1], restored.read(), "mode=$mode")
+                }
+            }
+        }
+    }
 
     @Test
     fun `read owns weights independently from the stat and other snapshots`() {

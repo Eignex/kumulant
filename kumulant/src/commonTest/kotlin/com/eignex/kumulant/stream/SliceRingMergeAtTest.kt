@@ -34,7 +34,7 @@ class SliceRingMergeAtTest {
         windowDuration = 10.seconds,
         slices = 10,
         concurrency = Concurrency.None,
-    ) { c -> SumStat(c) }
+    ) { c, _ -> SumStat(c) }
 
     @Test
     fun `merges within one slice sum into the same slot`() {

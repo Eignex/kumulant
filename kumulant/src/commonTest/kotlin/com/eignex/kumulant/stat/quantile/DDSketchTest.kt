@@ -10,6 +10,17 @@ import kotlin.test.assertTrue
 
 class DDSketchTest {
     @Test
+    fun `the maximum includes a final bin smaller than the rounding error of the total`() {
+        for (maximum in listOf(-1.0, 0.0, 1.0)) {
+            val sketch = DDSketchStat(probabilities = doubleArrayOf(1.0))
+            sketch.update(-100.0, weight = 1e16)
+            sketch.update(maximum)
+
+            assertEquals(maximum, sketch.read().quantiles.single(), 0.011)
+        }
+    }
+
+    @Test
     fun `quantiles follow weighted order across signed bin indices and zero`() {
         val sketch = DDSketchStat(
             relativeError = 1.0 / 3.0,

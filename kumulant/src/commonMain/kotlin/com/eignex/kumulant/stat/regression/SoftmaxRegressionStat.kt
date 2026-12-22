@@ -180,7 +180,7 @@ internal data class SoftmaxRegressionState(
  * state, plus a reusable length-[numClasses] logit buffer held for the life of
  * the stat under every level but [Concurrency.Relaxed].
  *
- * **Update:** O([numClasses] * nnz(x)) per observation.
+ * **Update:** O([numClasses] * nnz(x)) for sparse SGD. Adam visits every feature per class.
  *
  * **Concurrency:** Welford-locked; the optimizer aux state honours the same
  * [Concurrency] passed in. The per-observation logit buffer is owned per stat
@@ -254,6 +254,7 @@ class SoftmaxRegressionStat(
             val logProbC = ln(etas[c].coerceAtLeast(PROBABILITY_FLOOR))
             crossEntropyCell.add(-logProbC * weight)
 
+            val features = x.gradientFeatures(optimizer)
             biasOpt.advance()
             for (k in 0 until numClasses) weightOptimizers[k].advance()
 
@@ -261,7 +262,7 @@ class SoftmaxRegressionStat(
                 val target = if (k == c) 1.0 else 0.0
                 val dEta = etas[k] - target
                 val opt = weightOptimizers[k]
-                x.forEachStored { i, v ->
+                features.forEachStored { i, v ->
                     val grad = dEta * v
                     weightsCell.add(k * featureSize + i, opt.computeDelta(i, grad, weight))
                 }

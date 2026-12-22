@@ -9,6 +9,16 @@ import kotlin.test.assertFalse
 class VarianceStatTest {
 
     @Test
+    fun `large prior weight preserves a finite variance on update and downdate`() {
+        val stat = VarianceStat()
+        stat.update(0.0, weight = 1e200)
+        stat.update(1e120, weight = 2.0)
+        stat.update(1e120, weight = -1.0)
+
+        assertEquals(1.0, stat.read().variance / 1e40, DELTA)
+    }
+
+    @Test
     fun `merging equal weights preserves variance across weight scales`() {
         for (weight in listOf(1e-200, 1e200)) {
             val left = VarianceStat().apply { update(1.0, weight = weight) }

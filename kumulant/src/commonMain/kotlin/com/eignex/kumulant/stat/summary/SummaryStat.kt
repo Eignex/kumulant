@@ -40,6 +40,9 @@ data class SummaryResult(
  * Low/High on the same primary. Use it when a per-coordinate primary fan-out needs to
  * support both standardisation and min-max scaling.
  *
+ * An empty summary reports zero extrema. If all observations are NaN, the range
+ * retains its empty identities (positive infinity for min and negative infinity for max).
+ *
  * **Use cases:** mixed feature scaling in one feedback pipeline; any consumer that
  * wants both moment-based and extremum-based statistics in a single read.
  *
@@ -92,7 +95,6 @@ class SummaryStat(override val concurrency: Concurrency = Concurrency.None) : Se
         state.requireState<SummaryResult>(this)
     }
 
-    // A live total weight implies an accepted positive update, so the extrema are populated.
     override fun restoreState(state: StatState) {
         val restored = state.requireState<SummaryResult>(this)
         lock.guarded {
@@ -112,8 +114,9 @@ class SummaryStat(override val concurrency: Concurrency = Concurrency.None) : Se
             totalWeights = m.totalWeights,
             mean = m.mean,
             variance = m.variance,
-            min = if (r.min == Double.POSITIVE_INFINITY) 0.0 else r.min,
-            max = if (r.max == Double.NEGATIVE_INFINITY) 0.0 else r.max,
+            // A NaN-only stream has weight but no extrema. Preserve the range identities for merge and restore.
+            min = if (m.totalWeights == 0.0) 0.0 else r.min,
+            max = if (m.totalWeights == 0.0) 0.0 else r.max,
         )
     }
 

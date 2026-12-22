@@ -19,6 +19,7 @@ import com.eignex.kumulant.stat.change.PageHinkleyResult
 import com.eignex.kumulant.stat.decay.DecayingSumResult
 import com.eignex.kumulant.stat.decay.DecayingVarianceResult
 import com.eignex.kumulant.stat.event.CrossingResult
+import com.eignex.kumulant.stat.event.CrossingSliceState
 import com.eignex.kumulant.stat.event.RecencyResult
 import com.eignex.kumulant.stat.event.RunLengthResult
 import com.eignex.kumulant.stat.forecast.ExponentialSmoothingResult
@@ -82,6 +83,7 @@ val statStateModule: SerializersModule = SerializersModule {
         subclass(BernoulliSumResult::class)
         subclass(PairedSumResult::class)
         subclass(CrossingResult::class)
+        subclass(CrossingSliceState::class)
         subclass(RecencyResult::class)
         subclass(RunLengthResult::class)
         subclass(CusumResult::class)

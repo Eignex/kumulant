@@ -41,6 +41,9 @@ data class CrossingResult(
  * value transitions from below to at-or-above [level], and
  * [CrossingResult.downCrossings] on the reverse.
  *
+ * Merging independent shards adds counts without a transition between shards.
+ * Windows concatenate slices in time order and include transitions at the joins.
+ *
  * **Use cases:** alarm/recovery counting, level-crossing diagnostics, frequency
  * estimation of band-limited signals.
  *
@@ -98,6 +101,21 @@ class CrossingStat(
             lastSide.store(if (endedAbove) 1L else 0L)
             casMax(initialized, 1L)
         }
+    }
+
+    internal fun appendSlice(slice: CrossingSliceState) {
+        val previous = if (initialized.load() == 0L) slice.donatedBaseline else lastSide.load() == 1L
+        val start = slice.firstSide
+        if (previous != null && start != null && previous != start) {
+            if (start) ups.add(1L) else downs.add(1L)
+        }
+        val end = slice.counts.endedAtOrAboveLevel ?: previous
+        if (end != null) {
+            lastSide.store(if (end) 1L else 0L)
+            initialized.store(1L)
+        }
+        ups.add(slice.counts.upCrossings)
+        downs.add(slice.counts.downCrossings)
     }
 
     override fun reset() {

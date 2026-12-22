@@ -51,16 +51,16 @@ internal data class Exp3State(
  * importance-sampling-corrected gain. Weights are held as logs, so no gain overflows or
  * permanently zeroes an arm's weight.
  *
- * Computes a joint sampling distribution across arms, with regret bound
- * `O(sqrt(T · K · ln K))` under default tunings.
+ * The defaults keep exploration fixed. Every arm receives probability at least
+ * `gamma / nbrArms`, so cumulative regret can grow linearly even with stationary
+ * rewards. A sublinear regret bound requires tuning for the horizon or a schedule.
  *
  * Rewards passed to [update] must lie in `[0, 1]` for the regret theory to
  * apply; outside-bound rewards are accepted but may destabilise the
  * exponential weight update.
  *
  * **Use cases:** non-stationary or adversarial scalar-reward problems where
- * the per-arm reward distribution may shift over time; settings where a
- * regret bound is wanted without distributional assumptions.
+ * the per-arm reward distribution may shift over time.
  *
  * **Arms:** indexless, `nbrArms` fixed at construction; per-arm state is one
  * exponential weight.
