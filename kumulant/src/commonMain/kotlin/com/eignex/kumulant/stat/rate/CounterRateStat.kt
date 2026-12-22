@@ -140,26 +140,14 @@ class CounterRateStat(
         CounterRateStat(concurrency ?: this.concurrency, treatDecreaseAsReset)
 
     override fun read(timestampNanos: Long): RateResult = lock.guarded {
-        val start = if (startTimestampNanos.load() == Long.MAX_VALUE) {
-            timestampNanos
-        } else {
-            startTimestampNanos.load()
-        }
-        RateResult(
-            startTimestampNanos = start,
-            totalValue = totalDelta.load(),
-            timestampNanos = timestampNanos,
-        )
+        rateSnapshot(startTimestampNanos.load(), totalDelta.load(), timestampNanos)
     }
 
     override fun merge(values: RateResult, timestampNanos: Long) = lock.guarded {
         totalDelta.add(values.totalValue)
         mergedDelta += values.totalValue
 
-        // See RateStat.merge: an untouched shard reports its read timestamp as the start and so has no
-        // window to adopt, but a zero total does not imply an untouched shard.
-        if (values.totalValue == 0.0 && values.startTimestampNanos >= values.timestampNanos) return@guarded
-
+        if (values.isEmptyWindow) return@guarded
         casMin(startTimestampNanos, values.startTimestampNanos)
     }
 

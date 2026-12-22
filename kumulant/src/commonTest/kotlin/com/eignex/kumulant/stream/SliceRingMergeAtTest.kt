@@ -2,9 +2,6 @@ package com.eignex.kumulant.stream
 
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.core.Concurrency
-import com.eignex.kumulant.core.SeriesStat
-import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.stat.summary.SumResult
 import com.eignex.kumulant.stat.summary.SumStat
 import kotlin.test.Test
@@ -12,23 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 class SliceRingMergeAtTest {
-
-    private class RecordingSumStat : SeriesStat<SumResult> {
-        override val concurrency = Concurrency.None
-
-        override fun update(value: Double, timestampNanos: Long, weight: Double) = Unit
-
-        override fun merge(values: SumResult, timestampNanos: Long) = Unit
-
-        override fun reset() = Unit
-        override fun exportState(): StatState = StateList(emptyList())
-        override fun validateState(state: StatState) = Unit
-        override fun restoreState(state: StatState) = Unit
-
-        override fun read(timestampNanos: Long) = SumResult(0.0)
-
-        override fun create(concurrency: Concurrency?) = RecordingSumStat()
-    }
 
     private fun newRing() = SliceRing<SumResult, SumStat>(
         windowDuration = 10.seconds,

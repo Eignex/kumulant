@@ -118,78 +118,65 @@ class ConcurrentStreamModesTest {
     }
 
     @Test
-    fun `TDigestStat survives concurrent update plus interleaved read with no exceptions`() {
-        val tdigest = TDigestStat(compression = 100.0, concurrency = Concurrency.Strict)
-        val writers = 4
-        val iters = 10_000
-        runWithReader(tdigest::read) {
-            runConcurrently(writers, iters) { t, i ->
-                tdigest.update((t * iters + i).toDouble())
+    fun `TDigestStat preserves weight and bounds centroids during concurrent updates and reads`() {
+        for (mode in listOf(Concurrency.Strict, Concurrency.Relaxed)) {
+            val tdigest = TDigestStat(compression = 100.0, concurrency = mode)
+            val writers = 4
+            val iters = 10_000
+            runWithReader(tdigest::read) {
+                runConcurrently(writers, iters) { t, i ->
+                    tdigest.update((t * iters + i).toDouble())
+                }
             }
+            val result = tdigest.read()
+            // Allow slack above the documented centroid bound of about 6 * compression.
+            assertTrue(
+                result.means.size <= 8 * 100,
+                "$mode centroid count ${result.means.size} exceeded 8 * compression",
+            )
+            assertEquals((writers * iters).toDouble(), result.totalWeight, 1e-9, "mode=$mode")
         }
-        val result = tdigest.read()
-        // Allow slack above the documented centroid bound of about 6 * compression.
-        assertTrue(
-            result.means.size <= 8 * 100,
-            "centroid count ${result.means.size} exceeded 8 * compression",
-        )
-        assertEquals((writers * iters).toDouble(), result.totalWeight, 1e-9)
     }
 
     @Test
-    fun `ReservoirHistogramStat never exceeds capacity under concurrent update plus read`() {
-        val capacity = 256
-        val reservoir = ReservoirHistogramStat(capacity = capacity, seed = 42L, concurrency = Concurrency.Strict)
-        val writers = 4
-        val iters = 1_000
-        runWithReader(reservoir::read) {
-            runConcurrently(writers, iters) { t, i ->
-                reservoir.update((t * iters + i).toDouble())
+    fun `ReservoirHistogramStat preserves observations within capacity during concurrent updates and reads`() {
+        for (mode in listOf(Concurrency.Strict, Concurrency.Relaxed)) {
+            val capacity = 256
+            val reservoir = ReservoirHistogramStat(capacity = capacity, seed = 42L, concurrency = mode)
+            val writers = 4
+            val iters = 1_000
+            runWithReader(reservoir::read) {
+                runConcurrently(writers, iters) { t, i ->
+                    reservoir.update((t * iters + i).toDouble())
+                }
             }
+            val result = reservoir.read()
+            assertTrue(
+                result.values.size <= capacity,
+                "$mode reservoir size ${result.values.size} exceeded capacity $capacity",
+            )
+            assertEquals((writers * iters).toLong(), result.totalSeen, "mode=$mode")
         }
-        val result = reservoir.read()
-        assertTrue(
-            result.values.size <= capacity,
-            "reservoir size ${result.values.size} exceeded capacity $capacity",
-        )
-        assertEquals((writers * iters).toLong(), result.totalSeen)
     }
 
     @Test
-    fun `SpaceSavingStat counts are non-decreasing under concurrent update plus read`() {
-        val capacity = 64
-        val ss = SpaceSavingStat(capacity = capacity, concurrency = Concurrency.Strict)
-        val writers = 4
-        val iters = 10_000
-        runWithReader(ss::read) {
-            runConcurrently(writers, iters) { _, i ->
-                ss.update((i % (capacity * 4)).toLong())
+    fun `SpaceSavingStat preserves observations within capacity during concurrent updates and reads`() {
+        for ((mode, iters) in listOf(Concurrency.Strict to 10_000, Concurrency.Relaxed to 1_000)) {
+            val capacity = 64
+            val ss = SpaceSavingStat(capacity = capacity, concurrency = mode)
+            val writers = 4
+            runWithReader(ss::read) {
+                runConcurrently(writers, iters) { _, i ->
+                    ss.update((i % (capacity * 4)).toLong())
+                }
             }
+            val result = ss.read()
+            assertTrue(
+                result.keys.size <= capacity,
+                "$mode tracked keys ${result.keys.size} exceeded capacity $capacity",
+            )
+            assertEquals((writers * iters).toLong(), result.totalSeen, "mode=$mode")
         }
-        val result = ss.read()
-        assertTrue(
-            result.keys.size <= capacity,
-            "tracked keys ${result.keys.size} exceeded capacity $capacity",
-        )
-        assertEquals((writers * iters).toLong(), result.totalSeen)
-    }
-
-    @Test
-    fun `TDigestStat under Relaxed survives concurrent update plus interleaved read`() {
-        val tdigest = TDigestStat(compression = 100.0, concurrency = Concurrency.Relaxed)
-        val writers = 4
-        val iters = 10_000
-        runWithReader(tdigest::read) {
-            runConcurrently(writers, iters) { t, i ->
-                tdigest.update((t * iters + i).toDouble())
-            }
-        }
-        val result = tdigest.read()
-        assertTrue(
-            result.means.size <= 8 * 100,
-            "centroid count ${result.means.size} exceeded 8 * compression",
-        )
-        assertEquals((writers * iters).toDouble(), result.totalWeight, 1e-9)
     }
 
     @Test
@@ -238,44 +225,6 @@ class ConcurrentStreamModesTest {
             val moment = result.means.indices.sumOf { result.means[it] * result.weights[it] }
             assertEquals(iters * 31.5, moment, 1e-7, "level=$level")
         }
-    }
-
-    @Test
-    fun `ReservoirHistogramStat under Relaxed never exceeds capacity under concurrent update plus read`() {
-        val capacity = 256
-        val reservoir = ReservoirHistogramStat(capacity = capacity, seed = 42L, concurrency = Concurrency.Relaxed)
-        val writers = 4
-        val iters = 1_000
-        runWithReader(reservoir::read) {
-            runConcurrently(writers, iters) { t, i ->
-                reservoir.update((t * iters + i).toDouble())
-            }
-        }
-        val result = reservoir.read()
-        assertTrue(
-            result.values.size <= capacity,
-            "reservoir size ${result.values.size} exceeded capacity $capacity",
-        )
-        assertEquals((writers * iters).toLong(), result.totalSeen)
-    }
-
-    @Test
-    fun `SpaceSavingStat under Relaxed Misra-Gries stays within capacity under concurrent update plus read`() {
-        val capacity = 64
-        val ss = SpaceSavingStat(capacity = capacity, concurrency = Concurrency.Relaxed)
-        val writers = 4
-        val iters = 1_000
-        runWithReader(ss::read) {
-            runConcurrently(writers, iters) { _, i ->
-                ss.update((i % (capacity * 4)).toLong())
-            }
-        }
-        val result = ss.read()
-        assertTrue(
-            result.keys.size <= capacity,
-            "tracked keys ${result.keys.size} exceeded capacity $capacity",
-        )
-        assertEquals((writers * iters).toLong(), result.totalSeen)
     }
 
     private fun <R> runWithReader(read: () -> R, block: () -> Unit) {

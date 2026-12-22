@@ -652,9 +652,9 @@ private object VectorInput : ExprInput<Vector> {
     override fun fold(v: Vector, op: VFoldOp): Double {
         if (v is SparseVector) {
             when (op) {
-                VFoldOp.Min -> return sparseMin(v)
+                VFoldOp.Min -> return sparseExtremum(v, op) { a, b -> a < b }
 
-                VFoldOp.Max -> return sparseMax(v)
+                VFoldOp.Max -> return sparseExtremum(v, op) { a, b -> a > b }
 
                 VFoldOp.Sum,
                 VFoldOp.Mean,
@@ -704,42 +704,21 @@ private object VectorInput : ExprInput<Vector> {
     override fun allFinite(v: Vector): Boolean = !v.hasNonFiniteStored()
 }
 
-private fun sparseMin(v: SparseVector): Double {
-    require(v.size != 0) { "VFold.Min on empty vector" }
-    var minimum = 0.0
-    var first = true
+private inline fun sparseExtremum(
+    v: SparseVector,
+    op: VFoldOp,
+    crossinline better: (Double, Double) -> Boolean,
+): Double {
+    require(v.size != 0) { "VFold.$op on empty vector" }
+    // Visit implicit zeros in order so ties and NaNs behave as in a dense left-to-right scan.
+    var best = 0.0
     var next = 0
     v.forEachStored { index, value ->
-        if (first) {
-            minimum = if (index == 0) value else 0.0
-            first = false
-        }
-        if (index > next && 0.0 < minimum) minimum = 0.0
-        if (index != 0 && value < minimum) minimum = value
+        if (index > next && better(0.0, best)) best = 0.0
+        if (index == 0 || better(value, best)) best = value
         next = index + 1
     }
-    if (first) return 0.0
-    if (next < v.size && 0.0 < minimum) minimum = 0.0
-    return minimum
-}
-
-private fun sparseMax(v: SparseVector): Double {
-    require(v.size != 0) { "VFold.Max on empty vector" }
-    var maximum = 0.0
-    var first = true
-    var next = 0
-    v.forEachStored { index, value ->
-        if (first) {
-            maximum = if (index == 0) value else 0.0
-            first = false
-        }
-        if (index > next && 0.0 > maximum) maximum = 0.0
-        if (index != 0 && value > maximum) maximum = value
-        next = index + 1
-    }
-    if (first) return 0.0
-    if (next < v.size && 0.0 > maximum) maximum = 0.0
-    return maximum
+    return if (next < v.size && better(0.0, best)) 0.0 else best
 }
 
 @Serializable

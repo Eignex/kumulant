@@ -67,6 +67,11 @@ data class CountMinSketchResult(
         "hasher=$hasher)"
 }
 
+private fun rowSalt(seed: Long, row: Int): Long = splitmix64(seed + row.toLong())
+
+private fun LongHasher.counterIndex(value: Long, row: Int, width: Int, salt: Long): Int =
+    row * width + (mix(value xor salt) and (width - 1).toLong()).toInt()
+
 /**
  * Estimated weighted count of [value] - the minimum across rows. Re-derives the per-row
  * index with the same [LongHasher] the sketch used (resolved by name via [Hashers]), so a
@@ -74,16 +79,13 @@ data class CountMinSketchResult(
  */
 fun CountMinSketchResult.estimate(value: Long): Long {
     if (counters.isEmpty()) return 0L
-    val mask = (width - 1).toLong()
     val mixer = Hashers.resolve(hasher)
     // No sentinel: Long.MAX_VALUE is a value a counter can legitimately hold (a saturating weight
     // puts it there), so treating it as "no rows visited" would report 0 for the largest count
     // representable. depth is always positive, so row 0 seeds the minimum.
     var min = Long.MAX_VALUE
     for (row in 0 until depth) {
-        val salt = splitmix64(seed + row.toLong())
-        val idx = (mixer.mix(value xor salt) and mask).toInt()
-        val c = counters[row * width + idx]
+        val c = counters[mixer.counterIndex(value, row, width, rowSalt(seed, row))]
         if (row == 0 || c < min) min = c
     }
     return min
@@ -135,8 +137,7 @@ class CountMinSketchStat(
     }
 
     private val hasherRef: HasherRef = HasherRef(hasher.name)
-    private val mask: Long = (width - 1).toLong()
-    private val rowSalts: LongArray = LongArray(depth) { splitmix64(seed + it.toLong()) }
+    private val rowSalts: LongArray = LongArray(depth) { rowSalt(seed, it) }
     private val counterCount: Int = depth * width
     private val mode = concurrency.resettableMode()
     private val counters: LongCellArray = concurrency.monotonicMode().newLongArray(counterCount)
@@ -152,8 +153,7 @@ class CountMinSketchStat(
         // and leaves `estimate(x) >= true count(x)` intact, since it can only overshoot.
         val w = weight.toCounterStep()
         for (row in 0 until depth) {
-            val idx = (hasher.mix(value xor rowSalts[row]) and mask).toInt()
-            counters.addSaturating(row * width + idx, w)
+            counters.addSaturating(hasher.counterIndex(value, row, width, rowSalts[row]), w)
         }
         totalSeen.add(1L)
     }

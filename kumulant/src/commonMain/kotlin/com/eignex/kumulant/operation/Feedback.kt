@@ -62,7 +62,19 @@ internal class FeedbackSeriesStat<P : Result, I : Result>(
         FeedbackSeriesStat(inner.create(concurrency), primary.create(concurrency), project)
 }
 
-// Each coordinate is projected against its own just-updated primary snapshot.
+private fun <P : Result> VectorStat<ResultList<P>>.projectFeatures(
+    vector: Vector,
+    timestampNanos: Long,
+    weight: Double,
+    project: ScalarExpr,
+): DoubleArray {
+    update(vector, timestampNanos, weight)
+    val snapshot = read(timestampNanos)
+    return DoubleArray(vector.size) { i ->
+        project.eval(vector[i], primary = IndexedResult(snapshot.results[i], i))
+    }
+}
+
 internal fun <P : Result, I : Result> VectorStat<I>.withFeedback(
     primary: VectorStat<ResultList<P>>,
     project: ScalarExpr,
@@ -77,11 +89,7 @@ internal class FeedbackVectorStat<P : Result, I : Result>(
     FeedbackStat<I>(inner, primary) {
 
     override fun update(vector: Vector, timestampNanos: Long, weight: Double) {
-        primary.update(vector, timestampNanos, weight)
-        val snapshot = primary.read(timestampNanos)
-        val transformed = DoubleArray(vector.size) { i ->
-            project.eval(vector[i], primary = IndexedResult(snapshot.results[i], i))
-        }
+        val transformed = primary.projectFeatures(vector, timestampNanos, weight, project)
         inner.update(transformed, timestampNanos, weight)
     }
 
@@ -108,11 +116,7 @@ internal class FeedbackRegressionStat<P : Result, R : Result>(
     override val featureSize: Int get() = inner.featureSize
 
     override fun update(x: Vector, y: Double, timestampNanos: Long, weight: Double) {
-        primary.update(x, timestampNanos, weight)
-        val snapshot = primary.read(timestampNanos)
-        val transformed = DoubleArray(x.size) { i ->
-            project.eval(x[i], primary = IndexedResult(snapshot.results[i], i))
-        }
+        val transformed = primary.projectFeatures(x, timestampNanos, weight, project)
         inner.update(transformed, y, timestampNanos, weight)
     }
 

@@ -17,10 +17,7 @@ import com.eignex.kumulant.schema.*
 import com.eignex.kumulant.schema.spec.*
 import com.eignex.util.linalg.Vector
 
-/**
- * Internal base shared by [StatGroup], [PairedStatGroup], and [VectorStatGroup]. Holds the
- * spec list and provides the modality-agnostic [read] / [merge] / [reset] implementations.
- */
+/** Shared lifecycle and named results for groups of stats with the same input type. */
 sealed class AbstractStatGroup<S : Stat<*>>(
     protected val stats: List<BoundStat<*, out S, *>>,
     protected val concurrencyOverride: Concurrency?,
@@ -34,6 +31,15 @@ sealed class AbstractStatGroup<S : Stat<*>>(
     /** The weakest child guarantee; the requested mode applies when constructing fresh children. */
     final override val concurrency: Concurrency =
         stats.map { (_, stat) -> stat.concurrency }.combinedConcurrency(concurrencyOverride ?: Concurrency.None)
+
+    internal inline fun <G : GroupedStat> createGroup(
+        concurrency: Concurrency?,
+        createChild: S.(Concurrency) -> S,
+        group: (List<BoundStat<*, out S, *>>, Concurrency?) -> G,
+    ): G {
+        val children = stats.map { (key, stat) -> toSpec(key, stat.createChild(concurrency ?: stat.concurrency)) }
+        return group(children, concurrency ?: concurrencyOverride)
+    }
 
     final override fun read(timestampNanos: Long): GroupResult =
         GroupResult(stats.associate { (key, stat) -> key.name to stat.read(timestampNanos) })
@@ -108,11 +114,8 @@ class StatGroup(stats: List<BoundStat<*, out SeriesStat<*>, *>>, concurrency: Co
         }
     }
 
-    override fun create(concurrency: Concurrency?): SeriesStat<GroupResult> {
-        val effectiveConcurrency = concurrency ?: this.concurrencyOverride
-        val newStats = stats.map { (key, stat) -> toSpec(key, stat.create(concurrency ?: stat.concurrency)) }
-        return StatGroup(stats = newStats, concurrency = effectiveConcurrency)
-    }
+    override fun create(concurrency: Concurrency?): SeriesStat<GroupResult> =
+        createGroup(concurrency, SeriesStat<*>::create, ::StatGroup)
 }
 
 /** [StatGroup] variant over paired (x, y) inputs. */
@@ -137,11 +140,8 @@ class PairedStatGroup(stats: List<BoundStat<*, out PairedStat<*>, *>>, concurren
         for ((_, stat) in stats) stat.update(x, y, timestampNanos, weight)
     }
 
-    override fun create(concurrency: Concurrency?): PairedStat<GroupResult> {
-        val effectiveConcurrency = concurrency ?: this.concurrencyOverride
-        val newStats = stats.map { (key, stat) -> toSpec(key, stat.create(concurrency ?: stat.concurrency)) }
-        return PairedStatGroup(stats = newStats, concurrency = effectiveConcurrency)
-    }
+    override fun create(concurrency: Concurrency?): PairedStat<GroupResult> =
+        createGroup(concurrency, PairedStat<*>::create, ::PairedStatGroup)
 }
 
 /** [StatGroup] variant over vector inputs. */
@@ -166,11 +166,8 @@ class VectorStatGroup(stats: List<BoundStat<*, out VectorStat<*>, *>>, concurren
         for ((_, stat) in stats) stat.update(vector, timestampNanos, weight)
     }
 
-    override fun create(concurrency: Concurrency?): VectorStat<GroupResult> {
-        val effectiveConcurrency = concurrency ?: this.concurrencyOverride
-        val newStats = stats.map { (key, stat) -> toSpec(key, stat.create(concurrency ?: stat.concurrency)) }
-        return VectorStatGroup(stats = newStats, concurrency = effectiveConcurrency)
-    }
+    override fun create(concurrency: Concurrency?): VectorStat<GroupResult> =
+        createGroup(concurrency, VectorStat<*>::create, ::VectorStatGroup)
 }
 
 /**
@@ -214,11 +211,8 @@ class RegressionStatGroup(stats: List<BoundStat<*, out RegressionStat<*>, *>>, c
         for ((_, stat) in stats) stat.update(x, y, timestampNanos, weight)
     }
 
-    override fun create(concurrency: Concurrency?): RegressionStat<GroupResult> {
-        val effectiveConcurrency = concurrency ?: this.concurrencyOverride
-        val newStats = stats.map { (key, stat) -> toSpec(key, stat.create(concurrency ?: stat.concurrency)) }
-        return RegressionStatGroup(stats = newStats, concurrency = effectiveConcurrency)
-    }
+    override fun create(concurrency: Concurrency?): RegressionStat<GroupResult> =
+        createGroup(concurrency, RegressionStat<*>::create, ::RegressionStatGroup)
 }
 
 /** [StatGroup] variant over discrete (Long) inputs. */
@@ -243,9 +237,6 @@ class DiscreteStatGroup(stats: List<BoundStat<*, out DiscreteStat<*>, *>>, concu
         for ((_, stat) in stats) stat.update(value, timestampNanos, weight)
     }
 
-    override fun create(concurrency: Concurrency?): DiscreteStat<GroupResult> {
-        val effectiveConcurrency = concurrency ?: this.concurrencyOverride
-        val newStats = stats.map { (key, stat) -> toSpec(key, stat.create(concurrency ?: stat.concurrency)) }
-        return DiscreteStatGroup(stats = newStats, concurrency = effectiveConcurrency)
-    }
+    override fun create(concurrency: Concurrency?): DiscreteStat<GroupResult> =
+        createGroup(concurrency, DiscreteStat<*>::create, ::DiscreteStatGroup)
 }
