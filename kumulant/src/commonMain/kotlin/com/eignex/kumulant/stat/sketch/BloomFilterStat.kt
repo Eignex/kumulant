@@ -60,20 +60,23 @@ data class BloomFilterResult(
         "BloomFilterResult(bits=$bits, hashes=$hashes, words=${words.preview()}, totalSeen=$totalSeen, hasher=$hasher)"
 }
 
+private inline fun LongHasher.forEachBit(value: Long, bits: Int, hashes: Int, visit: (Int, Long) -> Unit) {
+    val mask = (bits - 1).toLong()
+    val h1 = mix(value)
+    val h2 = mix(h1)
+    for (i in 0 until hashes) {
+        val pos = (h1 + i.toLong() * h2) and mask
+        visit((pos ushr 6).toInt(), 1L shl (pos and 63L).toInt())
+    }
+}
+
 /**
  * True iff every bit set during an `update(value)` is still set in `words`. Re-derives the
  * bit positions with the same [LongHasher] the filter used (resolved by name via [Hashers]),
  * so a custom hasher must be registered before querying.
  */
 fun BloomFilterResult.contains(value: Long): Boolean {
-    val mask = (bits - 1).toLong()
-    val mixer = Hashers.resolve(hasher)
-    val h1 = mixer.mix(value)
-    val h2 = mixer.mix(h1)
-    for (i in 0 until hashes) {
-        val pos = (h1 + i.toLong() * h2) and mask
-        val wordIdx = (pos ushr 6).toInt()
-        val bitMask = 1L shl (pos and 63L).toInt()
+    Hashers.resolve(hasher).forEachBit(value, bits, hashes) { wordIdx, bitMask ->
         if (words[wordIdx] and bitMask == 0L) return false
     }
     return true
@@ -118,21 +121,13 @@ class BloomFilterStat(
 
     private val hasherRef: HasherRef = HasherRef(hasher.name)
     private val wordCount: Int = bits / 64
-    private val mask: Long = (bits - 1).toLong()
     private val mode = concurrency.monotonicMode()
     private val words: LongCellArray = mode.newLongArray(wordCount)
     private val totalSeen: LongCell = mode.newLong(0L)
 
     override fun update(value: Long, timestampNanos: Long, weight: Double) {
         if (weight.isNotPositiveWeight()) return
-        val h1 = hasher.mix(value)
-        val h2 = hasher.mix(h1)
-        for (i in 0 until hashes) {
-            val pos = (h1 + i.toLong() * h2) and mask
-            val wordIdx = (pos ushr 6).toInt()
-            val bitMask = 1L shl (pos and 63L).toInt()
-            casOr(words, wordIdx, bitMask)
-        }
+        hasher.forEachBit(value, bits, hashes) { wordIdx, bitMask -> casOr(words, wordIdx, bitMask) }
         totalSeen.add(1L)
     }
 

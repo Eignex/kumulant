@@ -423,6 +423,10 @@ class ExprTest {
     @Test fun `vector reductions match double arrays across storage representations`() {
         val values = listOf(
             doubleArrayOf(),
+            doubleArrayOf(0.0, 0.0),
+            doubleArrayOf(2.0, 0.0),
+            doubleArrayOf(-2.0, 0.0),
+            doubleArrayOf(0.0, -0.0),
             doubleArrayOf(-0.0),
             doubleArrayOf(0.0, 3.0, -4.0, 0.0),
             doubleArrayOf(Double.NaN, 0.0, 2.0),

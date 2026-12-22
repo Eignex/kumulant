@@ -1,13 +1,8 @@
 package com.eignex.kumulant.schema.runtime
 
 import com.eignex.kumulant.core.Concurrency
-import com.eignex.kumulant.core.DiscreteStat
-import com.eignex.kumulant.core.PairedStat
-import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
-import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.Stat
-import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.schema.GroupResult
 import com.eignex.kumulant.schema.GroupStatKey
 import com.eignex.kumulant.schema.StatKey
@@ -74,37 +69,27 @@ private fun groupSpec(nestedSchema: StatSchema): StatSpec {
     }
 }
 
-internal fun seriesSpecs(schema: StatSchema, concurrency: Concurrency): List<BoundStat<*, out SeriesStat<*>, *>> =
-    schema.entries.mapNotNull { (name, config) ->
-        if (config !is SeriesStatSpec<*>) return@mapNotNull null
-        name to config.compileSeries(name)
-    }.map { (name, plan) -> toSpec<SeriesStat<*>>(StatKey<Result>(name), plan.build(concurrency)) }
-
-internal fun pairedSpecs(schema: StatSchema, concurrency: Concurrency): List<BoundStat<*, out PairedStat<*>, *>> =
-    schema.entries.mapNotNull { (name, config) ->
-        if (config !is PairedStatSpec<*>) return@mapNotNull null
-        name to config.compilePaired(name)
-    }.map { (name, plan) -> toSpec<PairedStat<*>>(StatKey<Result>(name), plan.build(concurrency)) }
-
-internal fun vectorSpecs(schema: StatSchema, concurrency: Concurrency): List<BoundStat<*, out VectorStat<*>, *>> =
-    schema.entries.mapNotNull { (name, config) ->
-        if (config !is VectorStatSpec<*>) return@mapNotNull null
-        name to config.compileVector(name)
-    }.map { (name, plan) -> toSpec<VectorStat<*>>(StatKey<Result>(name), plan.build(concurrency)) }
-
-internal fun discreteSpecs(schema: StatSchema, concurrency: Concurrency): List<BoundStat<*, out DiscreteStat<*>, *>> =
-    schema.entries.mapNotNull { (name, config) ->
-        if (config !is DiscreteStatSpec<*>) return@mapNotNull null
-        name to config.compileDiscrete(name)
-    }.map { (name, plan) -> toSpec<DiscreteStat<*>>(StatKey<Result>(name), plan.build(concurrency)) }
-
-internal fun regressionSpecs(
-    schema: StatSchema,
+private inline fun <reified C : StatSpec, S : Stat<*>> StatSchema.matchingSpecs(
     concurrency: Concurrency,
-): List<BoundStat<*, out RegressionStat<*>, *>> = schema.entries.mapNotNull { (name, config) ->
-    if (config !is RegressionStatSpec<*>) return@mapNotNull null
-    name to config.compileRegression(name)
-}.map { (name, plan) -> toSpec<RegressionStat<*>>(StatKey<Result>(name), plan.build(concurrency)) }
+    compile: C.(String) -> StatPlan<S>,
+): List<BoundStat<*, out S, *>> = entries.mapNotNull { (name, config) ->
+    if (config is C) name to config.compile(name) else null
+}.map { (name, plan) -> toSpec<S>(StatKey<Result>(name), plan.build(concurrency)) }
+
+internal fun seriesSpecs(schema: StatSchema, concurrency: Concurrency) =
+    schema.matchingSpecs(concurrency, SeriesStatSpec<*>::compileSeries)
+
+internal fun pairedSpecs(schema: StatSchema, concurrency: Concurrency) =
+    schema.matchingSpecs(concurrency, PairedStatSpec<*>::compilePaired)
+
+internal fun vectorSpecs(schema: StatSchema, concurrency: Concurrency) =
+    schema.matchingSpecs(concurrency, VectorStatSpec<*>::compileVector)
+
+internal fun discreteSpecs(schema: StatSchema, concurrency: Concurrency) =
+    schema.matchingSpecs(concurrency, DiscreteStatSpec<*>::compileDiscrete)
+
+internal fun regressionSpecs(schema: StatSchema, concurrency: Concurrency) =
+    schema.matchingSpecs(concurrency, RegressionStatSpec<*>::compileRegression)
 
 @Suppress("UNCHECKED_CAST")
 internal fun <S : Stat<*>> toSpec(key: StatKey<*>, stat: S): BoundStat<*, out S, *> =

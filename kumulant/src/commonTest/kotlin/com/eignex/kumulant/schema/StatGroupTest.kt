@@ -2,14 +2,8 @@ package com.eignex.kumulant.schema
 
 import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.core.Concurrency
-import com.eignex.kumulant.core.DiscreteStat
-import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
-import com.eignex.kumulant.core.SeriesStat
-import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.StateList
-import com.eignex.kumulant.core.VectorStat
 import com.eignex.kumulant.feat
 import com.eignex.kumulant.operation.VectorizedStat
 import com.eignex.kumulant.operation.windowed
@@ -24,7 +18,7 @@ import com.eignex.kumulant.stat.cardinality.HyperLogLogResult
 import com.eignex.kumulant.stat.cardinality.HyperLogLogStat
 import com.eignex.kumulant.stat.regression.CovarianceResult
 import com.eignex.kumulant.stat.regression.CovarianceStat
-import com.eignex.kumulant.stat.regression.glm.Penalty
+import com.eignex.kumulant.stat.regression.glm.StochasticRegressionStat
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionResult
 import com.eignex.kumulant.stat.regression.glm.UnivariateRegressionStat
 import com.eignex.kumulant.stat.sketch.BloomFilterResult
@@ -32,13 +26,10 @@ import com.eignex.kumulant.stat.sketch.BloomFilterStat
 import com.eignex.kumulant.stat.summary.MeanStat
 import com.eignex.kumulant.stat.summary.SumResult
 import com.eignex.kumulant.stat.summary.SumStat
-import com.eignex.kumulant.stat.summary.VarianceResult
 import com.eignex.kumulant.stat.summary.WeightedMeanResult
-import com.eignex.util.linalg.Vector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -47,21 +38,27 @@ private fun meanVector(d: Int) = VectorizedStat(d, MeanStat())
 
 class StatGroupTest {
 
-    private class RecordingSeriesStat : SeriesStat<SumResult> {
-        override val concurrency = Concurrency.None
+    @Test
+    fun `creating a group preserves child modes unless explicitly overridden`() {
+        val mode = Concurrency.Strict
+        val groups = listOf(
+            StatGroup(stat("sum", SumStat(mode)), concurrency = Concurrency.None),
+            PairedStatGroup(stat("ols", UnivariateRegressionStat(concurrency = mode)), concurrency = Concurrency.None),
+            VectorStatGroup(stat("sums", VectorizedStat(2, SumStat(mode))), concurrency = Concurrency.None),
+            DiscreteStatGroup(stat("hll", HyperLogLogStat(concurrency = mode)), concurrency = Concurrency.None),
+            RegressionStatGroup(
+                stat("model", StochasticRegressionStat(2, concurrency = mode)),
+                concurrency = Concurrency.None,
+            ),
+        )
 
-        override fun update(value: Double, timestampNanos: Long, weight: Double) = Unit
+        for ((requested, expected) in listOf(null to mode, Concurrency.Relaxed to Concurrency.Relaxed)) {
+            for (group in groups) {
+                val copy = group.create(requested)
 
-        override fun merge(values: SumResult, timestampNanos: Long) = Unit
-
-        override fun reset() = Unit
-        override fun exportState(): StatState = StateList(emptyList())
-        override fun validateState(state: StatState) = Unit
-        override fun restoreState(state: StatState) = Unit
-
-        override fun read(timestampNanos: Long) = SumResult(0.0)
-
-        override fun create(concurrency: Concurrency?) = RecordingSeriesStat()
+                assertEquals(expected, copy.concurrency, "${group::class.simpleName} requested=$requested")
+            }
+        }
     }
 
     @Test
@@ -214,35 +211,6 @@ class StatGroupTest {
         assertEquals(200.0, read[http.first][httpTotalMs.first].sum, DELTA)
         assertEquals(2.0, read[db.first][dbCount.first].sum, DELTA)
         assertEquals(200.0, read[db.first][dbTotalMs.first].sum, DELTA)
-    }
-
-    @Test
-    fun `create uses group mode when create mode is null`() {
-        var childCreateConcurrency: Concurrency? = null
-
-        val tracking = object : SeriesStat<SumResult> {
-            override val concurrency: Concurrency = Concurrency.None
-            override fun update(value: Double, timestampNanos: Long, weight: Double) = Unit
-            override fun merge(values: SumResult, timestampNanos: Long) = Unit
-            override fun reset() = Unit
-            override fun exportState(): StatState = StateList(emptyList())
-            override fun validateState(state: StatState) = Unit
-            override fun restoreState(state: StatState) = Unit
-            override fun read(timestampNanos: Long) = SumResult(0.0)
-            override fun create(concurrency: Concurrency?): SeriesStat<SumResult> {
-                childCreateConcurrency = concurrency
-                return this
-            }
-        }
-
-        val group = StatGroup(
-            StatKey<SumResult>("sum") to tracking,
-            concurrency = Concurrency.None,
-        )
-
-        group.create(null)
-
-        assertSame(Concurrency.None, childCreateConcurrency)
     }
 
     @Test
@@ -412,42 +380,6 @@ class PairedStatGroupTest {
     }
 
     @Test
-    fun `create uses group mode when create mode is null`() {
-        var childCreateConcurrency: Concurrency? = null
-
-        val tracking = object : PairedStat<UnivariateRegressionResult> {
-            override val concurrency: Concurrency = Concurrency.None
-            override fun update(x: Double, y: Double, timestampNanos: Long, weight: Double) = Unit
-            override fun merge(values: UnivariateRegressionResult, timestampNanos: Long) = Unit
-            override fun reset() = Unit
-            override fun exportState(): StatState = StateList(emptyList())
-            override fun validateState(state: StatState) = Unit
-            override fun restoreState(state: StatState) = Unit
-            override fun read(timestampNanos: Long) = UnivariateRegressionResult(
-                Penalty.None,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                VarianceResult(0.0, 0.0),
-                VarianceResult(0.0, 0.0),
-            )
-            override fun create(concurrency: Concurrency?): PairedStat<UnivariateRegressionResult> {
-                childCreateConcurrency = concurrency
-                return this
-            }
-        }
-
-        val group = PairedStatGroup(
-            StatKey<UnivariateRegressionResult>("ols") to tracking,
-            concurrency = Concurrency.None,
-        )
-        group.create(null)
-        assertSame(Concurrency.None, childCreateConcurrency)
-    }
-
-    @Test
     fun `paired schema constructor materializes config entries`() {
         val schema = object : StatSchema() {
             val olsKey by paired(UnivariateRegression())
@@ -531,33 +463,6 @@ class VectorStatGroupTest {
     }
 
     @Test
-    fun `create uses group mode when create mode is null`() {
-        var childCreateConcurrency: Concurrency? = null
-
-        val tracking = object : VectorStat<ResultList<SumResult>> {
-            override val concurrency: Concurrency = Concurrency.None
-            override fun update(vector: Vector, timestampNanos: Long, weight: Double) = Unit
-            override fun merge(values: ResultList<SumResult>, timestampNanos: Long) = Unit
-            override fun reset() = Unit
-            override fun exportState(): StatState = StateList(emptyList())
-            override fun validateState(state: StatState) = Unit
-            override fun restoreState(state: StatState) = Unit
-            override fun read(timestampNanos: Long) = ResultList<SumResult>(emptyList())
-            override fun create(concurrency: Concurrency?): VectorStat<ResultList<SumResult>> {
-                childCreateConcurrency = concurrency
-                return this
-            }
-        }
-
-        val group = VectorStatGroup(
-            StatKey<ResultList<SumResult>>("v") to tracking,
-            concurrency = Concurrency.None,
-        )
-        group.create(null)
-        assertSame(Concurrency.None, childCreateConcurrency)
-    }
-
-    @Test
     fun `vector schema constructor materializes config entries`() {
         val schema = object : StatSchema() {
             val vsumKey by vector(Sum.vectorized(dimensions = 2))
@@ -629,33 +534,6 @@ class DiscreteStatGroupTest {
 
         assertTrue(original.read()[key.first].estimate > 30.0)
         assertTrue(clone.read()[key.first].estimate < 5.0)
-    }
-
-    @Test
-    fun `create uses group mode when create mode is null`() {
-        var childCreateConcurrency: Concurrency? = null
-
-        val tracking = object : DiscreteStat<HyperLogLogResult> {
-            override val concurrency: Concurrency = Concurrency.None
-            override fun update(value: Long, timestampNanos: Long, weight: Double) = Unit
-            override fun merge(values: HyperLogLogResult, timestampNanos: Long) = Unit
-            override fun reset() = Unit
-            override fun exportState(): StatState = StateList(emptyList())
-            override fun validateState(state: StatState) = Unit
-            override fun restoreState(state: StatState) = Unit
-            override fun read(timestampNanos: Long) = HyperLogLogResult(0.0, 10, IntArray(0), 0L)
-            override fun create(concurrency: Concurrency?): DiscreteStat<HyperLogLogResult> {
-                childCreateConcurrency = concurrency
-                return this
-            }
-        }
-
-        val group = DiscreteStatGroup(
-            StatKey<HyperLogLogResult>("h") to tracking,
-            concurrency = Concurrency.None,
-        )
-        group.create(null)
-        assertSame(Concurrency.None, childCreateConcurrency)
     }
 
     @Test

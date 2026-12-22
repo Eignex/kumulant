@@ -2,6 +2,7 @@ package com.eignex.kumulant.stat.sketch
 
 import com.eignex.kumulant.math.Hashers
 import com.eignex.kumulant.math.LongHasher
+import com.eignex.kumulant.math.SplitMix64
 import com.eignex.kumulant.stat.cardinality.HyperLogLogStat
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -11,15 +12,8 @@ import kotlin.test.assertTrue
 
 class SketchMergeGuardTest {
 
-    // Use the same mixer under a different registered name to isolate name compatibility.
-    private object OtherHasher : LongHasher {
+    private object OtherHasher : LongHasher by SplitMix64 {
         override val name: String = "zz-other-mixer"
-        override fun mix(value: Long): Long {
-            var z = value + -0x61c8864680b583ebL
-            z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
-            z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
-            return z xor (z ushr 31)
-        }
     }
 
     @BeforeTest

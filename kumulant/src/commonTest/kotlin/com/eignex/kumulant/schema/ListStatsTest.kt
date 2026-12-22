@@ -4,9 +4,6 @@ import com.eignex.kumulant.DELTA
 import com.eignex.kumulant.core.Concurrency
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.ResultList
-import com.eignex.kumulant.core.SeriesStat
-import com.eignex.kumulant.core.StatState
-import com.eignex.kumulant.core.StateList
 import com.eignex.kumulant.schema.expr.*
 import com.eignex.kumulant.schema.ops.*
 import com.eignex.kumulant.schema.optimizer.*
@@ -19,7 +16,6 @@ import com.eignex.kumulant.stat.summary.VarianceStat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertSame
 
 class ListStatsTest {
 
@@ -91,28 +87,12 @@ class ListStatsTest {
     }
 
     @Test
-    fun `create uses list mode when create mode is null`() {
-        var childCreateConcurrency: Concurrency? = null
+    fun `an explicit create mode overrides the child mode`() {
+        val stats = ListStats("sum" to SumStat(Concurrency.Strict), concurrency = Concurrency.None)
 
-        val tracking = object : SeriesStat<SumResult> {
-            override val concurrency: Concurrency = Concurrency.None
-            override fun update(value: Double, timestampNanos: Long, weight: Double) = Unit
-            override fun merge(values: SumResult, timestampNanos: Long) = Unit
-            override fun reset() = Unit
-            override fun exportState(): StatState = StateList(emptyList())
-            override fun validateState(state: StatState) = Unit
-            override fun restoreState(state: StatState) = Unit
-            override fun read(timestampNanos: Long) = SumResult(0.0)
-            override fun create(concurrency: Concurrency?): SeriesStat<SumResult> {
-                childCreateConcurrency = concurrency
-                return this
-            }
-        }
+        val copy = stats.create(Concurrency.Relaxed)
 
-        val stats = ListStats(listOf("t" to tracking), concurrency = Concurrency.None)
-        stats.create(null)
-
-        assertSame(Concurrency.None, childCreateConcurrency)
+        assertEquals(Concurrency.Relaxed, copy.concurrency)
     }
 
     @Test

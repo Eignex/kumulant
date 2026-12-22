@@ -7,7 +7,7 @@ plugins {
     id("org.jetbrains.kotlinx.benchmark")
 }
 
-val koblasPin = "0.1.1-ci.50783716190.1-20261221.104854-1"
+val koblasPin = providers.gradleProperty("koblasPin").get()
 
 repositories {
     mavenCentral()

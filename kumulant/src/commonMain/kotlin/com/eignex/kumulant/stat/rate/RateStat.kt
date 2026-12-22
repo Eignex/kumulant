@@ -7,6 +7,7 @@ import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.core.StatState
 import com.eignex.kumulant.core.isInertWeight
 import com.eignex.kumulant.core.requireState
+import com.eignex.kumulant.stat.decay.elapsedNanos
 import com.eignex.kumulant.stream.NANOS_PER_SECOND
 import com.eignex.kumulant.stream.firstWriterMode
 import com.eignex.kumulant.stream.resettableMode
@@ -24,18 +25,17 @@ data class RateResult(val startTimestampNanos: Long, val totalValue: Double, val
     override val rate: Double
         get() {
             if (timestampNanos <= startTimestampNanos) return 0.0
-            // Subtract before converting to preserve short intervals at large timestamps. A negative
-            // difference here can only be Long overflow, for which Double subtraction is safe.
-            val elapsed = timestampNanos - startTimestampNanos
-            val durationNanos = if (elapsed > 0L) {
-                elapsed.toDouble()
-            } else {
-                timestampNanos.toDouble() - startTimestampNanos.toDouble()
-            }
-            val durationSeconds = durationNanos / NANOS_PER_SECOND
+            val durationSeconds = elapsedNanos(timestampNanos, startTimestampNanos) / NANOS_PER_SECOND
             return totalValue / durationSeconds
         }
 }
+
+internal fun rateSnapshot(start: Long, total: Double, timestampNanos: Long): RateResult =
+    RateResult(if (start == Long.MAX_VALUE) timestampNanos else start, total, timestampNanos)
+
+// Untouched shards report the read time as their start. A zero total over a positive span still has a window.
+internal val RateResult.isEmptyWindow: Boolean
+    get() = totalValue == 0.0 && startTimestampNanos >= timestampNanos
 
 /**
  * Cumulative rate: total accumulated value divided by elapsed time since the
@@ -78,27 +78,13 @@ class RateStat(override val concurrency: Concurrency = Concurrency.None) : Serie
 
     override fun create(concurrency: Concurrency?) = RateStat(concurrency ?: this.concurrency)
 
-    override fun read(timestampNanos: Long): RateResult {
-        val start = if (startTimestampNanos.load() == Long.MAX_VALUE) {
-            timestampNanos
-        } else {
-            startTimestampNanos.load()
-        }
-        return RateResult(
-            startTimestampNanos = start,
-            totalValue = totalValues.load(),
-            timestampNanos = timestampNanos,
-        )
-    }
+    override fun read(timestampNanos: Long): RateResult =
+        rateSnapshot(startTimestampNanos.load(), totalValues.load(), timestampNanos)
 
     override fun merge(values: RateResult, timestampNanos: Long) {
         totalValues.add(values.totalValue)
 
-        // An untouched shard has zero total and reports its read timestamp as the start. A nonzero
-        // total proves the window exists even if the snapshot was read at or before its start.
-        // Zero-valued observations over a positive span also contribute their window.
-        if (values.totalValue == 0.0 && values.startTimestampNanos >= values.timestampNanos) return
-
+        if (values.isEmptyWindow) return
         casMin(startTimestampNanos, values.startTimestampNanos)
     }
 
@@ -115,11 +101,9 @@ class RateStat(override val concurrency: Concurrency = Concurrency.None) : Serie
         state.requireState<RateResult>(this)
     }
 
-    // As in merge, an empty total starting at its own read stamp is an empty stat.
     override fun restoreState(state: StatState) {
         val restored = state.requireState<RateResult>(this)
-        val empty = restored.totalValue == 0.0 && restored.startTimestampNanos >= restored.timestampNanos
-        startTimestampNanos.store(if (empty) Long.MAX_VALUE else restored.startTimestampNanos)
+        startTimestampNanos.store(if (restored.isEmptyWindow) Long.MAX_VALUE else restored.startTimestampNanos)
         totalValues.restore(restored.totalValue)
     }
 }
